@@ -354,3 +354,48 @@ grant execute on function public.madar_register_push_token(text, text, text, tex
 -- check-price-alerts invocation returned permission denied.
 grant select, insert, update, delete on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- Deposit requests (2026-12-29, approved): a signed-in user may only create
+-- their own pending deposit through this function. They cannot insert into
+-- transactions directly, change status, or touch balances. The same TXID
+-- cannot be submitted twice by the same user.
+create unique index if not exists transactions_user_deposit_txid_uidx
+  on public.transactions (user_id, lower(tx_hash))
+  where type = 'deposit' and tx_hash <> '';
+
+create or replace function public.madar_create_deposit(
+  p_amount numeric,
+  p_network text,
+  p_tx_hash text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  tx public.transactions%rowtype;
+  clean_tx text := trim(coalesce(p_tx_hash, ''));
+begin
+  if auth.uid() is null then raise exception 'SESSION_EXPIRED'; end if;
+  if p_amount is null or p_amount < 1 or p_amount > 100000 then
+    raise exception 'INVALID_AMOUNT';
+  end if;
+  if p_network not in ('TRC20', 'ERC20', 'BEP20') then
+    raise exception 'INVALID_NETWORK';
+  end if;
+  if length(clean_tx) < 10 or length(clean_tx) > 128 then
+    raise exception 'INVALID_TXID';
+  end if;
+  begin
+    insert into public.transactions (user_id, type, asset_symbol, network, amount, status, tx_hash)
+    values (auth.uid(), 'deposit', 'USDT', p_network, p_amount, 'pending', clean_tx)
+    returning * into tx;
+  exception when unique_violation then
+    raise exception 'DUPLICATE_TXID';
+  end;
+  return to_jsonb(tx);
+end;
+$$;
+revoke all on function public.madar_create_deposit(numeric, text, text) from public;
+grant execute on function public.madar_create_deposit(numeric, text, text) to authenticated;
