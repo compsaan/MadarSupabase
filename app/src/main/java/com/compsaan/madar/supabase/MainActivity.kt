@@ -621,7 +621,7 @@ class MainActivity : ComponentActivity() {
 
     private fun updatePrefs() = getSharedPreferences("madar_update", Context.MODE_PRIVATE)
     private fun updateApkFile(): File =
-        File(File(getExternalFilesDir(null), "updates"), "Madar-v" + latestVersion + ".apk")
+        File(File(getExternalFilesDir(null), "updates"), "MadarSB-v" + latestVersion + ".apk")
 
     // Forced update downloads automatically via DownloadManager: no
     // download button, continues in background if the user leaves the
@@ -647,7 +647,7 @@ class MainActivity : ComponentActivity() {
         updateSourceIndex = ((sourceIndex % urls.size) + urls.size) % urls.size
         try {
             val dir = File(getExternalFilesDir(null), "updates").apply { mkdirs() }
-            File(dir, "Madar-v" + latestVersion + ".apk").delete()
+            File(dir, "MadarSB-v" + latestVersion + ".apk").delete()
             val request = DownloadManager.Request(Uri.parse(urls[updateSourceIndex])).apply {
                 setTitle("Madar " + latestVersion)
                 setDescription("جارٍ تنزيل التحديث")
@@ -655,7 +655,7 @@ class MainActivity : ComponentActivity() {
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 setAllowedOverMetered(true); setAllowedOverRoaming(true)
                 setDestinationInExternalFilesDir(
-                    this@MainActivity, null, "updates/Madar-v" + latestVersion + ".apk"
+                    this@MainActivity, null, "updates/MadarSB-v" + latestVersion + ".apk"
                 )
             }
             val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -1131,12 +1131,13 @@ class MainActivity : ComponentActivity() {
             "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json",
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-mirror.json"
         )
+        // Built and published from the MadarInvest repo (its signing
+        // secrets live there), under SB-specific names that never clash
+        // with the current Madar app's app-version.json / downloads.
         private val VERSION_URLS = listOf(
-            "https://compsaan.github.io/MadarSupabase/app-version.json",
-            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/app-version.json",
-            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/app-version.json",
-            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@" +
-                "ff42d63aec12b9405e13358aafaffea265ddf3f0/app-version.json"
+            "https://compsaan.github.io/MadarInvest/app-version-sb.json",
+            "https://cdn.jsdelivr.net/gh/compsaan/MadarInvest@main/app-version-sb.json",
+            "https://raw.githubusercontent.com/compsaan/MadarInvest/main/app-version-sb.json"
         )
 
         // Delegates phone back to the platform's own navigation (one back system):

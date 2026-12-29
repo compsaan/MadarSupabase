@@ -17,9 +17,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = rootProject.file("signing/madar-supabase-release.jks")
-            storePassword = System.getenv("MADAR_SB_STORE_PASSWORD") ?: ""
+            storePassword = System.getenv("MADAR_STORE_PASSWORD") ?: ""
             keyAlias = "madar"
-            keyPassword = System.getenv("MADAR_SB_KEY_PASSWORD") ?: ""
+            keyPassword = System.getenv("MADAR_KEY_PASSWORD") ?: ""
         }
     }
     buildTypes {
