@@ -1444,7 +1444,7 @@ body:has(#coinPicker:not([hidden])) #bottomNav{opacity:0;pointer-events:none;tra
 #screen-deposit .field label{font-size:13px;font-weight:600;color:#fff}
 #screen-deposit .input{width:100%;min-height:54px;background:#000;border:1px solid rgba(240,185,11,.48);border-radius:10px;color:#fff;font-size:15px;padding:12px 16px}
 #screen-deposit .input:focus{outline:none;border-color:#F0B90B;box-shadow:0 0 0 3px rgba(240,185,11,.14)}
-.dep-amount-wrap{position:relative}.dep-amount-wrap .input{padding-inline-end:76px;font-size:19px;font-weight:750}
+.dep-amount-wrap{position:relative}.dep-amount-wrap .input{padding-inline-end:76px;font-size:19px;font-weight:750;direction:ltr;text-align:right}
 .dep-amount-unit{position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);color:#F0B90B;font-weight:800}
 .dep-max{color:#9A9996;font-size:12.5px;margin:-6px 0 22px}
 .dep-btn{width:100%;min-height:54px;border-radius:10px;background:linear-gradient(110deg,#E8A90C,#F0B90B 55%,#F8D33A);color:#111;font-size:15px;font-weight:750;box-shadow:0 8px 25px rgba(240,185,11,.16)}
@@ -2008,7 +2008,7 @@ body:has(#coinPicker:not([hidden])) #bottomNav{opacity:0;pointer-events:none;tra
     <h2>كم تريد أن تودع؟</h2>
     <p>اختر المبلغ الذي ترغب بإيداعه، ثم راجع التفاصيل قبل المتابعة.</p>
     <div class="field"><label for="depAmount">مبلغ الإيداع</label>
-      <div class="dep-amount-wrap"><input class="input" id="depAmount" type="number" inputmode="decimal" min="1" max="100000" step="any" value="0"><span class="dep-amount-unit">USDT</span></div>
+      <div class="dep-amount-wrap"><input class="input" id="depAmount" type="number" lang="en" dir="ltr" inputmode="decimal" min="1" max="100000" step="any" value="0"><span class="dep-amount-unit">USDT</span></div>
     </div>
     <div class="dep-max">الحد الأقصى 100,000 USDT</div>
     <div class="dep-error" id="depError1"></div>
