@@ -1,0 +1,7 @@
+project_id = "qegqhkwlyfhlqnlwgpom"
+
+[functions.markets]
+verify_jwt = false
+
+[functions.check-price-alerts]
+verify_jwt = true
