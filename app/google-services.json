@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "895591761026",
+    "project_id": "madar-invest",
+    "storage_bucket": "madar-invest.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:895591761026:android:b173d42ad86277c41fe09b",
+        "android_client_info": {
+          "package_name": "com.compsaan.madar"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "895591761026-b10lg1rtrj7l4ustft5lffllpvtics0b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.compsaan.madar",
+            "certificate_hash": "0a27a830fc17e9513f37e8069a80bf63715ba169"
+          }
+        },
+        {
+          "client_id": "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbEexWCcgr-V9GDZ9bq7J3Lf2GlGVGZ24"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:895591761026:android:46202656849fc5231fe09b",
+        "android_client_info": {
+          "package_name": "com.compsaan.madar.supabase"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbEexWCcgr-V9GDZ9bq7J3Lf2GlGVGZ24"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
