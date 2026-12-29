@@ -2008,7 +2008,7 @@ body:has(#coinPicker:not([hidden])) #bottomNav{opacity:0;pointer-events:none;tra
     <h2>كم تريد أن تودع؟</h2>
     <p>اختر المبلغ الذي ترغب بإيداعه، ثم راجع التفاصيل قبل المتابعة.</p>
     <div class="field"><label for="depAmount">مبلغ الإيداع</label>
-      <div class="dep-amount-wrap"><input class="input" id="depAmount" type="number" lang="en" dir="ltr" inputmode="decimal" min="1" max="100000" step="any" value="0"><span class="dep-amount-unit">USDT</span></div>
+      <div class="dep-amount-wrap"><input class="input" id="depAmount" type="text" lang="en" dir="ltr" inputmode="decimal" autocomplete="off" value="0"><span class="dep-amount-unit">USDT</span></div>
     </div>
     <div class="dep-max">الحد الأقصى 100,000 USDT</div>
     <div class="dep-error" id="depError1"></div>
@@ -3456,6 +3456,7 @@ function depRenderNetworks(){
    depNetwork=DEP_NETWORKS.find(n=>n.id===b.dataset.depNet); depRenderNetworks(); }));
 }
 function depAmount(){ return Number.parseFloat($('#depAmount').value); }
+$('#depAmount').addEventListener('input',e=>{ const v=e.target.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/,/g,'.').replace(/[^0-9.]/g,''); if(v!==e.target.value)e.target.value=v; });
 function depErr(id,msg){ const e=$(id); e.textContent=msg||''; e.style.display=msg?'block':'none'; }
 $('#depToNetwork').addEventListener('click',()=>{
  const a=depAmount();
