@@ -2,14 +2,16 @@
 // external push when FCM_SERVICE_ACCOUNT_JSON is set as an Edge Function
 // secret by the owner. Schedule this function every minute in the Supabase
 // Dashboard (Edge Functions > check-price-alerts > Schedule / Cron).
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase itself;
-// the service-role key must never be put in the repo or the browser.
+// SUPABASE_URL and the secret key are provided by Supabase itself;
+// the secret key must never be put in the repo or the browser.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+const SERVICE_KEY = secretKeys
+  ? JSON.parse(secretKeys)["default"]
+  : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const headers = {
   apikey: SERVICE_KEY,
-  Authorization: `Bearer ${SERVICE_KEY}`,
   "Content-Type": "application/json",
 };
 

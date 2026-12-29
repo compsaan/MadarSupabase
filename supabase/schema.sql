@@ -348,3 +348,9 @@ end;
 $$;
 revoke all on function public.madar_register_push_token(text, text, text, text) from public;
 grant execute on function public.madar_register_push_token(text, text, text, text) to authenticated;
+
+-- Edge Functions run as service_role and need table privileges even though
+-- RLS is bypassed for that role. Added 2026-12-29 after the first
+-- check-price-alerts invocation returned permission denied.
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
