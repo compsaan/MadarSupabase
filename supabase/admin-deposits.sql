@@ -112,7 +112,7 @@ begin
           updated_at = now();
 
     insert into public.notifications (user_id, type, title_ar, body_ar, link, dedupe_key)
-    values (tx.user_id, 'deposit_approved', 'تم اعتماد الإيداع',
+    values (tx.user_id, 'deposit_approved', 'إيداع ناجح',
             amount_text || ' USDT · ' || tx.network, 'wallet',
             'deposit-approved:' || tx.id)
     on conflict (dedupe_key) where dedupe_key is not null do nothing;
@@ -123,7 +123,7 @@ begin
     returning * into tx;
 
     insert into public.notifications (user_id, type, title_ar, body_ar, link, dedupe_key)
-    values (tx.user_id, 'deposit_rejected', 'تم رفض الإيداع',
+    values (tx.user_id, 'deposit_rejected', 'فشل الإيداع',
             amount_text || ' USDT · ' || tx.network, 'wallet',
             'deposit-rejected:' || tx.id)
     on conflict (dedupe_key) where dedupe_key is not null do nothing;

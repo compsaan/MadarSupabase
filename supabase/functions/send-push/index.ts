@@ -17,16 +17,16 @@ const headers = {
 
 const TITLES: Record<string, Record<string, string>> = {
   deposit_approved: {
-    ar: "تم اعتماد الإيداع", en: "Deposit approved", es: "Depósito aprobado",
-    fr: "Dépôt approuvé", de: "Einzahlung genehmigt", tr: "Para yatırma onaylandı",
-    ru: "Депозит одобрен", pt: "Depósito aprovado", zh: "充值已批准",
-    hi: "जमा स्वीकृत", ur: "ڈپازٹ منظور ہو گیا",
+    ar: "إيداع ناجح", en: "Deposit successful", es: "Depósito exitoso",
+    fr: "Dépôt réussi", de: "Einzahlung erfolgreich", tr: "Para yatırma başarılı",
+    ru: "Пополнение успешно", pt: "Depósito bem-sucedido", zh: "充值成功",
+    hi: "जमा सफल", ur: "ڈپازٹ کامیاب",
   },
   deposit_rejected: {
-    ar: "تم رفض الإيداع", en: "Deposit rejected", es: "Depósito rechazado",
-    fr: "Dépôt refusé", de: "Einzahlung abgelehnt", tr: "Para yatırma reddedildi",
-    ru: "Депозит отклонён", pt: "Depósito recusado", zh: "充值被拒绝",
-    hi: "जमा अस्वीकृत", ur: "ڈپازٹ مسترد ہو گیا",
+    ar: "فشل الإيداع", en: "Deposit failed", es: "Depósito fallido",
+    fr: "Échec du dépôt", de: "Einzahlung fehlgeschlagen", tr: "Para yatırma başarısız",
+    ru: "Пополнение не удалось", pt: "Falha no depósito", zh: "充值失败",
+    hi: "जमा विफल", ur: "ڈپازٹ ناکام",
   },
   deposit_new: { ar: "طلب إيداع جديد" },
 };
