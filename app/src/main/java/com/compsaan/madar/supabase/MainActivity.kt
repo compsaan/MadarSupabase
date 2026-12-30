@@ -55,6 +55,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -742,6 +743,27 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun installApk(file: File) {
+        // Without the unknown-sources permission Android will not open
+        // the installer from here; send the user to the exact settings
+        // screen for this app instead of failing silently.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            Toast.makeText(
+                this,
+                "فعّل «السماح بتثبيت التطبيقات» لـ Madar ثم ارجع واكبس تثبيت الآن",
+                Toast.LENGTH_LONG
+            ).show()
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) { /* settings screen unavailable */ }
+            return
+        }
         try {
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -1189,7 +1211,6 @@ class MainActivity : ComponentActivity() {
                 baseline = 0; setTimeout(report, 350);
               });
               report();
-            })();
             window.__madarBack = function() {
               try {
                 if (editable(document.activeElement)) {
@@ -1205,6 +1226,7 @@ class MainActivity : ComponentActivity() {
               } catch (e) {}
               return 'root';
             };
+            })();
         """
     }
 }
