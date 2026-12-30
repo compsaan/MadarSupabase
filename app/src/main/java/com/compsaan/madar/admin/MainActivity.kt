@@ -72,6 +72,7 @@ class MainActivity : FragmentActivity() {
     private var updateStatus: TextView? = null
     private var updateActionButton: Button? = null
     private var updateDownloading = false
+    private var updateDownloadId = -1L
     private val updateHandler = Handler(Looper.getMainLooper())
 
     // Cache-busting URL so the WebView always fetches the live admin
@@ -421,7 +422,7 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    // Forced update, offline opens normally: only "تحديث الآن".
+    // Forced update downloads automatically in background; offline opens normally.
     private fun checkForUpdate() {
         if (updateChecked) return
         updateChecked = true
@@ -478,7 +479,8 @@ class MainActivity : FragmentActivity() {
             ).apply { topMargin = dp(12) }
         }
         val action = Button(this).apply {
-            text = "تحديث الآن"
+            text = "تثبيت الآن"
+            visibility = View.GONE
             setTextColor(Color.BLACK); textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply {
@@ -490,7 +492,6 @@ class MainActivity : FragmentActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(30) }
-            setOnClickListener { downloadAndInstall(version, apkUrls, 0) }
         }
         updateProgress = progress; updateStatus = status; updateActionButton = action
         val view = LinearLayout(this).apply {
@@ -533,6 +534,100 @@ class MainActivity : FragmentActivity() {
             }
             root.addView(frame)
         }
+        startOrReattachUpdateDownload(version, apkUrls)
+    }
+
+    private fun updatePrefs() = getSharedPreferences("madar_admin_update", Context.MODE_PRIVATE)
+
+    // Forced update downloads automatically via DownloadManager: no
+    // download button, continues in background if the user leaves the
+    // screen/app, reattaches on return from the persisted id, and on
+    // completion shows the install button plus a system notification.
+    private fun startOrReattachUpdateDownload(version: String, apkUrls: List<String>) {
+        val prefs = updatePrefs()
+        if (prefs.getString("version", "") == version) {
+            val file = File(File(getExternalFilesDir(null), "updates"), "MadarAdmin-v$version.apk")
+            if (prefs.getBoolean("complete", false) && file.exists() && file.length() > 0) {
+                onUpdateDownloadComplete(file); return
+            }
+            val id = prefs.getLong("downloadId", -1L)
+            if (id > 0) {
+                updateDownloadId = id
+                updateDownloading = true
+                updateProgress?.visibility = View.VISIBLE
+                updateStatus?.visibility = View.VISIBLE
+                pollUpdateDownload(version, apkUrls, prefs.getInt("sourceIndex", 0))
+                return
+            }
+        }
+        downloadAndInstall(version, apkUrls, 0)
+    }
+
+    private fun onUpdateDownloadComplete(file: File) {
+        updateDownloading = false
+        updatePrefs().edit().putBoolean("complete", true).apply()
+        updateProgress?.visibility = View.VISIBLE
+        updateProgress?.progress = 100
+        updateStatus?.visibility = View.VISIBLE
+        updateStatus?.text = "اكتمل التنزيل 100%"
+        updateActionButton?.apply {
+            text = "تثبيت الآن"
+            visibility = View.VISIBLE
+            setOnClickListener { installApk(file) }
+        }
+        installApk(file)
+    }
+
+    private fun pollUpdateDownload(version: String, apkUrls: List<String>, sourceIndex: Int) {
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val id = updateDownloadId
+        Thread {
+            var done = false
+            while (!done) {
+                Thread.sleep(500)
+                val cursor = try {
+                    dm.query(DownloadManager.Query().setFilterById(id))
+                } catch (e: Exception) { null }
+                if (cursor == null) continue
+                cursor.use {
+                    if (!it.moveToFirst()) { done = true; return@use }
+                    val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    when (status) {
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            done = true
+                            val file = File(
+                                File(getExternalFilesDir(null), "updates"), "MadarAdmin-v$version.apk"
+                            )
+                            runOnUiThread {
+                                if (file.exists() && file.length() > 0) onUpdateDownloadComplete(file)
+                                else { updateDownloading = false; downloadAndInstall(version, apkUrls, sourceIndex) }
+                            }
+                        }
+                        DownloadManager.STATUS_FAILED -> {
+                            done = true
+                            runOnUiThread {
+                                updateDownloading = false
+                                val next = if (sourceIndex < apkUrls.lastIndex) sourceIndex + 1 else 0
+                                updateStatus?.text = "تعذر التنزيل، إعادة المحاولة تلقائيًا…"
+                                updateHandler.postDelayed(
+                                    { downloadAndInstall(version, apkUrls, next) }, 5000
+                                )
+                            }
+                        }
+                        else -> {
+                            val pct = if (total > 0)
+                                ((downloaded * 100) / total).toInt().coerceIn(0, 100) else 0
+                            runOnUiThread {
+                                updateProgress?.progress = pct
+                                updateStatus?.text = "جارٍ التنزيل $pct%"
+                            }
+                        }
+                    }
+                }
+            }
+        }.start()
     }
 
     // Visible download progress: bar + percentage on the update screen
@@ -559,81 +654,24 @@ class MainActivity : FragmentActivity() {
             }
             val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             val id = dm.enqueue(request)
+            updateDownloadId = id
+            updatePrefs().edit().putString("version", version)
+                .putLong("downloadId", id)
+                .putInt("sourceIndex", sourceIndex)
+                .putBoolean("complete", false).apply()
             updateDownloading = true
             updateActionButton?.visibility = View.GONE
             updateProgress?.visibility = View.VISIBLE
             updateProgress?.progress = 0
             updateStatus?.visibility = View.VISIBLE
             updateStatus?.text = "جارٍ التنزيل 0%"
-            Thread {
-                var done = false
-                while (!done) {
-                    Thread.sleep(500)
-                    val cursor = dm.query(DownloadManager.Query().setFilterById(id))
-                    if (cursor == null) continue
-                    cursor.use {
-                        if (!it.moveToFirst()) return@use
-                        val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                        val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                        val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                        when (status) {
-                            DownloadManager.STATUS_SUCCESSFUL -> {
-                                done = true
-                                val file = File(
-                                    File(getExternalFilesDir(null), "updates"), fileName
-                                )
-                                runOnUiThread {
-                                    updateDownloading = false
-                                    updateProgress?.progress = 100
-                                    updateStatus?.text = "اكتمل التنزيل 100%"
-                                    updateActionButton?.apply {
-                                        text = "تثبيت الآن"
-                                        visibility = View.VISIBLE
-                                        setOnClickListener { installApk(file) }
-                                    }
-                                    installApk(file)
-                                }
-                            }
-                            DownloadManager.STATUS_FAILED -> {
-                                done = true
-                                runOnUiThread {
-                                    updateDownloading = false
-                                    if (sourceIndex < apkUrls.lastIndex) {
-                                        updateStatus?.text = "تعذر التنزيل من المصدر الأول، إعادة المحاولة من المصدر الثاني…"
-                                        updateHandler.postDelayed(
-                                            { downloadAndInstall(version, apkUrls, sourceIndex + 1) }, 1500
-                                        )
-                                    } else {
-                                        updateStatus?.text = "تعذر تنزيل التحديث، تحقق من الاتصال وحاول مجدداً"
-                                        updateActionButton?.apply {
-                                            text = "إعادة المحاولة"
-                                            visibility = View.VISIBLE
-                                            setOnClickListener { downloadAndInstall(version, apkUrls, 0) }
-                                        }
-                                    }
-                                }
-                            }
-                            else -> {
-                                val pct = if (total > 0)
-                                    ((downloaded * 100) / total).toInt().coerceIn(0, 100) else 0
-                                runOnUiThread {
-                                    updateProgress?.progress = pct
-                                    updateStatus?.text = "جارٍ التنزيل $pct%"
-                                }
-                            }
-                        }
-                    }
-                }
-            }.start()
+            pollUpdateDownload(version, apkUrls, sourceIndex)
         } catch (e: Exception) {
             updateDownloading = false
             updateStatus?.visibility = View.VISIBLE
-            updateStatus?.text = "تعذر بدء التنزيل، حاول مجدداً"
-            updateActionButton?.apply {
-                text = "إعادة المحاولة"
-                visibility = View.VISIBLE
-                setOnClickListener { downloadAndInstall(version, apkUrls, 0) }
-            }
+            updateStatus?.text = "تعذر التنزيل، إعادة المحاولة تلقائيًا…"
+            val next = if (sourceIndex < apkUrls.lastIndex) sourceIndex + 1 else 0
+            updateHandler.postDelayed({ downloadAndInstall(version, apkUrls, next) }, 5000)
         }
     }
 
