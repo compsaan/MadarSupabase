@@ -89,6 +89,7 @@ async function deliver(n: Record<string, string>): Promise<string> {
   if (!claimed?.length) return "already_claimed_or_sent";
 
   let result = "no_tokens";
+  const attempts = Number(n.push_attempts || 0) + 1;
   try {
     const raw = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
     if (!raw) {
@@ -130,9 +131,17 @@ async function deliver(n: Record<string, string>): Promise<string> {
   } catch (e) {
     result = `error:${String(e).slice(0, 120)}`;
   }
+  // A failed send is NOT marked sent: the per-minute sweep retries it
+  // (claim goes stale after 2 minutes), up to 10 attempts. Only a
+  // delivered / no-token outcome closes the notification.
+  const failed = result.startsWith("error:") || result === "fcm_secret_missing";
   await rest(`notifications?id=eq.${n.id}`, {
     method: "PATCH",
-    body: JSON.stringify({ push_sent_at: new Date().toISOString(), push_result: result }),
+    body: JSON.stringify({
+      push_attempts: attempts,
+      push_result: result,
+      push_sent_at: failed && attempts < 10 ? null : new Date().toISOString(),
+    }),
   });
   return result;
 }
@@ -143,9 +152,9 @@ Deno.serve(async (req) => {
   const types = "deposit_new,deposit_approved,deposit_rejected";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
-        `&select=id,user_id,type,title_ar,body_ar,link`)
+        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts`)
     : await rest(`notifications?type=in.(${types})&push_sent_at=is.null` +
-        `&select=id,user_id,type,title_ar,body_ar,link&order=created_at.asc&limit=20`);
+        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts&order=created_at.asc&limit=20`);
   const results: string[] = [];
   for (const n of rows || []) results.push(await deliver(n));
   return Response.json({ ok: true, checked: (rows || []).length, results });

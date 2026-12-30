@@ -1067,3 +1067,15 @@ end;
 $$;
 revoke all on function public.madar_admin_decide_deposit(text, uuid, boolean) from public;
 grant execute on function public.madar_admin_decide_deposit(text, uuid, boolean) to anon, authenticated;
+
+-- 2026-12-30 fix: admin tables were created after the blanket
+-- service_role grant above, so send-push (service_role via REST) got
+-- 403 on admin_push_tokens and the new-deposit alert never sent, yet
+-- was marked sent. Grant explicitly and track push attempts so a
+-- failed send is retried by the sweep instead of closed.
+grant select, insert, update, delete on
+  public.admin_auth, public.admin_sessions, public.admin_login_attempts,
+  public.admin_push_tokens, public.admin_alerts
+  to service_role;
+alter table public.notifications
+  add column if not exists push_attempts integer not null default 0;

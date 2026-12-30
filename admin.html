@@ -52,6 +52,9 @@
   .otp-input{text-align:center;letter-spacing:10px;font-size:24px;font-weight:800}
   .hint{color:#9a9a9a;font-size:13px;line-height:1.7;margin-top:10px}
   [hidden]{display:none!important}
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:20px;z-index:50}
+  .modal{background:#101010;border:1px solid #2b2b2b;border-radius:18px;padding:20px;width:100%;max-width:400px}
+  .modal p{margin:0;font-size:16px;line-height:1.8}
 </style>
 </head>
 <body>
@@ -101,6 +104,15 @@
     <section id="historyList" hidden></section>
   </main>
 </div>
+<div class="modal-back" id="confirmBack" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true">
+    <p id="confirmText"></p>
+    <div class="actions">
+      <button class="approve" id="confirmYes">تأكيد</button>
+      <button class="reject" id="confirmNo">إلغاء</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const SUPABASE_URL = 'https://qegqhkwlyfhlqnlwgpom.supabase.co';
@@ -137,6 +149,7 @@ function registerPush() {
 }
 window.__madarAdminPushToken = function () { registerPush(); };
 let deposits = [];
+let pendingDecision = null;
 const ADMIN_EMAIL = 'madarinvest.verify@gmail.com';
 
 const $ = id => document.getElementById(id);
@@ -335,16 +348,55 @@ document.addEventListener('click', async e => {
   const d = deposits.find(x => x.id === (approve ? approve.dataset.approve : reject.dataset.reject));
   if (!d) return;
   const verb = approve ? 'اعتماد' : 'رفض';
-  if (!confirm(verb + ' إيداع ' + fmtAmount(d.amount) + ' USDT للمستخدم ' + d.username + '؟')) return;
-  btn.disabled = true;
+  // In-page confirmation: the admin app's WebView has no JS confirm()
+  // dialog, so the native one silently returned false and the tap did
+  // nothing. Never use confirm()/alert() here.
+  $('confirmText').textContent = verb + ' إيداع ' + fmtAmount(d.amount) +
+    ' USDT للمستخدم ' + d.username + '؟';
+  $('confirmYes').textContent = 'تأكيد ' + verb + ' الإيداع';
+  $('confirmYes').disabled = false;
+  $('confirmBack').hidden = false;
+  pendingDecision = { d, approve: !!approve, btn };
+});
+
+$('confirmNo').addEventListener('click', () => {
+  $('confirmBack').hidden = true;
+  pendingDecision = null;
+});
+$('confirmBack').addEventListener('click', e => {
+  if (e.target === $('confirmBack')) { $('confirmBack').hidden = true; pendingDecision = null; }
+});
+$('confirmYes').addEventListener('click', async () => {
+  if (!pendingDecision) { $('confirmBack').hidden = true; return; }
+  const { d, approve, btn } = pendingDecision;
+  pendingDecision = null;
+  $('confirmYes').disabled = true;
+  $('confirmYes').textContent = 'جارٍ التنفيذ…';
+  if (btn) btn.disabled = true;
+  showMsg($('panelMsg'), '');
   try {
-    await rpc('madar_admin_decide_deposit', { p_token: adminToken, p_id: d.id, p_approve: !!approve });
+    await rpc('madar_admin_decide_deposit', { p_token: adminToken, p_id: d.id, p_approve: approve });
+    $('confirmBack').hidden = true;
     showMsg($('panelMsg'), approve ? 'تم اعتماد الإيداع وإضافة الرصيد.' : 'تم رفض الإيداع.');
     await load();
   } catch (err) {
-    showMsg($('panelMsg'), /ALREADY_DECIDED/.test(err.message)
-      ? 'هذا الطلب محسوم من قبل.' : 'تعذر تنفيذ القرار. حدّث وحاول مجدداً.', true);
-    await load().catch(() => {});
+    $('confirmBack').hidden = true;
+    if (/NOT_ADMIN/.test(err.message)) {
+      clearToken();
+      $('panel').hidden = true;
+      $('topActions').hidden = true;
+      $('loginForm').hidden = false;
+      showMsg($('loginMsg'), 'انتهت جلسة الإدارة. ادخل بكلمة السر مجدداً ثم نفّذ القرار.', true);
+    } else {
+      showMsg($('panelMsg'), /ALREADY_DECIDED/.test(err.message)
+        ? 'هذا الطلب محسوم من قبل.'
+        : 'تعذر تنفيذ القرار: ' + err.message + ' — حدّث وحاول مجدداً.', true);
+      $('panelMsg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      await load().catch(() => {});
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    $('confirmYes').disabled = false;
   }
 });
 
