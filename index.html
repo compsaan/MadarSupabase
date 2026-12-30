@@ -1571,8 +1571,7 @@ body:has(#screen-home.active) #bottomNav .ref-navigation .ref-madar-logo{fill:cu
 /* madar-mexc-chart-layout: chart + markets screen matched to the reference image */
 body:has(#screen-asset-details.active){background:#000000}
 body:has(#screen-asset-details.active)::before{display:none}
-body:has(#screen-asset-details.active) #bottomNav{display:none!important}
-#app:has(#screen-asset-details.active){padding-inline:0;padding-bottom:0}
+#app:has(#screen-asset-details.active){padding-inline:0;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 #screen-asset-details{--mx-bg:#000000;--mx-up:#1DB57A;--mx-down:#F74B65;--mx-muted:#9A9996;--mx-line:rgba(255,255,255,.08);position:relative;background:var(--mx-bg);color:#F4F0E8;min-height:100dvh;flex-direction:column;animation:none}
 #screen-asset-details.active{display:flex}
 #screen-asset-details .mx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1942,11 +1941,11 @@ body:has(#screen-markets.active)::before,body:has(#screen-asset-details.active):
 #app #coinPicker .coin-picker-list .empty{background:#050505;border-color:rgba(255,255,255,.08);color:#F4F0E8}
 #app #coinPicker .coin-picker-list .empty p{color:#9A9996}
 #app #coinPicker .coin-picker-full{background:linear-gradient(110deg,#E8A90C,#F0B90B 55%,#F8D33A);color:#19130C;border-color:#F0B90B}
-body:has(#app .screen#screen-markets.active) #bottomNav:not([hidden]){background:#050505;border-top:1px solid rgba(240,185,11,.12);padding:0 16.32px env(safe-area-inset-bottom);backdrop-filter:none}
-body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation{height:74.88px;max-width:428.16px;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
-body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation .nav-item{min-height:62.4px;padding:2.88px 0;gap:2.88px;border-radius:0;background:none;box-shadow:none;color:#8B8B8F;font-size:8.64px;font-weight:400}
-body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation .nav-item.active{background:none;color:#F0B90B}
-body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg{width:24px;height:24px;stroke-width:2}
+body:has(#app .screen#screen-markets.active) #bottomNav:not([hidden]),body:has(#app .screen#screen-asset-details.active) #bottomNav:not([hidden]){background:#050505;border-top:1px solid rgba(240,185,11,.12);padding:0 16.32px env(safe-area-inset-bottom);backdrop-filter:none}
+body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation,body:has(#app .screen#screen-asset-details.active) #bottomNav .ref-navigation{height:74.88px;max-width:428.16px;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation .nav-item,body:has(#app .screen#screen-asset-details.active) #bottomNav .ref-navigation .nav-item{min-height:62.4px;padding:2.88px 0;gap:2.88px;border-radius:0;background:none;box-shadow:none;color:#8B8B8F;font-size:8.64px;font-weight:400}
+body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation .nav-item.active,body:has(#app .screen#screen-asset-details.active) #bottomNav .ref-navigation .nav-item.active{background:none;color:#F0B90B}
+body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg,body:has(#app .screen#screen-asset-details.active) #bottomNav .ref-navigation svg{width:24px;height:24px;stroke-width:2}
 @media(hover:hover) and (pointer:fine){#app #coinPicker :is(.coin-picker-close,.coin-picker-watch):hover,#app .screen#screen-markets .mkt-row:hover{background:#100E08}}
 
 /* Reference market card: consistent layout independent of market provider. */
