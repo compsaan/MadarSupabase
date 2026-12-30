@@ -23,6 +23,17 @@ class AdminMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // Exactly once: ignore a redelivered notification_id.
+        val notificationId = message.data["notification_id"] ?: message.messageId ?: ""
+        if (notificationId.isNotEmpty()) {
+            val prefs = getSharedPreferences("madar_admin_store", Context.MODE_PRIVATE)
+            val seen = prefs.getStringSet("seen_notification_ids", emptySet()) ?: emptySet()
+            if (seen.contains(notificationId)) return
+            prefs.edit().putStringSet(
+                "seen_notification_ids",
+                (seen + notificationId).toList().takeLast(200).toSet()
+            ).apply()
+        }
         val title = message.notification?.title ?: message.data["title"] ?: "إدارة Madar"
         val body = message.notification?.body ?: message.data["body"] ?: ""
         ensureChannel(this)

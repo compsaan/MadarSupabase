@@ -44,6 +44,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 import java.io.File
@@ -458,9 +459,27 @@ class MainActivity : FragmentActivity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
     }
 
+    // The admin package has no google-services.json of its own in the
+    // madar-invest Firebase project yet, so Firebase is initialised
+    // explicitly with the project's public config (same project and
+    // sender as the platform app). This registers a real FCM token for
+    // the admin app itself, so new-deposit alerts arrive here, not in
+    // the customer platform.
+    private fun ensureFirebase() {
+        if (FirebaseApp.getApps(this).isNotEmpty()) return
+        val options = FirebaseOptions.Builder()
+            .setApiKey("AIzaSyCbEexWCcgr-V9GDZ9bq7J3Lf2GlGVGZ24")
+            .setApplicationId("1:895591761026:android:46202656849fc5231fe09b")
+            .setGcmSenderId("895591761026")
+            .setProjectId("madar-invest")
+            .setStorageBucket("madar-invest.firebasestorage.app")
+            .build()
+        FirebaseApp.initializeApp(this, options)
+    }
+
     private fun fetchPushToken() {
         try {
-            if (FirebaseApp.getApps(this).isEmpty()) return // Firebase not registered for this package yet
+            ensureFirebase()
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 if (task.isSuccessful && !task.result.isNullOrEmpty()) {
                     prefs().edit().putString("push_token", task.result).apply()
