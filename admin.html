@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2026-12-30.2">
+<meta name="madar-admin-version" content="2026-12-30.3">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -456,8 +456,10 @@ async function restore() {
     } catch (e) {}
     return;
   }
-  try { await load(); await enter(); registerPush(); }
-  catch (e) { clearToken(); }
+  // Enter first, then load: a slow/failed request must show the
+  // panel with a clear error, never a blank/black screen, and a
+  // network failure must not destroy the saved session.
+  await enter(); registerPush();
 }
 restore();
 </script>
