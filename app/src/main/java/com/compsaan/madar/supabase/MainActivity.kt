@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
     private val updateReceiver = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { if (i?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) == updateDownloadId) pollUpdateDownload() } }
     private val updateLoadingAnimators = mutableListOf<ObjectAnimator>()
     private var updateChecked = false
+    @Volatile private var updateCheckDone = false
+    @Volatile private var updateCheckStartedAt = 0L
     private var updateDownloading = false
     private var latestVersion = ""
     private var mirrorApkUrl = ""
@@ -102,6 +104,8 @@ class MainActivity : ComponentActivity() {
     private var splashHidden = false
     private var splashHideRequested = false
     private var splashShownAt = 0L
+    private var splashGeneration = 0
+    private var visualStateRequestId = 0L
     private val splashHandler = Handler(Looper.getMainLooper())
     private var pageLoaded = false
     private var triedMirror = false
@@ -179,6 +183,16 @@ class MainActivity : ComponentActivity() {
                     return try {
                         startActivity(Intent(Intent.ACTION_VIEW, request.url)); true
                     } catch (e: Exception) { true }
+                }
+
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    // Any main-frame (re)load — first open, the background
+                    // reload after a new platform publish, mirror fallback —
+                    // is covered by the splash until the platform is painted
+                    // again. Never a silent black gap, never loading lines.
+                    if (url.startsWith(PRIMARY_URL) || url.startsWith(MIRROR_PREFIX)) {
+                        showSplashCover()
+                    }
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
@@ -261,6 +275,7 @@ class MainActivity : ComponentActivity() {
             addView(updateView)
         }
         setContentView(root)
+        armSplashWatchdog()
         installKeyboardTracking(root)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -273,7 +288,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
             pageLoaded = true
-            hideSplash()
+            // Splash stays until the restored platform is painted again.
+            waitForPlatformReady(webView, 0)
         } else if (hasConnection()) {
             loadPlatform()
         } else {
@@ -357,31 +373,107 @@ class MainActivity : ComponentActivity() {
     private fun hideSplash() {
         if (splashHidden || splashHideRequested) return
         splashHideRequested = true
+        val generation = splashGeneration
         val elapsed = System.currentTimeMillis() - splashShownAt
         val remaining = (1600L - elapsed).coerceAtLeast(0L)
         splashHandler.postDelayed({
+            if (generation != splashGeneration) return@postDelayed
             splashHidden = true
-            splashHandler.removeCallbacksAndMessages(null)
             if (::splashView.isInitialized) {
                 splashView.animate().alpha(0f).setDuration(300).withEndAction {
-                    splashView.visibility = View.GONE
+                    if (generation == splashGeneration) splashView.visibility = View.GONE
                 }.start()
             }
         }, remaining)
     }
 
-    // Keep the one native splash until the platform itself is ready
-    // (session restored), so a signed-in user never sees a welcome flash.
+    // Re-cover the WebView with the same splash (same look) while a
+    // main-frame reload runs, e.g. the background reload after a new
+    // platform publish. The basic minimum duration was already served
+    // at first open, so the cover lifts as soon as the platform is
+    // painted again — no silent black, no loading lines in between.
+    private fun showSplashCover() {
+        if (!::splashView.isInitialized) return
+        if (::updateView.isInitialized && updateView.visibility == View.VISIBLE) return
+        if (!splashHidden && !splashHideRequested && splashView.visibility == View.VISIBLE) return
+        splashGeneration++
+        splashHidden = false
+        splashHideRequested = false
+        splashShownAt = System.currentTimeMillis() - 1600L
+        splashView.animate().cancel()
+        splashView.alpha = 1f
+        splashView.visibility = View.VISIBLE
+        splashView.bringToFront()
+        if (::offlineView.isInitialized) offlineView.visibility = View.GONE
+        armSplashWatchdog()
+    }
+
+    // A hung load must not sit on the splash forever either: after a
+    // generous ceiling the clear retry screen replaces it.
+    private fun armSplashWatchdog() {
+        val generation = splashGeneration
+        splashHandler.postDelayed({
+            if (generation != splashGeneration || splashHidden || splashHideRequested) return@postDelayed
+            if (::updateView.isInitialized && updateView.visibility == View.VISIBLE) return@postDelayed
+            splashHidden = true
+            splashView.visibility = View.GONE
+            offlineView.visibility = View.VISIBLE
+            offlineView.bringToFront()
+        }, 25000)
+    }
+
+    // Keep the one native splash until the platform is actually painted:
+    // boot finished (__madarReady), the web boot-lines and web splash are
+    // gone, an active screen has real size, the forced-update check has
+    // answered (bounded, so a slow check never stalls a normal open),
+    // and the WebView confirms the frame was drawn (visual state). Only
+    // then does the splash lift, straight onto the platform.
     private fun waitForPlatformReady(view: WebView, attempt: Int) {
-        if (splashHidden) return
-        if (attempt > 40) { hideSplash(); return }
-        view.evaluateJavascript("window.__madarReady ? 'yes' : 'no'") { result ->
-            if (result != null && result.contains("yes")) {
-                hideSplash()
+        if (splashHidden || splashHideRequested) return
+        val generation = splashGeneration
+        if (attempt > 200) {
+            // 20s without a painted platform: a clear retry screen,
+            // never an endless splash and never silent black.
+            splashHidden = true
+            splashView.visibility = View.GONE
+            offlineView.visibility = View.VISIBLE
+            offlineView.bringToFront()
+            return
+        }
+        view.evaluateJavascript(PLATFORM_PAINTED_JS) { result ->
+            if (generation != splashGeneration || splashHidden || splashHideRequested) return@evaluateJavascript
+            val paintedReady = result != null && result.contains("yes")
+            if (paintedReady && updateGateOpen()) {
+                val requestId = ++visualStateRequestId
+                var lifted = false
+                fun lift() {
+                    if (lifted || generation != splashGeneration) return
+                    lifted = true
+                    hideSplash()
+                }
+                // Fallback only if the visual-state callback never fires
+                // (e.g. app backgrounded mid-boot); the frame is ready.
+                splashHandler.postDelayed({ lift() }, 3000)
+                try {
+                    view.postVisualStateCallback(requestId, object : WebView.VisualStateCallback() {
+                        override fun onComplete(requestId: Long) { lift() }
+                    })
+                } catch (e: Exception) { lift() }
             } else {
                 splashHandler.postDelayed({ waitForPlatformReady(view, attempt + 1) }, 100)
             }
         }
+    }
+
+    // The forced-update check runs from first open, behind the splash.
+    // The platform opens only after it answers, so an available update
+    // shows its screen before home — but the wait is capped, so a slow
+    // or failed check never slows a normal open (a late-found update
+    // still takes over, as before).
+    private fun updateGateOpen(): Boolean {
+        if (updateCheckDone) return true
+        if (updateCheckStartedAt == 0L) return true
+        return System.currentTimeMillis() - updateCheckStartedAt > 2500L
     }
 
     private fun buildOfflineView(): LinearLayout {
@@ -570,9 +662,13 @@ class MainActivity : ComponentActivity() {
     }
 
     // If the check fails or the device is offline, the app opens normally.
+    // Runs from first open behind the splash; updateGateOpen() holds the
+    // platform until this answers (capped), so a forced update shows
+    // before home instead of appearing over it.
     private fun checkForUpdate() {
         if (updateChecked || !::updateView.isInitialized) return
         updateChecked = true
+        updateCheckStartedAt = System.currentTimeMillis()
         Thread {
             var info: JSONObject? = null
             for (url in VERSION_URLS) {
@@ -587,6 +683,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } catch (e: Exception) { /* try next source */ }
             }
+            updateCheckDone = true
             val json = info ?: return@Thread
             val latest = json.optString("version")
             if (latest.isEmpty()) return@Thread
@@ -595,7 +692,8 @@ class MainActivity : ComponentActivity() {
                 mirrorApkUrl = json.optString("mirrorUrl")
                 githubApkUrl = json.optString("githubUrl")
                 runOnUiThread {
-                    hideSplash()
+                    splashHidden = true
+                    splashView.visibility = View.GONE
                     offlineView.visibility = View.GONE
                     updateVersionText.text = "الإصدار " + latest
                     updateView.visibility = View.VISIBLE
@@ -885,6 +983,9 @@ class MainActivity : ComponentActivity() {
                 if (known != null) {
                     runOnUiThread {
                         if (updateView.visibility != View.VISIBLE) {
+                            // Cover first, then reload: the new platform
+                            // loads behind the splash, never over black.
+                            showSplashCover()
                             webView.clearCache(true)
                             webView.reload()
                         }
@@ -1156,6 +1257,23 @@ class MainActivity : ComponentActivity() {
             "https://cdn.jsdelivr.net/gh/compsaan/MadarInvest@main/app-version-sb.json",
             "https://raw.githubusercontent.com/compsaan/MadarInvest/main/app-version-sb.json"
         )
+
+        // Painted-platform probe: boot done, web boot-lines and web
+        // splash gone, and an active screen with real size. Combined
+        // with postVisualStateCallback this means the platform frame
+        // is actually on screen before the native splash lifts.
+        private const val PLATFORM_PAINTED_JS = """
+            (function() {
+              if (!window.__madarReady) return 'no';
+              if (document.getElementById('madar-boot-loading')) return 'no';
+              var sp = document.getElementById('madar-splash');
+              if (sp && !sp.classList.contains('hide')) return 'no';
+              var active = document.querySelector('.screen.active');
+              if (!active) return 'no';
+              var r = active.getBoundingClientRect();
+              return (r.width > 0 && r.height > 0) ? 'yes' : 'no';
+            })()
+        """
 
         // Delegates phone back to the platform's own navigation (one back system):
         // open sheet first, then platform history, root only at welcome/home.
