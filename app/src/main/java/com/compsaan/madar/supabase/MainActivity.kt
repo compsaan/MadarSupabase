@@ -492,7 +492,7 @@ class MainActivity : ComponentActivity() {
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(20)
-            ).apply { marginStart = dp(10) }
+            )
             repeat(3) { index ->
                 val line = View(this@MainActivity).apply {
                     background = GradientDrawable().apply {
@@ -524,11 +524,6 @@ class MainActivity : ComponentActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(22) }
-            addView(TextView(this@MainActivity).apply {
-                text = "جارٍ التنزيل…"
-                setTextColor(Color.WHITE); textSize = 17f
-                typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            })
             addView(updateLoadingLines)
         }
         updateButtonText.text = "تثبيت الآن"
