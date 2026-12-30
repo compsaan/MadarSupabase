@@ -19,6 +19,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -98,6 +100,27 @@ class MainActivity : FragmentActivity() {
                 setSupportZoom(false)
                 builtInZoomControls = false
                 displayZoomControls = false
+            }
+            // JS dialogs: without a WebChromeClient, confirm()/alert()
+            // silently do nothing in a WebView (the approve tap bug).
+            webChromeClient = object : WebChromeClient() {
+                override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                    android.app.AlertDialog.Builder(this@MainActivity)
+                        .setMessage(message)
+                        .setPositiveButton("تأكيد") { _, _ -> result.confirm() }
+                        .setNegativeButton("إلغاء") { _, _ -> result.cancel() }
+                        .setOnCancelListener { result.cancel() }
+                        .show()
+                    return true
+                }
+                override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                    android.app.AlertDialog.Builder(this@MainActivity)
+                        .setMessage(message)
+                        .setPositiveButton("حسناً") { _, _ -> result.confirm() }
+                        .setOnCancelListener { result.confirm() }
+                        .show()
+                    return true
+                }
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
