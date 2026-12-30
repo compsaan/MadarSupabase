@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.View
@@ -543,12 +544,18 @@ class MainActivity : FragmentActivity() {
         val apkUrl = apkUrls.getOrNull(sourceIndex) ?: return
         try {
             val fileName = "MadarAdmin-v$version.apk"
+            // Download into the app's own external files dir: it is the
+            // path file_paths.xml exposes through FileProvider. The old
+            // public Downloads destination was outside those paths, so
+            // getUriForFile threw and tapping install only toasted.
+            val dir = File(getExternalFilesDir(null), "updates").apply { mkdirs() }
+            File(dir, fileName).delete()
             val request = DownloadManager.Request(Uri.parse(apkUrl)).apply {
                 setTitle("إدارة Madar $version")
                 setDescription("جارٍ تنزيل التحديث")
                 setMimeType("application/vnd.android.package-archive")
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                setDestinationInExternalFilesDir(this@MainActivity, null, "updates/$fileName")
             }
             val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             val id = dm.enqueue(request)
@@ -573,8 +580,7 @@ class MainActivity : FragmentActivity() {
                             DownloadManager.STATUS_SUCCESSFUL -> {
                                 done = true
                                 val file = File(
-                                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                                    fileName
+                                    File(getExternalFilesDir(null), "updates"), fileName
                                 )
                                 runOnUiThread {
                                     updateDownloading = false
@@ -632,6 +638,27 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun installApk(file: File) {
+        // Without the unknown-sources permission Android will not open
+        // the installer from here; send the user to the exact settings
+        // screen for this app instead of failing silently.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            Toast.makeText(
+                this,
+                "فعّل «السماح بتثبيت التطبيقات» لإدارة Madar ثم ارجع واكبس تثبيت الآن",
+                Toast.LENGTH_LONG
+            ).show()
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) { /* settings screen unavailable */ }
+            return
+        }
         try {
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
             startActivity(Intent(Intent.ACTION_VIEW).apply {
@@ -640,7 +667,8 @@ class MainActivity : FragmentActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
         } catch (e: Exception) {
-            Toast.makeText(this, "افتح ملف التحديث من التنزيلات للتثبيت", Toast.LENGTH_LONG).show()
+            updateStatus?.text = "تعذر فتح المثبّت، اكبس تثبيت الآن مرة أخرى"
+            Toast.makeText(this, "تعذر فتح المثبّت، حاول مرة أخرى", Toast.LENGTH_LONG).show()
         }
     }
 
