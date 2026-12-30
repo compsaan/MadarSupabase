@@ -2009,19 +2009,20 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg{widt
 #screen-home .ref-shortcuts{row-gap:16px}
 #screen-home .ref-badge{top:-6px;left:-2px;font-size:9px;line-height:14px;padding:0 3px;border-radius:4px}
 
-/* Home fills the app viewport: leftover height is shared between the
-   top bar / total assets gap and the deposit-trade / shortcuts gap,
-   instead of collecting as one empty block above the bottom nav. */
+/* Home fills the app viewport: leftover height is split equally
+   above and below the shortcut buttons, instead of collecting as
+   one empty block above them or above the bottom nav. The two
+   neighbouring margins are equalised so the visible gaps match. */
 #app:has(#screen-home.active){padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 #screen-home.active{display:flex;flex-direction:column;min-height:calc(100dvh - 86px - env(safe-area-inset-bottom))}
 #screen-home.active::before,#screen-home.active::after{content:"";flex:1 1 0;min-height:0}
 #screen-home .ref-top{order:1}
-#screen-home.active::before{order:2}
-#screen-home .ref-assets{order:3}
-#screen-home .ref-main-actions{order:4}
-#screen-home.active::after{order:5}
-#screen-home .ref-shortcuts{order:6}
-#screen-home .ref-market-card{order:7}
+#screen-home .ref-assets{order:2}
+#screen-home .ref-main-actions{order:3}
+#screen-home.active::after{order:4}
+#screen-home .ref-shortcuts{order:5;margin-top:24.48px}
+#screen-home.active::before{order:6}
+#screen-home .ref-market-card{order:7;margin-top:24.48px}
 #screen-home .ref-legacy-home{order:8}
 </style>
 </head>
