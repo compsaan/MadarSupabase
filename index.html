@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#050505">
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
+<link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
+<link rel="preconnect" href="https://data-api.binance.vision" crossorigin>
+<link rel="dns-prefetch" href="https://data-stream.binance.vision">
 <style>
 :root{
   --bg:#000000; --surface:#0A0A0A; --card:#101010; --card2:#171717;
@@ -2118,7 +2121,29 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg,body
 (function(){try{var t=null;try{if(window.MadarNative&&window.MadarNative.getSessionToken)t=window.MadarNative.getSessionToken();}catch(e){}
 if(!t){try{t=localStorage.getItem('madar_sb_session');}catch(e){}}
 if(!t){try{t=sessionStorage.getItem('madar_sb_session');}catch(e){}}
-if(t)document.documentElement.classList.add('madar-boot-session');}catch(e){}})();</script>
+if(t)document.documentElement.classList.add('madar-boot-session');
+/* speed: start account+markets fetches NOW, in parallel, before the big
+   page script parses; the dashboard/markets code consumes these promises
+   instead of starting its own requests seconds later. */
+try{
+ var sess=t?JSON.parse(t):null;
+ var base='https://qegqhkwlyfhlqnlwgpom.supabase.co', pub='sb_publishable_F2A2dBx_7clATQIPhmgpLQ_w4askb4N';
+ var boot={at:Date.now(),userId:sess&&sess.user_id||null};
+ var j=function(r){return r.ok?r.json():Promise.reject(new Error('http '+r.status));};
+ boot.markets=fetch(base+'/functions/v1/markets',{method:'POST',headers:{apikey:pub,Authorization:'Bearer '+pub,'Content-Type':'application/json'},body:'{}'}).then(j).catch(function(){return null;});
+ if(sess&&sess.access_token&&sess.user_id&&(!sess.expires_at||sess.expires_at*1000>Date.now()+30000)){
+  var h={apikey:pub,Authorization:'Bearer '+sess.access_token};
+  var uid=encodeURIComponent(sess.user_id);
+  var get=function(path){return fetch(base+'/rest/v1/'+path,{headers:h}).then(j);};
+  boot.profile=get('profiles?id=eq.'+uid+'&select=*');
+  boot.balances=get('balances?user_id=eq.'+uid+'&select=*');
+  boot.preferences=get('user_preferences?user_id=eq.'+uid+'&select=prefs');
+  boot.watchlist=get('watchlist?user_id=eq.'+uid+'&select=symbol&order=created_at.asc');
+  [boot.profile,boot.balances,boot.preferences,boot.watchlist].forEach(function(x){x.catch(function(){});});
+ }
+ window.__madarBootData=boot;
+}catch(e){}
+}catch(e){}})();</script>
 </head>
 <body>
 <div id="madar-boot-loading" role="status" aria-label="Madar"><span class="madar-loading-lines" aria-hidden="true"><i></i><i></i><i></i></span></div>
@@ -3482,9 +3507,7 @@ function sbSanitizePrefs(input, base) {
   }
   return out;
 }
-async function sbPreferences(session, profileRow) {
-  const rows = await sbRest('user_preferences?user_id=eq.' + encodeURIComponent(session.user_id) +
-    '&select=prefs', session);
+function sbPreferencesFromRows(rows, profileRow) {
   const stored = rows && rows.length ? rows[0].prefs : {};
   const prefs = sbSanitizePrefs(stored, {});
   if (!prefs.language) prefs.language = (profileRow && profileRow.language) || 'ar';
@@ -3492,8 +3515,12 @@ async function sbPreferences(session, profileRow) {
   if (prefs.hide_balances == null) prefs.hide_balances = !!(profileRow && profileRow.hide_balances);
   return prefs;
 }
-async function sbPortfolio(session) {
-  const rows = await sbRest('balances?user_id=eq.' + encodeURIComponent(session.user_id) + '&select=*', session);
+async function sbPreferences(session, profileRow) {
+  const rows = await sbRest('user_preferences?user_id=eq.' + encodeURIComponent(session.user_id) +
+    '&select=prefs', session);
+  return sbPreferencesFromRows(rows, profileRow);
+}
+function sbPortfolioFromRows(rows) {
   const balances = (rows || []).map(r => {
     const available = Number(r.available_amount) || 0;
     const reserved = Number(r.reserved_amount) || 0;
@@ -3537,11 +3564,32 @@ async function sbPortfolio(session) {
     message_ar: balances.length ? 'الرصيد من قاعدة البيانات' : 'الرصيد من قاعدة البيانات — لا توجد أصول بعد'
   };
 }
+async function sbPortfolio(session) {
+  const rows = await sbRest('balances?user_id=eq.' + encodeURIComponent(session.user_id) + '&select=*', session);
+  return sbPortfolioFromRows(rows);
+}
 async function sbDashboard(session) {
-  const [profileRow, watchlist, portfolio] = await Promise.all([
-    sbOwnProfile(session), sbWatchlist(session), sbPortfolio(session)
+  const boot = window.__madarBootData;
+  const fresh = boot && boot.userId === session.user_id && Date.now() - boot.at < 60000;
+  const [profileRow, watchlist, portfolio, preferences] = await Promise.all([
+    fresh && boot.profile ? boot.profile.then(rows => {
+      if (!rows || !rows.length) throw sbError('SESSION_EXPIRED', 'انتهت الجلسة، سجّل الدخول مجددًا.');
+      return rows[0];
+    }).catch(e => { if (e && e.code === 'SESSION_EXPIRED') throw e; return sbOwnProfile(session); })
+      : sbOwnProfile(session),
+    fresh && boot.watchlist ? boot.watchlist.then(rows => (rows || []).map(r => String(r.symbol).toUpperCase()))
+      .catch(() => sbWatchlist(session)) : sbWatchlist(session),
+    fresh && boot.balances ? boot.balances.then(rows => sbPortfolioFromRows(rows))
+      .catch(() => sbPortfolio(session)) : sbPortfolio(session),
+    /* preferences in parallel too (was a sequential wait after the rest) */
+    fresh && boot.preferences ? boot.preferences.then(rows => sbPreferencesFromRows(rows, null))
+      .catch(() => sbPreferences(session, null)) : sbPreferences(session, null)
   ]);
-  const preferences = await sbPreferences(session, profileRow);
+  if (!preferences.language || !preferences.display_currency) {
+    if (!preferences.language) preferences.language = profileRow.language || 'ar';
+    if (!preferences.display_currency) preferences.display_currency = profileRow.display_currency || 'USD';
+    if (preferences.hide_balances == null) preferences.hide_balances = !!profileRow.hide_balances;
+  }
   return {
     ok: true, profile: sbProfile(profileRow), watchlist, preferences, portfolio,
     assets: portfolio.balances, recent_transactions: []
@@ -3584,7 +3632,14 @@ async function sbMarketsDirect() {
 }
 async function sbMarkets(payload) {
   let data = null;
-  if (SUPABASE_PUBLISHABLE_KEY) {
+  const bootM = window.__madarBootData;
+  if (bootM && bootM.markets && Date.now() - bootM.at < 60000) {
+    try { const body = await bootM.markets;
+      if (body && body.ok && Array.isArray(body.markets) && body.markets.length) data = body;
+    } catch (e) { /* fall through */ }
+    bootM.markets = null;
+  }
+  if (!data && SUPABASE_PUBLISHABLE_KEY) {
     try {
       const { res, data: body } = await sbFetch('/functions/v1/markets', {
         method: 'POST', body: '{}'
@@ -3597,7 +3652,11 @@ async function sbMarkets(payload) {
   if (payload && payload.session_token) {
     try {
       const session = await sbValidSession(payload.session_token);
-      watchlist = await sbWatchlist(session);
+      const bw = window.__madarBootData;
+      if (bw && bw.watchlist && bw.userId === session.user_id && Date.now() - bw.at < 60000) {
+        const rows = await bw.watchlist;
+        watchlist = (rows || []).map(r => String(r.symbol).toUpperCase());
+      } else watchlist = await sbWatchlist(session);
     } catch (e) { watchlist = []; }
   }
   data.watchlist = watchlist;
@@ -5268,7 +5327,7 @@ function saveProfileCache(profile) {
 function readProfileCache() {
   try { const raw = localStorage.getItem('madar_sb_profile'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
 }
-function onLoggedIn(token, profile) {
+function onLoggedIn(token, profile, opts) {
   state.sessionToken = token;
   if (window.__madarToken) registerPushTokenApi(window.__madarToken, 'android').catch(() => {});
   state.profile = profile || null;
@@ -5277,9 +5336,9 @@ function onLoggedIn(token, profile) {
   renderProfile();
   if(profile&&(profile.language||profile.display_currency||profile.hide_balances!=null))
     applyAccountPreferences({},profile);
-  loadAccountPreferences().catch(()=>{});
+  if(!(opts&&opts.dashboard)) loadAccountPreferences().catch(()=>{});
   if(typeof fetchNotifications==='function') fetchNotifications().catch(()=>{});
-  if(typeof loadMarkets==='function') loadMarkets().catch(()=>{});
+  if(!(opts&&opts.dashboard)&&typeof loadMarkets==='function') loadMarkets().catch(()=>{});
 }
 function renderProfile() {
   const p = state.profile;
@@ -6713,7 +6772,13 @@ function persistMarketsCacheThrottled(){
   if(!marketsData.length||Date.now()-marketsPersistAt<15000)return; marketsPersistAt=Date.now();
   try{localStorage.setItem('madar_sb_markets_cache',JSON.stringify({markets:marketsData,source:liveState.source||'Binance',updated_at:new Date(liveState.lastTickAt||Date.now()).toISOString()}));}catch(e){}
 }
+let marketsInFlight = null;
 async function loadMarkets(poll) {
+  if (marketsInFlight) return marketsInFlight;
+  marketsInFlight = loadMarketsInner(poll).finally(() => { marketsInFlight = null; });
+  return marketsInFlight;
+}
+async function loadMarketsInner(poll) {
   if(!poll) try {
     const cached = JSON.parse(localStorage.getItem('madar_sb_markets_cache') || 'null');
     if (cached) renderMarketsData(Object.assign({},cached,{is_stale:true}));
@@ -7038,6 +7103,7 @@ window.addEventListener('offline', renderOnline);
     state.profile = readProfileCache();
     const cachedBalance = readBalanceCache();
     if (cachedBalance) { state.balance = cachedBalance; state.balanceAvailable = true; }
+    try { applyAccountPreferences({}, state.profile); } catch (e) {}
     renderBalance();
     renderProfile();
     /* instant entry: a saved session opens home immediately from cache;
@@ -7061,7 +7127,7 @@ window.addEventListener('offline', renderOnline);
   }
   if (token && MADAR_API_URL) {
     api('restoreSession', { session_token: token }).then(data => {
-      onLoggedIn(token, data.profile);
+      onLoggedIn(token, data.profile, {dashboard:true});
       if (Array.isArray(data.watchlist)&&typeof setWatchlistFromServer==='function') setWatchlistFromServer(data.watchlist);
       if (data.preferences) applyAccountPreferences(data.preferences, data.profile);
       if (data.portfolio) applyPortfolio(data.portfolio);

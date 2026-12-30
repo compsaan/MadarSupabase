@@ -66,17 +66,18 @@ async function fetchTickers(): Promise<Record<string, Ticker>> {
 
 async function sparklines(symbols: string[]): Promise<Record<string, number[]>> {
   const out: Record<string, number[]> = {};
-  for (let i = 0; i < symbols.length; i += 25) {
-    await Promise.all(symbols.slice(i, i + 25).map(async (s) => {
+  /* all in parallel on the fast vision host; sequential batches of 25
+     were the main reason a cold markets call took several seconds */
+  await Promise.all(symbols.map(async (s) => {
       try {
-        const r = await fetch(`https://api.binance.us/api/v3/klines?symbol=${s}USDT&interval=1h&limit=24`);
+        const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}USDT&interval=1h&limit=24`,
+          { signal: AbortSignal.timeout(2500) });
         if (!r.ok) return;
         const kl = await r.json();
         const pts = (Array.isArray(kl) ? kl : []).map((k: unknown[]) => Number(k[4])).filter((v: number) => v > 0);
         if (pts.length >= 2) out[s] = pts;
       } catch { /* hidden in the UI rather than faked */ }
-    }));
-  }
+  }));
   return out;
 }
 
@@ -114,7 +115,18 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "HISTORY_UNAVAILABLE", candles: [], points: [] });
   }
 
-  if (cache && Date.now() - cache.at < 60_000) return json(cache.body);
+  if (cache && Date.now() - cache.at < 600_000) {
+    /* stale-while-revalidate: answer instantly from cache, refresh behind */
+    if (Date.now() - cache.at >= 60_000) {
+      const refresh = (async () => { try { await buildMarkets(); } catch { /* keep cache */ } })();
+      try { (globalThis as any).EdgeRuntime?.waitUntil(refresh); } catch { /* ignore */ }
+    }
+    return json(cache.body);
+  }
+  return json(await buildMarkets());
+});
+
+async function buildMarkets() {
   const by = await fetchTickers();
   const updatedAt = new Date().toISOString();
   const markets = COINS.flatMap(([symbol, name]) => {
@@ -125,10 +137,10 @@ Deno.serve(async (req) => {
       high_24h: String(t.highPrice), low_24h: String(t.lowPrice),
       source: t._source || "Binance", source_updated_at: updatedAt, is_stale: false, sparkline_24h: [] as number[] }];
   });
-  if (!markets.length) return json({ ok: false, error: "MARKETS_UNAVAILABLE", markets: [] });
+  if (!markets.length) return { ok: false, error: "MARKETS_UNAVAILABLE", markets: [] };
   const sparks = await sparklines(markets.map((m) => m.symbol));
   for (const m of markets) m.sparkline_24h = sparks[m.symbol] || [];
   const body = { ok: true, source: "Binance", updated_at: updatedAt, is_stale: false, markets };
   cache = { at: Date.now(), body };
-  return json(body);
-});
+  return body;
+}
