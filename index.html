@@ -3367,6 +3367,8 @@ async function sbValidSession(token) {
       state.sessionToken = sbSessionString(fresh);
       saveSessionToken(state.sessionToken);
     } catch (e) {
+      /* a network failure is not proof the session is gone */
+      if (e && e.code === 'NETWORK_ERROR') throw e;
       throw sbError('SESSION_EXPIRED', 'انتهت الجلسة، سجّل الدخول مجددًا.');
     }
   }
@@ -7007,10 +7009,11 @@ function renderOnline() { $('#offlineBanner').classList.toggle('show', !navigato
 window.addEventListener('online', renderOnline);
 window.addEventListener('offline', renderOnline);
 
-/* init: with a saved session the welcome screen never shows. The boot
-   overlay (approved thin loading lines, marked before first paint) stays
-   until the session is verified, then the account opens directly. The
-   welcome screen appears only when there is confirmed no valid session. */
+/* init: with a saved session the account opens instantly from cache,
+   with no welcome screen and no blocking loading overlay; session
+   verification with Supabase runs in the background after entry. The
+   welcome screen appears only with no session, or after the server
+   confirms the saved session is expired/revoked. */
 (function init() {
   loadPrefs();
   renderOnline();
@@ -7034,11 +7037,13 @@ window.addEventListener('offline', renderOnline);
     if (cachedBalance) { state.balance = cachedBalance; state.balanceAvailable = true; }
     renderBalance();
     renderProfile();
-    /* home is prepared underneath the boot overlay; nothing of the
-       welcome screen is ever visible while verification runs */
+    /* instant entry: a saved session opens home immediately from cache;
+       server verification runs in the background below and only a
+       server-confirmed expired/revoked session exits to welcome */
     showScreen('home', false);
     const bootSplash = document.getElementById('madar-splash');
     if (bootSplash) bootSplash.remove();
+    finishBoot();
   } else {
     finishBoot();
     renderProfile();
