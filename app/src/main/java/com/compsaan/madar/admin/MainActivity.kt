@@ -62,6 +62,10 @@ class MainActivity : FragmentActivity() {
     private var updateChecked = false
     private var lastBackPress = 0L
 
+    // Cache-busting URL so the WebView always fetches the live admin
+    // page, never a stored copy with old broken code.
+    private fun freshAdminUrl(): String = ADMIN_URL + "?t=" + System.currentTimeMillis()
+
     private fun prefs() = getSharedPreferences("madar_admin_store", Context.MODE_PRIVATE)
     private fun savedToken(): String = prefs().getString("admin_token", "") ?: ""
 
@@ -95,7 +99,10 @@ class MainActivity : FragmentActivity() {
                 domStorageEnabled = true
                 databaseEnabled = true
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                cacheMode = WebSettings.LOAD_DEFAULT
+                // Never serve a cached admin page: GitHub Pages sends
+                // max-age=600, and a stale cached page kept the old
+                // broken buttons alive after the web fix was published.
+                cacheMode = WebSettings.LOAD_NO_CACHE
                 userAgentString = userAgentString + " MadarAdminApp/" + BuildConfig.VERSION_NAME
                 setSupportZoom(false)
                 builtInZoomControls = false
@@ -140,6 +147,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+        webView.clearCache(true)
         webView.addJavascriptInterface(AdminBridge(), "MadarAdminNative")
         lockView = buildLockView()
         offlineView = buildOfflineView()
@@ -158,7 +166,7 @@ class MainActivity : FragmentActivity() {
             }
         })
 
-        if (hasConnection()) webView.loadUrl(ADMIN_URL) else offlineView.visibility = View.VISIBLE
+        if (hasConnection()) webView.loadUrl(freshAdminUrl()) else offlineView.visibility = View.VISIBLE
         maybeLock()
         checkForUpdate()
     }
@@ -247,7 +255,7 @@ class MainActivity : FragmentActivity() {
                 prefs().edit().remove("admin_token").apply()
                 unlocked = false
                 lockView.visibility = View.GONE
-                webView.loadUrl(ADMIN_URL)
+                webView.loadUrl(freshAdminUrl())
             }
         }
         return LinearLayout(this).apply {
@@ -281,7 +289,7 @@ class MainActivity : FragmentActivity() {
             setOnClickListener {
                 if (hasConnection()) {
                     offlineView.visibility = View.GONE
-                    webView.loadUrl(ADMIN_URL)
+                    webView.loadUrl(freshAdminUrl())
                 } else Toast.makeText(this@MainActivity, "لا يوجد اتصال بعد", Toast.LENGTH_SHORT).show()
             }
         }
