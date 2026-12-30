@@ -66,7 +66,11 @@ class MainActivity : FragmentActivity() {
     private var wentToBackground = false
     private var promptShowing = false
     private var pageLoaded = false
+    private var pagePainted = false
+    private var loadGeneration = 0
     private var updateChecked = false
+    @Volatile private var updateCheckDone = false
+    @Volatile private var updateCheckStartedAt = 0L
     private var lastBackPress = 0L
     private var updateProgress: ProgressBar? = null
     private var updateStatus: TextView? = null
@@ -150,12 +154,25 @@ class MainActivity : FragmentActivity() {
                         startActivity(Intent(Intent.ACTION_VIEW, request.url)); true
                     } catch (e: Exception) { true }
                 }
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    // Every main-frame (re)load — first open, the page's
+                    // self-update reload, logout reload — stays covered
+                    // until the admin page is painted again. No black gap.
+                    if (url.startsWith(ADMIN_URL)) {
+                        pagePainted = false
+                        loadGeneration++
+                        offlineView.visibility = View.GONE
+                        loadingView.visibility = View.VISIBLE
+                        if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
+                        armLoadWatchdog()
+                    }
+                }
                 override fun onPageFinished(view: WebView, url: String) {
                     pageLoaded = true
                     loadTimedOut = false
-                    loadingView.visibility = View.GONE
                     offlineView.visibility = View.GONE
                     injectPushToken()
+                    waitAdminPainted(view, 0)
                 }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     // Any main-frame failure shows a message + retry,
@@ -163,6 +180,7 @@ class MainActivity : FragmentActivity() {
                     // error view only appeared when fully offline, so
                     // a failed/slow load left pure black after unlock).
                     if (request.isForMainFrame) {
+                        loadGeneration++
                         loadingView.visibility = View.GONE
                         offlineView.visibility = View.VISIBLE
                         offlineView.bringToFront()
@@ -299,21 +317,72 @@ class MainActivity : FragmentActivity() {
 
     private fun loadAdminPage() {
         pageLoaded = false
+        pagePainted = false
+        loadGeneration++
         loadTimedOut = false
         offlineView.visibility = View.GONE
         loadingView.visibility = View.VISIBLE
         if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
+        armLoadWatchdog()
         webView.loadUrl(freshAdminUrl())
-        // Watchdog: a hung load must not sit on black forever.
+    }
+
+    // Watchdog: a hung load must not sit on the cover forever; the
+    // clear retry screen replaces it. Never silent black.
+    private fun armLoadWatchdog() {
+        val generation = loadGeneration
         updateHandler.postDelayed({
-            if (!pageLoaded && !isFinishing) {
-                loadTimedOut = true
-                loadingView.visibility = View.GONE
-                offlineView.visibility = View.VISIBLE
-                offlineView.bringToFront()
-                if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
-            }
+            if (generation != loadGeneration || pagePainted || isFinishing) return@postDelayed
+            loadTimedOut = true
+            loadingView.visibility = View.GONE
+            offlineView.visibility = View.VISIBLE
+            offlineView.bringToFront()
+            if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
         }, 20000)
+    }
+
+    // The loading cover lifts only when the admin page is actually
+    // painted (content present + WebView visual-state confirmation)
+    // and the forced-update check from first open has answered
+    // (capped, so a slow check never stalls a normal open). An
+    // available update therefore shows before the panel, not over it.
+    private fun waitAdminPainted(view: WebView, attempt: Int) {
+        val generation = loadGeneration
+        if (attempt > 200) return // watchdog shows the retry screen
+        view.evaluateJavascript(
+            "(function(){var h=document.querySelector('header');" +
+                "if(!h)return 'no';var r=h.getBoundingClientRect();" +
+                "return (r.width>0&&r.height>0)?'yes':'no';})()"
+        ) { result ->
+            if (generation != loadGeneration) return@evaluateJavascript
+            val ready = result != null && result.contains("yes")
+            if (ready && updateGateOpen()) {
+                var lifted = false
+                fun lift() {
+                    if (lifted || generation != loadGeneration) return
+                    lifted = true
+                    pagePainted = true
+                    loadingView.visibility = View.GONE
+                }
+                updateHandler.postDelayed({ lift() }, 3000)
+                try {
+                    view.postVisualStateCallback(
+                        System.currentTimeMillis(),
+                        object : WebView.VisualStateCallback() {
+                            override fun onComplete(requestId: Long) { lift() }
+                        }
+                    )
+                } catch (e: Exception) { lift() }
+            } else {
+                updateHandler.postDelayed({ waitAdminPainted(view, attempt + 1) }, 100)
+            }
+        }
+    }
+
+    private fun updateGateOpen(): Boolean {
+        if (updateCheckDone) return true
+        if (updateCheckStartedAt == 0L) return true
+        return System.currentTimeMillis() - updateCheckStartedAt > 2500L
     }
 
     private fun buildLoadingView(): LinearLayout {
@@ -423,9 +492,13 @@ class MainActivity : FragmentActivity() {
     }
 
     // Forced update downloads automatically in background; offline opens normally.
+    // Runs from first open behind the loading cover; updateGateOpen()
+    // holds the panel until this answers (capped), so a forced update
+    // shows before the panel instead of appearing over it.
     private fun checkForUpdate() {
         if (updateChecked) return
         updateChecked = true
+        updateCheckStartedAt = System.currentTimeMillis()
         Thread {
             var info: JSONObject? = null
             for (url in VERSION_URLS) {
@@ -440,6 +513,7 @@ class MainActivity : FragmentActivity() {
                     }
                 } catch (e: Exception) { /* next source */ }
             }
+            updateCheckDone = true
             val json = info ?: return@Thread
             val latest = json.optString("version")
             if (latest.isEmpty() || compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return@Thread
@@ -461,6 +535,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showForcedUpdate(version: String, apkUrls: List<String>) {
+        loadingView.visibility = View.GONE
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val yellow = Color.rgb(255, 184, 0)
