@@ -42,6 +42,6 @@
             android:value="madar_notifications" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_stat_madar" />
+            android:resource="@drawable/ic_stat_madar_png" />
     </application>
 </manifest>
