@@ -42,3 +42,19 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
     implementation("com.google.firebase:firebase-messaging")
 }
+
+// Notification small icon as PNG in every density (some OEMs render a
+// vector small icon as a blank white square in background FCM messages).
+val decodeStatIcon by tasks.registering {
+    doLast {
+        for (d in listOf("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) {
+            val src = rootProject.file("icons/ic_stat_$d.png.b64")
+            if (src.exists()) {
+                val out = file("src/main/res/drawable-$d/ic_stat_madar.png")
+                out.parentFile.mkdirs()
+                out.writeBytes(java.util.Base64.getDecoder().decode(src.readText().trim()))
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(decodeStatIcon) }

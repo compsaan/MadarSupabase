@@ -42,9 +42,6 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="madar_admin_notifications" />
         <meta-data
-            android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/madar_yellow" />
-        <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_madar" />
     </application>
