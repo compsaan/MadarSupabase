@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.Manifest
 import android.content.pm.PackageManager
@@ -60,7 +62,8 @@ class MadarMessagingService : FirebaseMessagingService() {
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_madar)
-            .setColor(Color.rgb(255, 184, 0)) // Madar special yellow
+            .setColor(Color.rgb(255, 184, 0)) // Madar special yellow accent
+            .setLargeIcon(largeIcon(this))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -78,6 +81,17 @@ class MadarMessagingService : FirebaseMessagingService() {
     }
 
     companion object {
+        /** Colored Madar logo shown as the large notification icon where supported. */
+        fun largeIcon(context: Context): Bitmap? {
+            val drawable = ContextCompat.getDrawable(context, R.drawable.ic_notification_large) ?: return null
+            val size = 256
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+            return bitmap
+        }
+
         const val CHANNEL_ID = "madar_notifications"
         const val EXTRA_OPEN_BELL = "madar_open_bell"
         const val EXTRA_LINK = "madar_link"
