@@ -95,21 +95,23 @@ async function deliver(n: Record<string, string>): Promise<string> {
     if (!raw) {
       result = "fcm_secret_missing";
     } else {
-      // New-deposit alerts go to the admin app when it has a registered
-      // device; until then they reach the owner's phone through his
-      // platform account (the alert recipient). Never both.
-      let tokens = n.type === "deposit_new"
+      // Routing (owner's rule): a NEW deposit request alerts the admin
+      // app ONLY — never the customer platform. The decision
+      // (approved/rejected) alerts the requesting user in the platform.
+      const isAdminAlert = n.type === "deposit_new";
+      const tokens = isAdminAlert
         ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language`)
-        : null;
-      if (!tokens?.length) {
-        tokens = await rest(
-          `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language`);
-      }
+        : await rest(
+            `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language`);
+      if (isAdminAlert && !tokens?.length) result = "no_admin_tokens";
       if (tokens?.length) {
         const sa = JSON.parse(raw);
         const access = await fcmAccessToken(sa);
         let sent = 0;
+        const seen = new Set<string>();
         for (const row of tokens) {
+          if (!row.push_token || seen.has(row.push_token)) continue;
+          seen.add(row.push_token);
           const lang = String(row.language || "ar");
           const title = TITLES[n.type]?.[lang] || n.title_ar;
           const r = await fetch(
@@ -120,12 +122,20 @@ async function deliver(n: Record<string, string>): Promise<string> {
               body: JSON.stringify({ message: {
                 token: row.push_token,
                 notification: { title: title.slice(0, 30), body: String(n.body_ar || "").slice(0, 35) },
-                data: { link: n.link || "wallet" },
+                data: { link: n.link || "wallet", notification_id: n.id, type: n.type },
+                android: {
+                  priority: "HIGH",
+                  notification: {
+                    channel_id: isAdminAlert
+                      ? "madar_admin_notifications" : "madar_notifications",
+                    icon: "ic_stat_madar",
+                  },
+                },
               } }),
             });
           if (r.ok) sent++;
         }
-        result = `fcm_accepted:${sent}/${tokens.length}`;
+        result = `fcm_accepted:${sent}/${seen.size}`;
       }
     }
   } catch (e) {
@@ -134,7 +144,11 @@ async function deliver(n: Record<string, string>): Promise<string> {
   // A failed send is NOT marked sent: the per-minute sweep retries it
   // (claim goes stale after 2 minutes), up to 10 attempts. Only a
   // delivered / no-token outcome closes the notification.
-  const failed = result.startsWith("error:") || result === "fcm_secret_missing";
+  // no_admin_tokens also retries: the admin app registers its token on
+  // first open after updating, and the alert must not be lost meanwhile
+  // (it still never falls back to the customer platform).
+  const failed = result.startsWith("error:") || result === "fcm_secret_missing" ||
+    result === "no_admin_tokens";
   await rest(`notifications?id=eq.${n.id}`, {
     method: "PATCH",
     body: JSON.stringify({
