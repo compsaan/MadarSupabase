@@ -94,8 +94,16 @@ async function deliver(n: Record<string, string>): Promise<string> {
     if (!raw) {
       result = "fcm_secret_missing";
     } else {
-      const tokens = await rest(
-        `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language`);
+      // New-deposit alerts go to the admin app when it has a registered
+      // device; until then they reach the owner's phone through his
+      // platform account (the alert recipient). Never both.
+      let tokens = n.type === "deposit_new"
+        ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language`)
+        : null;
+      if (!tokens?.length) {
+        tokens = await rest(
+          `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language`);
+      }
       if (tokens?.length) {
         const sa = JSON.parse(raw);
         const access = await fcmAccessToken(sa);

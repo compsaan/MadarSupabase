@@ -1,9 +1,8 @@
 -- Madar admin: deposit approvals (2026-12-30, approved preview).
 -- Separate admin surface only; nothing administrative inside the customer
--- platform. Exactly one admin account may exist (partial unique index).
--- No real account is activated by this file: the owner flags his own
--- profile is_admin=true once, from the Table Editor or by telling Miral
--- the platform email to flag.
+-- platform. NOTE: the is_admin mechanism below was superseded the same day
+-- by admin-email.sql: administration signs in with the dedicated admin
+-- email and an admin-only password, with no customer profile at all.
 
 alter table public.profiles
   add column if not exists is_admin boolean not null default false;

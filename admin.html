@@ -48,6 +48,9 @@
   .top-actions{display:flex;gap:8px;margin-inline-start:auto}
   .ghost{border:1px solid #2b2b2b;background:#101010;color:#eee;border-radius:10px;padding:8px 13px;cursor:pointer;font-size:13px}
   h2{font-size:16px;margin:26px 0 2px}
+  .link-btn{display:block;margin:14px auto 0;border:0;background:transparent;color:#FFD35C;font-size:14px;font-weight:700;cursor:pointer}
+  .otp-input{text-align:center;letter-spacing:10px;font-size:24px;font-weight:800}
+  .hint{color:#9a9a9a;font-size:13px;line-height:1.7;margin-top:10px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -64,12 +67,28 @@
   <p class="sub">طلبات الإيداع — اعتماد أو رفض</p>
 
   <form id="loginForm">
-    <div class="field"><label class="f" for="email">البريد الإلكتروني</label>
-      <input id="email" type="email" autocomplete="username" dir="ltr" required></div>
-    <div class="field"><label class="f" for="password">كلمة المرور</label>
+    <div class="field"><label class="f" for="password">كلمة سر الإدارة</label>
       <input id="password" type="password" autocomplete="current-password" dir="ltr" required></div>
-    <button class="login-btn" id="loginBtn" type="submit">تسجيل الدخول</button>
+    <button class="login-btn" id="loginBtn" type="submit">دخول الإدارة</button>
+    <button class="link-btn" id="setupBtn" type="button">أول مرة أو نسيت كلمة السر؟</button>
     <div class="msg err" id="loginMsg" hidden></div>
+  </form>
+
+  <form id="setupForm" hidden>
+    <p class="hint">لضبط كلمة سر الإدارة أول مرة، أو تغييرها إذا نسيتها: بيوصلك رمز تحقق من 6 أرقام على بريد الإدارة. بعد الضبط، الدخول بيكون بكلمة السر فقط.</p>
+    <button class="login-btn" id="sendCodeBtn" type="button">إرسال رمز التحقق</button>
+    <div id="codeArea" hidden>
+      <div class="field"><label class="f" for="otp">رمز التحقق</label>
+        <input id="otp" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr"></div>
+      <div class="field"><label class="f" for="newPassword">كلمة سر الإدارة</label>
+        <input id="newPassword" type="password" autocomplete="new-password" dir="ltr"></div>
+      <div class="field"><label class="f" for="newPassword2">أعد كلمة السر</label>
+        <input id="newPassword2" type="password" autocomplete="new-password" dir="ltr"></div>
+      <button class="login-btn" id="setPasswordBtn" type="submit">ضبط كلمة السر والدخول</button>
+      <button class="link-btn" id="resendBtn" type="button">إعادة إرسال الرمز</button>
+    </div>
+    <button class="link-btn" id="backToLoginBtn" type="button">رجوع للدخول بكلمة السر</button>
+    <div class="msg err" id="setupMsg" hidden></div>
   </form>
 
   <main id="panel" hidden>
@@ -87,9 +106,38 @@
 const SUPABASE_URL = 'https://qegqhkwlyfhlqnlwgpom.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_F2A2dBx_7clATQIPhmgpLQ_w4askb4N';
 const NETWORKS = { TRC20: 'Tron (TRC20)', ERC20: 'Ethereum (ERC20)', BEP20: 'BNB Smart Chain (BEP20)' };
-let session = null;
-try { session = JSON.parse(sessionStorage.getItem('madar_admin_session') || 'null'); } catch (e) {}
+let adminToken = null;
+try {
+  adminToken = (window.MadarAdminNative && window.MadarAdminNative.getToken())
+    || sessionStorage.getItem('madar_admin_token') || null;
+} catch (e) {}
+function saveToken(token) {
+  adminToken = token;
+  try {
+    if (window.MadarAdminNative) window.MadarAdminNative.saveToken(token);
+    else sessionStorage.setItem('madar_admin_token', token);
+  } catch (e) {}
+  registerPush();
+}
+function clearToken() {
+  adminToken = null;
+  try {
+    if (window.MadarAdminNative) window.MadarAdminNative.clearToken();
+    sessionStorage.removeItem('madar_admin_token');
+  } catch (e) {}
+}
+function registerPush() {
+  try {
+    const push = window.MadarAdminNative && window.MadarAdminNative.getPushToken();
+    if (adminToken && push) {
+      rpc('madar_admin_register_push', { p_token: adminToken, p_push_token: push, p_language: 'ar' })
+        .catch(() => {});
+    }
+  } catch (e) {}
+}
+window.__madarAdminPushToken = function () { registerPush(); };
 let deposits = [];
+const ADMIN_EMAIL = 'madarinvest.verify@gmail.com';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
@@ -106,7 +154,7 @@ async function rpc(name, body) {
     method: 'POST',
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: 'Bearer ' + session.access_token,
+      Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(body || {})
@@ -154,20 +202,32 @@ function render() {
 }
 
 async function load() {
-  const data = await rpc('madar_admin_deposits');
+  const data = await rpc('madar_admin_deposits', { p_token: adminToken });
   deposits = (data && data.deposits) || [];
   render();
 }
 
 async function enter() {
   $('loginForm').hidden = true;
+  $('setupForm').hidden = true;
   $('panel').hidden = false;
   $('topActions').hidden = false;
   try { await load(); }
   catch (e) {
-    if (/NOT_ADMIN/.test(e.message)) showMsg($('panelMsg'), 'هذا الحساب ليس حساب الإدارة.', true);
+    if (/NOT_ADMIN/.test(e.message)) showMsg($('panelMsg'), 'انتهت الجلسة. ادخل بكلمة السر مجدداً.', true);
     else showMsg($('panelMsg'), 'تعذر تحميل الطلبات. حدّث الصفحة.', true);
   }
+}
+
+async function authPost(path, body, token) {
+  const headers = { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const r = await fetch(SUPABASE_URL + '/auth/v1' + path, {
+    method: 'POST', headers, body: JSON.stringify(body || {})
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && (data.msg || data.message || data.error_description)) || ('HTTP ' + r.status));
+  return data;
 }
 
 $('loginForm').addEventListener('submit', async e => {
@@ -175,19 +235,89 @@ $('loginForm').addEventListener('submit', async e => {
   $('loginBtn').disabled = true;
   showMsg($('loginMsg'), '');
   try {
-    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('email').value.trim(), password: $('password').value })
-    });
-    const data = await r.json().catch(() => null);
-    if (!r.ok || !data.access_token) throw new Error('login');
-    session = { access_token: data.access_token, refresh_token: data.refresh_token };
-    sessionStorage.setItem('madar_admin_session', JSON.stringify(session));
+    const data = await rpc('madar_admin_login', { p_password: $('password').value });
+    if (!data.admin_token) throw new Error('login');
+    saveToken(data.admin_token);
     await enter();
   } catch (err) {
-    showMsg($('loginMsg'), 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.', true);
+    showMsg($('loginMsg'),
+      /PASSWORD_NOT_SET/.test(err.message) ? 'لسه ما انضبطت كلمة سر الإدارة. اضبطها من الرابط تحت.'
+      : /TOO_MANY_ATTEMPTS/.test(err.message) ? 'محاولات كثيرة. انتظر ربع ساعة وحاول مجدداً.'
+      : 'كلمة السر غير صحيحة.', true);
   } finally { $('loginBtn').disabled = false; }
+});
+
+$('setupBtn').addEventListener('click', () => {
+  $('loginForm').hidden = true;
+  $('setupForm').hidden = false;
+  showMsg($('setupMsg'), '');
+});
+$('backToLoginBtn').addEventListener('click', () => {
+  $('setupForm').hidden = true;
+  $('loginForm').hidden = false;
+});
+
+let resendTimer = null;
+async function sendCode() {
+  await authPost('/otp', { email: ADMIN_EMAIL, create_user: true });
+  $('codeArea').hidden = false;
+  $('sendCodeBtn').hidden = true;
+  showMsg($('setupMsg'), 'أُرسل رمز التحقق إلى بريد الإدارة.');
+  const btn = $('resendBtn');
+  let left = 60;
+  btn.disabled = true;
+  btn.textContent = 'إعادة إرسال الرمز (' + left + ')';
+  clearInterval(resendTimer);
+  resendTimer = setInterval(() => {
+    left--;
+    if (left <= 0) {
+      clearInterval(resendTimer);
+      btn.disabled = false;
+      btn.textContent = 'إعادة إرسال الرمز';
+    } else btn.textContent = 'إعادة إرسال الرمز (' + left + ')';
+  }, 1000);
+}
+$('sendCodeBtn').addEventListener('click', async () => {
+  $('sendCodeBtn').disabled = true;
+  showMsg($('setupMsg'), '');
+  try { await sendCode(); }
+  catch (err) { showMsg($('setupMsg'), 'تعذر إرسال الرمز. حاول مجدداً بعد قليل.', true); }
+  finally { $('sendCodeBtn').disabled = false; }
+});
+$('resendBtn').addEventListener('click', async () => {
+  showMsg($('setupMsg'), '');
+  try { await sendCode(); }
+  catch (err) { showMsg($('setupMsg'), 'تعذر إرسال الرمز. حاول مجدداً بعد قليل.', true); }
+});
+
+$('setupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('otp').value.trim();
+  const pw = $('newPassword').value;
+  if (!/^\d{6}$/.test(code)) { showMsg($('setupMsg'), 'اكتب رمز التحقق من 6 أرقام.', true); return; }
+  if (pw.length < 8) { showMsg($('setupMsg'), 'كلمة السر 8 أحرف على الأقل.', true); return; }
+  if (pw !== $('newPassword2').value) { showMsg($('setupMsg'), 'كلمتا السر غير متطابقتين.', true); return; }
+  $('setPasswordBtn').disabled = true;
+  showMsg($('setupMsg'), '');
+  try {
+    const data = await authPost('/verify', { type: 'email', email: ADMIN_EMAIL, token: code });
+    if (!data.access_token) throw new Error('verify');
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/madar_admin_set_password', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: 'Bearer ' + data.access_token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_password: pw })
+    });
+    const out = await r.json().catch(() => null);
+    if (!r.ok || !out.admin_token) throw new Error('set_password');
+    saveToken(out.admin_token);
+    await enter();
+  } catch (err) {
+    showMsg($('setupMsg'), 'تعذر التأكيد. تحقق من الرمز أو اطلب رمزاً جديداً.', true);
+  } finally { $('setPasswordBtn').disabled = false; }
 });
 
 document.addEventListener('click', async e => {
@@ -208,7 +338,7 @@ document.addEventListener('click', async e => {
   if (!confirm(verb + ' إيداع ' + fmtAmount(d.amount) + ' USDT للمستخدم ' + d.username + '؟')) return;
   btn.disabled = true;
   try {
-    await rpc('madar_admin_decide_deposit', { p_id: d.id, p_approve: !!approve });
+    await rpc('madar_admin_decide_deposit', { p_token: adminToken, p_id: d.id, p_approve: !!approve });
     showMsg($('panelMsg'), approve ? 'تم اعتماد الإيداع وإضافة الرصيد.' : 'تم رفض الإيداع.');
     await load();
   } catch (err) {
@@ -228,13 +358,27 @@ $('tabHistory').addEventListener('click', () => {
 });
 $('refreshBtn').addEventListener('click', () => load().catch(() =>
   showMsg($('panelMsg'), 'تعذر التحديث.', true)));
-$('logoutBtn').addEventListener('click', () => {
-  session = null;
-  sessionStorage.removeItem('madar_admin_session');
+$('logoutBtn').addEventListener('click', async () => {
+  try { await rpc('madar_admin_logout', { p_token: adminToken }); } catch (e) {}
+  clearToken();
   location.reload();
 });
-setInterval(() => { if (session && !document.hidden) load().catch(() => {}); }, 30000);
-if (session && session.access_token) enter();
+setInterval(() => { if (adminToken && !document.hidden) load().catch(() => {}); }, 30000);
+async function restore() {
+  if (!adminToken) {
+    try {
+      const status = await rpc('madar_admin_status');
+      if (status && !status.password_set) {
+        $('loginForm').hidden = true;
+        $('setupForm').hidden = false;
+      }
+    } catch (e) {}
+    return;
+  }
+  try { await load(); await enter(); registerPush(); }
+  catch (e) { clearToken(); }
+}
+restore();
 </script>
 </body>
 </html>
