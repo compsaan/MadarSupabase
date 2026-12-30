@@ -50,7 +50,7 @@ val decodeStatIcon by tasks.registering {
         for (d in listOf("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) {
             val src = rootProject.file("icons/ic_stat_$d.png.b64")
             if (src.exists()) {
-                val out = file("src/main/res/drawable-$d/ic_stat_madar.png")
+                val out = file("src/main/res/drawable-$d/ic_stat_madar_png.png")
                 out.parentFile.mkdirs()
                 out.writeBytes(java.util.Base64.getDecoder().decode(src.readText().trim()))
             }

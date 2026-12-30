@@ -34,7 +34,7 @@ class AdminMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_madar)
+            .setSmallIcon(R.drawable.ic_stat_madar_png)
             .setContentTitle(title)
             .setContentText(body)
             .setAutoCancel(true)
