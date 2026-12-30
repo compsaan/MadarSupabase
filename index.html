@@ -1657,15 +1657,12 @@ body:has(#screen-asset-details.active)::before{display:none}
 #screen-asset-details .mx-row span{color:var(--mx-muted)}#screen-asset-details .mx-row b{font-weight:500;text-align:end}#screen-asset-details .mx-row i{font-style:normal}
 #screen-asset-details .asset-stats,#screen-asset-details .asset-holdings{background:#101010;border-color:var(--mx-line);margin:0 0 12px}
 #screen-asset-details .asset-data-note:empty{display:none}
-#screen-asset-details .mx-bottom{position:sticky;bottom:0;z-index:40;margin-top:auto;background:#0A0A0A;border-top:1px solid var(--mx-line);border-radius:18px 18px 0 0;padding:0 16px calc(12px + env(safe-area-inset-bottom))}
+#screen-asset-details .mx-bottom{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;margin-top:auto;background:#0A0A0A;border-top:1px solid var(--mx-line);border-radius:18px 18px 0 0;padding:0 16px calc(12px + env(safe-area-inset-bottom))}
 #screen-asset-details .mx-trend{display:flex;align-items:center;gap:10px;width:100%;padding:11px 0 10px;font-size:12.5px;color:#D8D4CB;text-align:start}
 #screen-asset-details .mx-trend b{font-weight:500}
 #screen-asset-details .mx-trend-icons{display:flex;direction:ltr;flex:none;padding-left:6px}
 #screen-asset-details .mx-trend-icons .m-sym{width:20px!important;height:20px!important;margin-left:-6px;font-size:6px!important;border-radius:50%;outline:1.5px solid #0A0A0A}
 #screen-asset-details .mx-trend-icons svg{width:20px;height:20px}
-#screen-asset-details .mx-actions{display:flex;align-items:center;gap:10px}
-#screen-asset-details .mx-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px;font-size:10px;color:#E6E3DC;white-space:nowrap}
-#screen-asset-details .mx-mini svg{width:24px;height:24px;color:#fff}
 #screen-asset-details .mx-buy,#screen-asset-details .mx-sell{flex:1;min-width:0;min-height:46px;border-radius:24px;font-size:15px;font-weight:700;color:#fff}
 #screen-asset-details .mx-buy{background:#0FBA74}#screen-asset-details .mx-sell{background:#FE4861}
 #screen-asset-details .mx-buy:active,#screen-asset-details .mx-sell:active{opacity:.82}
@@ -2569,12 +2566,6 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg,body
 
   <div class="mx-bottom">
     <button type="button" class="mx-trend" id="mxTrendRow" aria-label="تصفح أزواج رائجة أخرى"><span class="mx-trend-icons" id="mxTrendIcons" aria-hidden="true"></span><span class="mx-trend-text"><b class="ltr" id="mxTrendCount">—</b> زوجًا رائجًا آخر متاحًا للتداول</span><svg class="icon mx-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <div class="mx-actions">
-      <button type="button" class="mx-mini" data-nav="wallet"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>المحفظة</button>
-      <button type="button" class="mx-mini" data-nav="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7.5v9M7.5 12h9" stroke="#0A0A0A" stroke-width="2.4" stroke-linecap="round"/></svg>سريع</button>
-      
-      
-    </div>
   </div>
 
   <div class="coin-picker" id="coinPicker" role="dialog" aria-modal="true" aria-labelledby="coinPickerTitle" hidden>
@@ -7048,7 +7039,7 @@ function updateLatestButton(){
     overlaysSoon();
   });
   byId('mxExpandBtn').addEventListener('click',function(){ var b=byId('assetFullscreenBtn'); if(b) b.click(); });
-  byId('mxTrendRow').addEventListener('click',function(){ openCoinPicker(false); });
+  byId('mxTrendRow').addEventListener('click',function(){ showScreen('markets-list'); });
 
   /* ---- tabs ---- */
   var tabs=Array.prototype.slice.call(screenEl.querySelectorAll('[data-mx-tab]'));
