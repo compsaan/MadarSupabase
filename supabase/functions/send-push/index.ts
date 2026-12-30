@@ -28,6 +28,30 @@ const TITLES: Record<string, Record<string, string>> = {
     ru: "Пополнение не удалось", pt: "Falha no depósito", zh: "充值失败",
     hi: "जमा विफल", ur: "ڈپازٹ ناکام",
   },
+  withdrawal_approved: {
+    ar: "سحب ناجح", en: "Withdrawal successful", es: "Retiro exitoso",
+    fr: "Retrait réussi", de: "Auszahlung erfolgreich", tr: "Para çekme başarılı",
+    ru: "Вывод успешно выполнен", pt: "Saque bem-sucedido", zh: "提现成功",
+    hi: "निकासी सफल", ur: "رقم نکلوانا کامیاب",
+  },
+  withdrawal_rejected: {
+    ar: "فشل السحب", en: "Withdrawal failed", es: "Retiro fallido",
+    fr: "Échec du retrait", de: "Auszahlung fehlgeschlagen", tr: "Para çekme başarısız",
+    ru: "Вывод не удался", pt: "Falha no saque", zh: "提现失败",
+    hi: "निकासी विफल", ur: "رقم نکلوانا ناکام",
+  },
+  transfer_approved: {
+    ar: "تحويل ناجح", en: "Transfer successful", es: "Transferencia exitosa",
+    fr: "Transfert réussi", de: "Überweisung erfolgreich", tr: "Transfer başarılı",
+    ru: "Перевод успешно выполнен", pt: "Transferência bem-sucedida", zh: "转账成功",
+    hi: "ट्रांसफ़र सफल", ur: "منتقلی کامیاب",
+  },
+  transfer_rejected: {
+    ar: "فشل التحويل", en: "Transfer failed", es: "Transferencia fallida",
+    fr: "Échec du transfert", de: "Überweisung fehlgeschlagen", tr: "Transfer başarısız",
+    ru: "Перевод не удался", pt: "Falha na transferência", zh: "转账失败",
+    hi: "ट्रांसफ़र विफल", ur: "منتقلی ناکام",
+  },
   deposit_new: { ar: "طلب إيداع جديد" },
 };
 
