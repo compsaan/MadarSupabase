@@ -50,6 +50,8 @@ for (d in listOf("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) {
     if (src.exists()) {
         val out = file("src/main/res/drawable-$d/ic_stat_madar_png.png")
         out.parentFile.mkdirs()
-        out.writeBytes(java.util.Base64.getDecoder().decode(src.readText().trim()))
+        val bytes = java.util.Base64.getDecoder().decode(src.readText().trim())
+        out.writeBytes(bytes)
+        if (d == "xxxhdpi") { val def = file("src/main/res/drawable/ic_stat_madar_png.png"); def.parentFile.mkdirs(); def.writeBytes(bytes) }
     }
 }
