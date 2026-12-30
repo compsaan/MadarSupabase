@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="madar-admin-version" content="2026-12-30.2">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
   body{margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
   .wrap{max-width:480px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px 40px}
   header{display:flex;align-items:center;gap:10px}
@@ -115,6 +118,26 @@
 </div>
 
 <script>
+// Self-update: GitHub Pages sends Cache-Control max-age=600 and the
+// admin app WebView served the cached old page after a fix was
+// published, so taps kept hitting the old code. Always check the
+// live page version bypassing cache; if newer, reload onto it once.
+(function () {
+  var mine = (document.querySelector('meta[name="madar-admin-version"]') || {}).content || '';
+  function check() {
+    fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var m = html.match(/name="madar-admin-version" content="([^"]+)"/);
+        if (m && m[1] !== mine && sessionStorage.getItem('madar_admin_reloaded') !== m[1]) {
+          sessionStorage.setItem('madar_admin_reloaded', m[1]);
+          location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+        }
+      }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
 const SUPABASE_URL = 'https://qegqhkwlyfhlqnlwgpom.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_F2A2dBx_7clATQIPhmgpLQ_w4askb4N';
 const NETWORKS = { TRC20: 'Tron (TRC20)', ERC20: 'Ethereum (ERC20)', BEP20: 'BNB Smart Chain (BEP20)' };
@@ -334,19 +357,25 @@ $('setupForm').addEventListener('submit', async e => {
 });
 
 document.addEventListener('click', async e => {
-  const copy = e.target.closest('[data-copy]');
+  const target = e.target && e.target.closest ? e.target : null;
+  if (!target) return;
+  const copy = target.closest('[data-copy]');
   if (copy) {
     try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = 'نُسخ'; }
     catch (err) { copy.textContent = 'تعذر النسخ'; }
     setTimeout(() => { copy.textContent = 'نسخ'; }, 1500);
     return;
   }
-  const approve = e.target.closest('[data-approve]');
-  const reject = e.target.closest('[data-reject]');
+  const approve = target.closest('[data-approve]');
+  const reject = target.closest('[data-reject]');
   const btn = approve || reject;
   if (!btn) return;
-  const d = deposits.find(x => x.id === (approve ? approve.dataset.approve : reject.dataset.reject));
-  if (!d) return;
+  const d = deposits.find(x => String(x.id) === (approve ? approve.dataset.approve : reject.dataset.reject));
+  if (!d) {
+    showMsg($('panelMsg'), 'تعذر العثور على الطلب. حدّث القائمة وحاول مجدداً.', true);
+    load().catch(() => {});
+    return;
+  }
   const verb = approve ? 'اعتماد' : 'رفض';
   // In-page confirmation: the admin app's WebView has no JS confirm()
   // dialog, so the native one silently returned false and the tap did
