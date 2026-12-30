@@ -2008,6 +2008,21 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg{widt
 #screen-home .ref-tile>.ref-icon{width:20px;height:20px}
 #screen-home .ref-shortcuts{row-gap:16px}
 #screen-home .ref-badge{top:-6px;left:-2px;font-size:9px;line-height:14px;padding:0 3px;border-radius:4px}
+
+/* Home fills the app viewport: leftover height is shared between the
+   top bar / total assets gap and the deposit-trade / shortcuts gap,
+   instead of collecting as one empty block above the bottom nav. */
+#app:has(#screen-home.active){padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+#screen-home.active{display:flex;flex-direction:column;min-height:calc(100dvh - 86px - env(safe-area-inset-bottom))}
+#screen-home.active::before,#screen-home.active::after{content:"";flex:1 1 0;min-height:0}
+#screen-home .ref-top{order:1}
+#screen-home.active::before{order:2}
+#screen-home .ref-assets{order:3}
+#screen-home .ref-main-actions{order:4}
+#screen-home.active::after{order:5}
+#screen-home .ref-shortcuts{order:6}
+#screen-home .ref-market-card{order:7}
+#screen-home .ref-legacy-home{order:8}
 </style>
 </head>
 <body>
@@ -3133,14 +3148,31 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   /* Deterministic phone-back: an editable is focused => this back
      closes ONLY the keyboard (blur), whatever IME insets/viewport
      signals the OEM reported. Next back navigates. */
-  window.__madarBack=()=>{ try{
+  /* Phone-back stack, top layer first: keyboard, open windows/pickers,
+     deposit steps, then screen history. 'root' (exit prompt) only on
+     home/welcome. Locked non-writable: the app shell injects its own
+     fallback __madarBack after page load, and that copy references
+     out-of-scope helpers, so it always answered 'root' and the exit
+     prompt appeared on every screen (markets included). */
+  const madarBack=()=>{ try{
     if(editable(document.activeElement)){ document.activeElement.blur(); report(); return 'keyboard'; }
+    const picker=document.getElementById('coinPicker');
+    if(picker&&!picker.hidden){ closeCoinPicker(); return 'handled'; }
     const sheet=document.getElementById('actionSheet');
     if(sheet&&sheet.classList.contains('show')){ closeSheet(); return 'handled'; }
-    if(typeof state!=='undefined'&&state.history&&state.history.length>0){ goBack(); return 'handled'; }
+    const gp=document.getElementById('googlePendingBackdrop');
+    if(gp&&!gp.hidden){ closeGooglePending(); return 'handled'; }
     const screen=(typeof state!=='undefined'&&state.screen)||'welcome';
+    if(screen==='deposit'){
+      const p3=document.getElementById('depPanel3'),p2=document.getElementById('depPanel2');
+      if(p3&&!p3.hidden){ depShow(2); return 'handled'; }
+      if(p2&&!p2.hidden){ depShow(1); return 'handled'; }
+    }
+    if(typeof state!=='undefined'&&state.history&&state.history.length>0){ goBack(); return 'handled'; }
     if(screen!=='welcome'&&screen!=='home'){ goBack(); return 'handled'; }
   }catch(e){} return 'root'; };
+  try{ Object.defineProperty(window,'__madarBack',{value:madarBack,writable:false,configurable:false}); }
+  catch(e){ window.__madarBack=madarBack; }
   document.addEventListener('focusin',()=>{ report(); setTimeout(report,120); setTimeout(report,350); setTimeout(report,700); },true);
   document.addEventListener('focusout',()=>setTimeout(report,60),true);
   window.addEventListener('resize',report);
