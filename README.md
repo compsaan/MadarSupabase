@@ -1,43 +1,25 @@
-# Madar on Supabase
+# Madar Admin Android
 
-Separate real version of Madar. Same interface, design, languages and live
-markets as `MadarInvest`; accounts and data are new and live in Supabase
-(project `Madar`, Frankfurt `eu-central-1`). Nothing here reads or writes the
-Google Sheets database or its accounts.
+Separate admin app for Madar (Supabase), like the FXMT admin model:
+password-only sign-in verified server-side, fingerprint lock over the
+saved session, immediate push for new money requests, approve/reject
+reflected at once. Nothing administrative lives in the customer app,
+and the admin has no customer account or profile.
 
-- Site (after GitHub Pages is enabled): https://compsaan.github.io/MadarSupabase/
-- Supabase project URL: https://qegqhkwlyfhlqnlwgpom.supabase.co
-- Schema: `supabase/schema.sql` (empty tables, row-level security)
-- Markets/history Edge Function: `supabase/functions/markets/index.ts`
-- Price-alert checker: `supabase/functions/check-price-alerts/index.ts`
-
-## Owner setup (one time)
-
-1. In Supabase Dashboard → Project Settings → API Keys, copy the
-   **publishable** key (`sb_publishable_...`). It is public by design and is
-   the only key that goes into `index.html`
-   (`SUPABASE_PUBLISHABLE_KEY`). Never put the secret/service-role key or the
-   database password in this repo or in chat.
-2. SQL Editor → paste all of `supabase/schema.sql` → Run.
-3. Authentication → Emails → templates: in **Magic Link** and **Reset
-   Password**, show the code `{{ .Token }}` (the interface asks for a
-   6-digit code, not a link). Authentication → Providers → Email: OTP length
-   6. Built-in email sending is rate-limited; custom SMTP with the dedicated
-   Madar sender is the production step after that.
-4. Edge Functions → deploy `markets` (paste `supabase/functions/markets/index.ts`,
-   JWT verification off) so all 100 coins load from Binance / Binance US /
-   MEXC / KuCoin (ALT) / Kraken (TON). Without it the page still shows real
-   Binance prices for the coins Binance lists, never invented numbers.
-5. Edge Functions → deploy `check-price-alerts`, schedule it every minute,
-   and set the `FCM_SERVICE_ACCOUNT_JSON` secret there for external push.
-   In-app notifications are written even before that secret exists.
-6. Google sign-in: Authentication → Providers → Google → enable with the
-   existing Madar Google client ID and its secret (entered only in the
-   Supabase Dashboard), and add the Supabase callback URL shown there to the
-   Google Cloud OAuth client. Until then email/password accounts work and
-   the Google button reports failure honestly.
-
-Balances, transactions and orders are read-only for signed-in users through
-row-level security; only a verified provider process using the service role
-can write them. A new account therefore shows a real $0.00 from an empty
-database, and deposit/withdraw stay unavailable until a provider is linked.
+- applicationId `com.compsaan.madar.admin`, displayed name إدارة Madar.
+- Loads https://compsaan.github.io/MadarSupabase/admin.html
+- `version.properties` is the single source of truth for the version.
+- Built from the `compsaan/MadarInvest` repo, where the Madar signing
+  secrets already live; the `build-madar-admin.yml` workflow there
+  checks out this branch (`admin-app` in MadarSupabase), builds signed
+  with the same Madar key (alias `madar`), and publishes
+  `downloads/MadarAdmin-v<version>.apk` and `app-version-admin.json`
+  on MadarInvest `main`, plus a release tagged `admin-v<version>`.
+- Forced updates read `app-version-admin.json` (Pages, jsDelivr, raw);
+  offline opens normally.
+- Push needs a Firebase Android app registered for
+  `com.compsaan.madar.admin` in project `madar-invest` and its
+  `google-services.json` in `app/`. Until then the app builds and runs
+  without push, and new-deposit alerts reach the owner through the
+  Madar platform app on his phone (exactly once, never both).
+- No signing material lives in this repo.

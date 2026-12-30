@@ -1,0 +1,494 @@
+package com.compsaan.madar.admin
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.fragment.app.FragmentActivity
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executor
+
+// Madar admin app: separate from the customer platform, password-only
+// sign-in (server-verified), fingerprint lock over the saved session,
+// immediate push for new money requests once Firebase is registered
+// for this package. Nothing administrative lives in the customer app.
+class MainActivity : FragmentActivity() {
+
+    private lateinit var webView: WebView
+    private lateinit var lockView: LinearLayout
+    private lateinit var offlineView: LinearLayout
+    private var unlocked = false
+    private var wentToBackground = false
+    private var promptShowing = false
+    private var pageLoaded = false
+    private var updateChecked = false
+    private var lastBackPress = 0L
+
+    private fun prefs() = getSharedPreferences("madar_admin_store", Context.MODE_PRIVATE)
+    private fun savedToken(): String = prefs().getString("admin_token", "") ?: ""
+
+    inner class AdminBridge {
+        @JavascriptInterface fun getToken(): String = savedToken()
+        @JavascriptInterface fun saveToken(token: String) {
+            prefs().edit().putString("admin_token", token).apply()
+            runOnUiThread { unlocked = true; lockView.visibility = View.GONE }
+        }
+        @JavascriptInterface fun clearToken() {
+            prefs().edit().remove("admin_token").apply()
+        }
+        @JavascriptInterface fun getPushToken(): String =
+            prefs().getString("push_token", "") ?: ""
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        AdminMessagingService.ensureChannel(this)
+        requestNotificationPermission()
+        fetchPushToken()
+
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                cacheMode = WebSettings.LOAD_DEFAULT
+                userAgentString = userAgentString + " MadarAdminApp/" + BuildConfig.VERSION_NAME
+                setSupportZoom(false)
+                builtInZoomControls = false
+                displayZoomControls = false
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val url = request.url.toString()
+                    if (url.startsWith(ADMIN_URL) || url.contains("supabase.co")) return false
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, request.url)); true
+                    } catch (e: Exception) { true }
+                }
+                override fun onPageFinished(view: WebView, url: String) {
+                    pageLoaded = true
+                    offlineView.visibility = View.GONE
+                    injectPushToken()
+                }
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (request.isForMainFrame && !hasConnection()) offlineView.visibility = View.VISIBLE
+                }
+            }
+        }
+        webView.addJavascriptInterface(AdminBridge(), "MadarAdminNative")
+        lockView = buildLockView()
+        offlineView = buildOfflineView()
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(webView)
+            addView(offlineView)
+            addView(lockView)
+        }
+        setContentView(root)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (lockView.visibility == View.VISIBLE) { confirmExit(); return }
+                if (webView.canGoBack()) webView.goBack() else confirmExit()
+            }
+        })
+
+        if (hasConnection()) webView.loadUrl(ADMIN_URL) else offlineView.visibility = View.VISIBLE
+        maybeLock()
+        checkForUpdate()
+    }
+
+    // Fingerprint lock: a saved admin session is covered until the owner
+    // unlocks with fingerprint (device PIN/pattern/password fallback).
+    // Re-locks when the app returns from the background; a cancelled
+    // prompt never re-prompts by itself.
+    private fun maybeLock() {
+        if (savedToken().isEmpty()) { unlocked = false; lockView.visibility = View.GONE; return }
+        if (unlocked) return
+        lockView.visibility = View.VISIBLE
+        lockView.bringToFront()
+        showBiometric()
+    }
+
+    private fun showBiometric() {
+        if (promptShowing || isFinishing) return
+        val manager = BiometricManager.from(this)
+        val can = manager.canAuthenticate(
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        )
+        if (can != BiometricManager.BIOMETRIC_SUCCESS) return // cover stays; password entry available
+        promptShowing = true
+        val executor: Executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                promptShowing = false
+                unlocked = true
+                lockView.visibility = View.GONE
+            }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                promptShowing = false // no auto re-prompt
+            }
+            override fun onAuthenticationFailed() { /* system shows its own hint */ }
+        })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("إدارة Madar")
+            .setSubtitle("افتح بالبصمة")
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .build()
+        prompt.authenticate(info)
+    }
+
+    private fun buildLockView(): LinearLayout {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val logo = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            layoutParams = LinearLayout.LayoutParams(dp(120), dp(120))
+        }
+        val name = TextView(this).apply {
+            text = "إدارة Madar"
+            setTextColor(Color.WHITE); textSize = 26f
+            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) }
+        }
+        val unlock = Button(this).apply {
+            text = "فتح بالبصمة"
+            setTextColor(Color.BLACK); textSize = 16f
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(13).toFloat()
+                setColor(Color.rgb(255, 184, 0))
+            }
+            setPadding(dp(40), dp(13), dp(40), dp(13))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(34) }
+            setOnClickListener { showBiometric() }
+        }
+        val passwordEntry = Button(this).apply {
+            text = "الدخول بكلمة السر"
+            setTextColor(Color.rgb(255, 211, 92)); textSize = 15f
+            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+            setOnClickListener {
+                prefs().edit().remove("admin_token").apply()
+                unlocked = false
+                lockView.visibility = View.GONE
+                webView.loadUrl(ADMIN_URL)
+            }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            addView(logo); addView(name); addView(unlock); addView(passwordEntry)
+        }
+    }
+
+    private fun buildOfflineView(): LinearLayout {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val title = TextView(this).apply {
+            text = "لا يوجد اتصال بالإنترنت"
+            setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER
+        }
+        val retry = Button(this).apply {
+            text = "إعادة المحاولة"
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.rgb(255, 184, 0))
+            setPadding(dp(36), dp(12), dp(36), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(22) }
+            setOnClickListener {
+                if (hasConnection()) {
+                    offlineView.visibility = View.GONE
+                    webView.loadUrl(ADMIN_URL)
+                } else Toast.makeText(this@MainActivity, "لا يوجد اتصال بعد", Toast.LENGTH_SHORT).show()
+            }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.BLACK)
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            addView(title); addView(retry)
+        }
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED) return
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+    }
+
+    private fun fetchPushToken() {
+        try {
+            if (FirebaseApp.getApps(this).isEmpty()) return // Firebase not registered for this package yet
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (task.isSuccessful && !task.result.isNullOrEmpty()) {
+                    prefs().edit().putString("push_token", task.result).apply()
+                    injectPushToken()
+                }
+            }
+        } catch (e: Exception) { /* push not configured yet */ }
+    }
+
+    private fun injectPushToken() {
+        if (!::webView.isInitialized) return
+        webView.evaluateJavascript("window.__madarAdminPushToken && window.__madarAdminPushToken()", null)
+    }
+
+    private fun hasConnection(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun confirmExit() {
+        val now = System.currentTimeMillis()
+        if (now - lastBackPress < 2000) finish()
+        else {
+            lastBackPress = now
+            Toast.makeText(this, "اضغط مرة أخرى للخروج", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Forced update, offline opens normally: only "تحديث الآن".
+    private fun checkForUpdate() {
+        if (updateChecked) return
+        updateChecked = true
+        Thread {
+            var info: JSONObject? = null
+            for (url in VERSION_URLS) {
+                try {
+                    val conn = URL(url + "?t=" + System.currentTimeMillis())
+                        .openConnection() as HttpURLConnection
+                    conn.connectTimeout = 4000; conn.readTimeout = 4000
+                    conn.setRequestProperty("Cache-Control", "no-cache")
+                    if (conn.responseCode == 200) {
+                        info = JSONObject(conn.inputStream.bufferedReader().readText())
+                        break
+                    }
+                } catch (e: Exception) { /* next source */ }
+            }
+            val json = info ?: return@Thread
+            val latest = json.optString("version")
+            if (latest.isEmpty() || compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return@Thread
+            val apkUrl = json.optString("mirrorUrl").ifEmpty { json.optString("githubUrl") }
+            if (apkUrl.isEmpty()) return@Thread
+            runOnUiThread { showForcedUpdate(latest, apkUrl) }
+        }.start()
+    }
+
+    private fun compareVersions(a: String, b: String): Int {
+        val pa = a.split("."); val pb = b.split(".")
+        for (i in 0 until maxOf(pa.size, pb.size)) {
+            val va = pa.getOrNull(i)?.toIntOrNull() ?: 0
+            val vb = pb.getOrNull(i)?.toIntOrNull() ?: 0
+            if (va != vb) return va - vb
+        }
+        return 0
+    }
+
+    private fun showForcedUpdate(version: String, apkUrl: String) {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val view = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.mipmap.ic_launcher)
+                layoutParams = LinearLayout.LayoutParams(dp(104), dp(104))
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "يتوفر تحديث جديد"
+                setTextColor(Color.WHITE); textSize = 22f
+                typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(26) }
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "الإصدار $version"
+                setTextColor(Color.rgb(255, 184, 0)); textSize = 15f; gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            })
+            addView(Button(this@MainActivity).apply {
+                text = "تحديث الآن"
+                setTextColor(Color.BLACK); textSize = 17f
+                typeface = Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(14).toFloat()
+                    setColor(Color.rgb(255, 184, 0))
+                }
+                setPadding(dp(48), dp(14), dp(48), dp(14))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(30) }
+                setOnClickListener { downloadAndInstall(version, apkUrl) }
+            })
+        }
+        (window.decorView as? ViewGroup)?.let { root ->
+            val frame = FrameLayout(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                addView(view)
+            }
+            root.addView(frame)
+        }
+    }
+
+    private fun downloadAndInstall(version: String, apkUrl: String) {
+        try {
+            val fileName = "MadarAdmin-v$version.apk"
+            val request = DownloadManager.Request(Uri.parse(apkUrl)).apply {
+                setTitle("إدارة Madar $version")
+                setMimeType("application/vnd.android.package-archive")
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            }
+            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val id = dm.enqueue(request)
+            Toast.makeText(this, "بدأ تنزيل التحديث", Toast.LENGTH_LONG).show()
+            Thread {
+                var done = false
+                while (!done) {
+                    Thread.sleep(1000)
+                    val cursor = dm.query(DownloadManager.Query().setFilterById(id)) ?: continue
+                    cursor.use {
+                        if (it.moveToFirst()) {
+                            val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                                done = true
+                                val file = File(
+                                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                                    fileName
+                                )
+                                runOnUiThread { installApk(file) }
+                            } else if (status == DownloadManager.STATUS_FAILED) {
+                                done = true
+                                runOnUiThread {
+                                    Toast.makeText(this, "تعذر التنزيل، حاول مجدداً", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    }
+                }
+            }.start()
+        } catch (e: Exception) {
+            Toast.makeText(this, "تعذر بدء التنزيل", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun installApk(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (e: Exception) {
+            Toast.makeText(this, "افتح ملف التحديث من التنزيلات للتثبيت", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) wentToBackground = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (wentToBackground) {
+            wentToBackground = false
+            unlocked = false
+            maybeLock()
+        }
+        if (pageLoaded) injectPushToken()
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) webView.destroy()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val ADMIN_URL = "https://compsaan.github.io/MadarSupabase/admin.html"
+        private val VERSION_URLS = listOf(
+            "https://compsaan.github.io/MadarInvest/app-version-admin.json",
+            "https://cdn.jsdelivr.net/gh/compsaan/MadarInvest@main/app-version-admin.json",
+            "https://raw.githubusercontent.com/compsaan/MadarInvest/main/app-version-admin.json"
+        )
+    }
+}
