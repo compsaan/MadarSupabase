@@ -15,6 +15,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -30,6 +33,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -61,6 +65,11 @@ class MainActivity : FragmentActivity() {
     private var pageLoaded = false
     private var updateChecked = false
     private var lastBackPress = 0L
+    private var updateProgress: ProgressBar? = null
+    private var updateStatus: TextView? = null
+    private var updateActionButton: Button? = null
+    private var updateDownloading = false
+    private val updateHandler = Handler(Looper.getMainLooper())
 
     // Cache-busting URL so the WebView always fetches the live admin
     // page, never a stored copy with old broken code.
@@ -366,9 +375,10 @@ class MainActivity : FragmentActivity() {
             val json = info ?: return@Thread
             val latest = json.optString("version")
             if (latest.isEmpty() || compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return@Thread
-            val apkUrl = json.optString("mirrorUrl").ifEmpty { json.optString("githubUrl") }
-            if (apkUrl.isEmpty()) return@Thread
-            runOnUiThread { showForcedUpdate(latest, apkUrl) }
+            val urls = listOf(json.optString("mirrorUrl"), json.optString("githubUrl"))
+                .filter { it.isNotEmpty() }.distinct()
+            if (urls.isEmpty()) return@Thread
+            runOnUiThread { showForcedUpdate(latest, urls) }
         }.start()
     }
 
@@ -382,9 +392,40 @@ class MainActivity : FragmentActivity() {
         return 0
     }
 
-    private fun showForcedUpdate(version: String, apkUrl: String) {
+    private fun showForcedUpdate(version: String, apkUrls: List<String>) {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
+        val yellow = Color.rgb(255, 184, 0)
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; progress = 0
+            progressTintList = ColorStateList.valueOf(yellow)
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(dp(240), ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(26) }
+        }
+        val status = TextView(this).apply {
+            setTextColor(Color.rgb(163, 163, 163)); textSize = 14f; gravity = Gravity.CENTER
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        val action = Button(this).apply {
+            text = "تحديث الآن"
+            setTextColor(Color.BLACK); textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(14).toFloat()
+                setColor(yellow)
+            }
+            setPadding(dp(48), dp(14), dp(48), dp(14))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(30) }
+            setOnClickListener { downloadAndInstall(version, apkUrls, 0) }
+        }
+        updateProgress = progress; updateStatus = status; updateActionButton = action
         val view = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -407,26 +448,14 @@ class MainActivity : FragmentActivity() {
             })
             addView(TextView(this@MainActivity).apply {
                 text = "الإصدار $version"
-                setTextColor(Color.rgb(255, 184, 0)); textSize = 15f; gravity = Gravity.CENTER
+                setTextColor(yellow); textSize = 15f; gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(8) }
             })
-            addView(Button(this@MainActivity).apply {
-                text = "تحديث الآن"
-                setTextColor(Color.BLACK); textSize = 17f
-                typeface = Typeface.DEFAULT_BOLD
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(14).toFloat()
-                    setColor(Color.rgb(255, 184, 0))
-                }
-                setPadding(dp(48), dp(14), dp(48), dp(14))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(30) }
-                setOnClickListener { downloadAndInstall(version, apkUrl) }
-            })
+            addView(progress)
+            addView(status)
+            addView(action)
         }
         (window.decorView as? ViewGroup)?.let { root ->
             val frame = FrameLayout(this).apply {
@@ -439,37 +468,85 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun downloadAndInstall(version: String, apkUrl: String) {
+    // Visible download progress: bar + percentage on the update screen
+    // itself (the old code only toasted "started" and polled silently,
+    // so the screen looked frozen). Failure shows a clear message with
+    // a retry button and falls back mirror -> GitHub.
+    private fun downloadAndInstall(version: String, apkUrls: List<String>, sourceIndex: Int) {
+        if (updateDownloading) return
+        val apkUrl = apkUrls.getOrNull(sourceIndex) ?: return
         try {
             val fileName = "MadarAdmin-v$version.apk"
             val request = DownloadManager.Request(Uri.parse(apkUrl)).apply {
                 setTitle("إدارة Madar $version")
+                setDescription("جارٍ تنزيل التحديث")
                 setMimeType("application/vnd.android.package-archive")
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
             }
             val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             val id = dm.enqueue(request)
-            Toast.makeText(this, "بدأ تنزيل التحديث", Toast.LENGTH_LONG).show()
+            updateDownloading = true
+            updateActionButton?.visibility = View.GONE
+            updateProgress?.visibility = View.VISIBLE
+            updateProgress?.progress = 0
+            updateStatus?.visibility = View.VISIBLE
+            updateStatus?.text = "جارٍ التنزيل 0%"
             Thread {
                 var done = false
                 while (!done) {
-                    Thread.sleep(1000)
-                    val cursor = dm.query(DownloadManager.Query().setFilterById(id)) ?: continue
+                    Thread.sleep(500)
+                    val cursor = dm.query(DownloadManager.Query().setFilterById(id))
+                    if (cursor == null) continue
                     cursor.use {
-                        if (it.moveToFirst()) {
-                            val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        if (!it.moveToFirst()) return@use
+                        val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        when (status) {
+                            DownloadManager.STATUS_SUCCESSFUL -> {
                                 done = true
                                 val file = File(
                                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                                     fileName
                                 )
-                                runOnUiThread { installApk(file) }
-                            } else if (status == DownloadManager.STATUS_FAILED) {
+                                runOnUiThread {
+                                    updateDownloading = false
+                                    updateProgress?.progress = 100
+                                    updateStatus?.text = "اكتمل التنزيل 100%"
+                                    updateActionButton?.apply {
+                                        text = "تثبيت الآن"
+                                        visibility = View.VISIBLE
+                                        setOnClickListener { installApk(file) }
+                                    }
+                                    installApk(file)
+                                }
+                            }
+                            DownloadManager.STATUS_FAILED -> {
                                 done = true
                                 runOnUiThread {
-                                    Toast.makeText(this, "تعذر التنزيل، حاول مجدداً", Toast.LENGTH_LONG).show()
+                                    updateDownloading = false
+                                    if (sourceIndex < apkUrls.lastIndex) {
+                                        updateStatus?.text = "تعذر التنزيل من المصدر الأول، إعادة المحاولة من المصدر الثاني…"
+                                        updateHandler.postDelayed(
+                                            { downloadAndInstall(version, apkUrls, sourceIndex + 1) }, 1500
+                                        )
+                                    } else {
+                                        updateStatus?.text = "تعذر تنزيل التحديث، تحقق من الاتصال وحاول مجدداً"
+                                        updateActionButton?.apply {
+                                            text = "إعادة المحاولة"
+                                            visibility = View.VISIBLE
+                                            setOnClickListener { downloadAndInstall(version, apkUrls, 0) }
+                                        }
+                                    }
+                                }
+                            }
+                            else -> {
+                                val pct = if (total > 0)
+                                    ((downloaded * 100) / total).toInt().coerceIn(0, 100) else 0
+                                runOnUiThread {
+                                    updateProgress?.progress = pct
+                                    updateStatus?.text = "جارٍ التنزيل $pct%"
                                 }
                             }
                         }
@@ -477,7 +554,14 @@ class MainActivity : FragmentActivity() {
                 }
             }.start()
         } catch (e: Exception) {
-            Toast.makeText(this, "تعذر بدء التنزيل", Toast.LENGTH_LONG).show()
+            updateDownloading = false
+            updateStatus?.visibility = View.VISIBLE
+            updateStatus?.text = "تعذر بدء التنزيل، حاول مجدداً"
+            updateActionButton?.apply {
+                text = "إعادة المحاولة"
+                visibility = View.VISIBLE
+                setOnClickListener { downloadAndInstall(version, apkUrls, 0) }
+            }
         }
     }
 
