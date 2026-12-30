@@ -2009,21 +2009,26 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg{widt
 #screen-home .ref-shortcuts{row-gap:16px}
 #screen-home .ref-badge{top:-6px;left:-2px;font-size:9px;line-height:14px;padding:0 3px;border-radius:4px}
 
-/* Home fills the app viewport: leftover height is split equally
-   above and below the shortcut buttons, instead of collecting as
-   one empty block above them or above the bottom nav. The two
-   neighbouring margins are equalised so the visible gaps match. */
+/* Home fills the app viewport. The gap between the top bar and
+   total assets keeps its established share (half the leftover
+   height). Only the other half — the gap above the shortcut
+   buttons — is split equally above and below them, before the
+   market card. Neighbouring margins are equalised so the two
+   visible gaps around the shortcuts match. */
 #app:has(#screen-home.active){padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 #screen-home.active{display:flex;flex-direction:column;min-height:calc(100dvh - 86px - env(safe-area-inset-bottom))}
-#screen-home.active::before,#screen-home.active::after{content:"";flex:1 1 0;min-height:0}
+#screen-home.active::before{content:"";flex:2 1 0;min-height:0}
+#screen-home.active::after{content:"";flex:1 1 0;min-height:0}
+#screen-home .ref-home-gap{flex:1 1 0;min-height:0}
 #screen-home .ref-top{order:1}
-#screen-home .ref-assets{order:2}
-#screen-home .ref-main-actions{order:3}
-#screen-home.active::after{order:4}
-#screen-home .ref-shortcuts{order:5;margin-top:24.48px}
-#screen-home.active::before{order:6}
-#screen-home .ref-market-card{order:7;margin-top:24.48px}
-#screen-home .ref-legacy-home{order:8}
+#screen-home.active::before{order:2}
+#screen-home .ref-assets{order:3}
+#screen-home .ref-main-actions{order:4}
+#screen-home.active::after{order:5}
+#screen-home .ref-shortcuts{order:6;margin-top:24.48px}
+#screen-home .ref-home-gap{order:7}
+#screen-home .ref-market-card{order:8;margin-top:24.48px}
+#screen-home .ref-legacy-home{order:9}
 </style>
 </head>
 <body>
@@ -2302,6 +2307,7 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg{widt
   </div>
   <div class="ref-main-actions"><button data-nav="deposit">إيداع</button><button class="ref-trade" data-nav="swap">تداول</button></div>
   <div class="ref-shortcuts" role="group" aria-label="إجراءات سريعة"><button type="button" class="ref-shortcut" data-unavailable="مركز المكافآت غير متاح حاليًا."><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l4 4 6 2 8-7-3-2-5 3-4-1-2-3-4 2Z" fill="currentColor" stroke="none"/><circle cx="13" cy="6" r="5" fill="currentColor" stroke="none"/><text x="13" y="9" text-anchor="middle" font-size="8" fill="#111118" stroke="none">$</text></svg></span><span>مركز المكافآت</span></button><button type="button" class="ref-shortcut" data-nav="investments"><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v4H2zM12 6v15"/><path d="M12 6C5 7 5 0 9 2l3 4c7 1 7-6 3-4z"/></svg><span class="ref-badge">BTC</span></span><span>اكتشف توفيراتك</span></button><button type="button" class="ref-shortcut" data-unavailable="عرض التداول دون رسوم غير متاح حاليًا."><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C8 5 3 6 3 12s5 7 9 0c4-7 9-6 9 0s-5 7-9 0Z" stroke-width="3"/></svg></span><span>اربح مع 0 رسوم</span></button><button type="button" class="ref-shortcut" data-unavailable="فعاليات M-Day غير متاحة حاليًا."><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5Zm-9 7 8 5v8l-8-5Zm10 5 8-5v8l-8 5Z" fill="currentColor" stroke="none"/></svg><span class="ref-badge">2</span></span><span>M-Day</span></button><button type="button" class="ref-shortcut" data-nav="deposit"><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M12 6v12m-4-4 4 4 4-4" stroke="#111118" stroke-width="2.5"/></svg></span><span>الإيداع</span></button><button type="button" class="ref-shortcut" data-nav="swap"><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M6 9h12l-4-3M18 15H6l4 3" stroke="#111118" stroke-width="2"/></svg></span><span>تحويل</span></button><button type="button" class="ref-shortcut" data-unavailable="خدمة نسخ التداول غير متاحة حاليًا."><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a8 8 0 1 0 6 13M20 9a7 7 0 1 0 0 10" stroke-width="3"/><path d="M12 13c2 2 4 2 6 0"/></svg></span><span>نسخ التداول</span></button><button type="button" class="ref-shortcut" data-unavailable="بوت AI غير متاح حاليًا."><span class="ref-tile"><svg class="ref-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C8 5 3 6 3 12s5 7 9 0c4-7 9-6 9 0s-5 7-9 0Z" stroke-width="3"/></svg></span><span>بوت AI</span></button></div>
+  <div class="ref-home-gap" aria-hidden="true"></div>
   <section class="ref-market-card" aria-label="ملخص الأسواق">
     <div class="ref-market-top"><button class="ref-btc" data-home-coin="BTC"><span class="ref-market-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4-2 5.5-2 8.5 0 1 .4 1.8 1 2.5 0-2 1.4-3.5 3-5 1 3 5 5.4 5 9a7 7 0 0 1-14 0c0-3.2 2-5.5 4-8-.3 2.2.2 3.5 1 4-1-4 2-6 2-11Z" fill="currentColor"/><path d="M12 14c.2 2-2 3-2 5a2 2 0 0 0 4 0c0-1.5-1-2.3-1.3-3.5-.5.5-.8 1.2-.7 1.8-.6-.8-.4-2.1 0-3.3Z" fill="#101010"/></svg>الكريبتو</span><span class="ref-btc-name"><span class="ref-bitcoin"><svg width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g fill="none" fill-rule="evenodd"><circle cx="16" cy="16" r="16" fill="#F7931A"/><path fill="#FFF" fill-rule="nonzero" d="M23.189 14.02c.314-2.096-1.283-3.223-3.465-3.975l.708-2.84-1.728-.43-.69 2.765c-.454-.114-.92-.22-1.385-.326l.695-2.783L15.596 6l-.708 2.839c-.376-.086-.746-.17-1.104-.26l.002-.009-2.384-.595-.46 1.846s1.283.294 1.256.312c.7.175.826.638.805 1.006l-.806 3.235c.048.012.11.03.18.057l-.183-.045-1.13 4.532c-.086.212-.303.531-.793.41.018.025-1.256-.313-1.256-.313l-.858 1.978 2.25.561c.418.105.828.215 1.231.318l-.715 2.872 1.727.43.708-2.84c.472.127.93.245 1.378.357l-.706 2.828 1.728.43.715-2.866c2.948.558 5.164.333 6.097-2.333.752-2.146-.037-3.385-1.588-4.192 1.13-.26 1.98-1.003 2.207-2.538zm-3.95 5.538c-.533 2.147-4.148.986-5.32.695l.95-3.805c1.172.293 4.929.872 4.37 3.11zm.535-5.569c-.487 1.953-3.495.96-4.47.717l.86-3.45c.975.243 4.118.696 3.61 2.733z"/></g></svg></span> BTC</span><span class="ref-btc-change"><b id="refBtcChange">—</b><svg viewBox="0 0 55 22" aria-hidden="true"><path d="m1 12 4-1 3-4 4 1 3-2 4 3 3-2 4 6 3-1 4 5 4-2 3 3 4-1 6 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
     <button class="ref-sentiment" data-unavailable="مؤشر المعنويات في الصورة المرجعية توضيحي، وليس تحليلًا مباشرًا للسوق." aria-label="مؤشر معنويات توضيحي"><svg viewBox="0 0 120 68" aria-hidden="true"><defs><linearGradient id="refGaugeGradient" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#EF536B" stop-opacity="0"/><stop offset="1" stop-color="#EF536B"/></linearGradient></defs><path d="M8 63a52 52 0 0 1 104 0" fill="none" stroke="#1A1A23" stroke-width="3"/><path d="M8 63A52 52 0 0 1 91 21" fill="none" stroke="url(#refGaugeGradient)" stroke-width="3"/></svg><strong>70%</strong><small>معنويات هبوطية</small></button></div>
