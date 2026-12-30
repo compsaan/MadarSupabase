@@ -394,6 +394,11 @@ begin
   exception when unique_violation then
     raise exception 'DUPLICATE_TXID';
   end;
+  insert into public.notifications (user_id, type, title_ar, body_ar, link, dedupe_key)
+  values (auth.uid(), 'deposit_pending', 'طلب إيداع',
+          trim(to_char(tx.amount, 'FM999999999990.00')) || ' USDT · ' || tx.network,
+          'wallet', 'deposit-pending:' || tx.id)
+  on conflict (dedupe_key) where dedupe_key is not null do nothing;
   return to_jsonb(tx);
 end;
 $$;
