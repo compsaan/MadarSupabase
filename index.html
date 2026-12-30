@@ -4352,7 +4352,7 @@ $('#depSubmit').addEventListener('click',async()=>{
  btn.innerHTML='<span class="madar-loading-lines"><i></i><i></i><i></i></span>';
  try{
   await api('createDeposit',{session_token:state.sessionToken,amount:depAmount(),network:depNetwork.id,tx_hash:txid});
-  toast((window.__madarTr || (x => x))('قيد المراجعة'));
+  toast('تم استلام طلب الإيداع، وهو قيد المعالجة حتى موافقة الإدارة.');
   $('#depTxid').value=''; $('#depSentCheck').checked=false; depShow(1); showScreen('wallet');
  }catch(e){
   depErr('#depError3',apiErrorAr(e,'تعذر تقديم طلب الإيداع، حاول لاحقًا.'));
