@@ -59,6 +59,8 @@ class MainActivity : FragmentActivity() {
     private lateinit var webView: WebView
     private lateinit var lockView: LinearLayout
     private lateinit var offlineView: LinearLayout
+    private lateinit var loadingView: LinearLayout
+    private var loadTimedOut = false
     private var unlocked = false
     private var wentToBackground = false
     private var promptShowing = false
@@ -148,11 +150,22 @@ class MainActivity : FragmentActivity() {
                 }
                 override fun onPageFinished(view: WebView, url: String) {
                     pageLoaded = true
+                    loadTimedOut = false
+                    loadingView.visibility = View.GONE
                     offlineView.visibility = View.GONE
                     injectPushToken()
                 }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    if (request.isForMainFrame && !hasConnection()) offlineView.visibility = View.VISIBLE
+                    // Any main-frame failure shows a message + retry,
+                    // never a silent black screen (the 1.0.1 fault:
+                    // error view only appeared when fully offline, so
+                    // a failed/slow load left pure black after unlock).
+                    if (request.isForMainFrame) {
+                        loadingView.visibility = View.GONE
+                        offlineView.visibility = View.VISIBLE
+                        offlineView.bringToFront()
+                        if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
+                    }
                 }
             }
         }
@@ -160,9 +173,11 @@ class MainActivity : FragmentActivity() {
         webView.addJavascriptInterface(AdminBridge(), "MadarAdminNative")
         lockView = buildLockView()
         offlineView = buildOfflineView()
+        loadingView = buildLoadingView()
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(webView)
+            addView(loadingView)
             addView(offlineView)
             addView(lockView)
         }
@@ -175,7 +190,7 @@ class MainActivity : FragmentActivity() {
             }
         })
 
-        if (hasConnection()) webView.loadUrl(freshAdminUrl()) else offlineView.visibility = View.VISIBLE
+        loadAdminPage()
         maybeLock()
         checkForUpdate()
     }
@@ -264,7 +279,7 @@ class MainActivity : FragmentActivity() {
                 prefs().edit().remove("admin_token").apply()
                 unlocked = false
                 lockView.visibility = View.GONE
-                webView.loadUrl(freshAdminUrl())
+                loadAdminPage()
             }
         }
         return LinearLayout(this).apply {
@@ -280,11 +295,64 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun loadAdminPage() {
+        pageLoaded = false
+        loadTimedOut = false
+        offlineView.visibility = View.GONE
+        loadingView.visibility = View.VISIBLE
+        if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
+        webView.loadUrl(freshAdminUrl())
+        // Watchdog: a hung load must not sit on black forever.
+        updateHandler.postDelayed({
+            if (!pageLoaded && !isFinishing) {
+                loadTimedOut = true
+                loadingView.visibility = View.GONE
+                offlineView.visibility = View.VISIBLE
+                offlineView.bringToFront()
+                if (lockView.visibility == View.VISIBLE) lockView.bringToFront()
+            }
+        }, 20000)
+    }
+
+    private fun buildLoadingView(): LinearLayout {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val logo = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            layoutParams = LinearLayout.LayoutParams(dp(104), dp(104))
+        }
+        val name = TextView(this).apply {
+            text = "إدارة Madar"
+            setTextColor(Color.WHITE); textSize = 24f
+            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) }
+        }
+        val status = TextView(this).apply {
+            text = "جارٍ التحميل…"
+            setTextColor(Color.rgb(255, 184, 0)); textSize = 15f; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            addView(logo); addView(name); addView(status)
+        }
+    }
+
     private fun buildOfflineView(): LinearLayout {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val title = TextView(this).apply {
-            text = "لا يوجد اتصال بالإنترنت"
+            text = "تعذر تحميل الإدارة"
             setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER
         }
         val retry = Button(this).apply {
@@ -296,10 +364,8 @@ class MainActivity : FragmentActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(22) }
             setOnClickListener {
-                if (hasConnection()) {
-                    offlineView.visibility = View.GONE
-                    webView.loadUrl(freshAdminUrl())
-                } else Toast.makeText(this@MainActivity, "لا يوجد اتصال بعد", Toast.LENGTH_SHORT).show()
+                if (hasConnection()) loadAdminPage()
+                else Toast.makeText(this@MainActivity, "لا يوجد اتصال بعد", Toast.LENGTH_SHORT).show()
             }
         }
         return LinearLayout(this).apply {
