@@ -21,3 +21,23 @@ select cron.schedule(
   );
   $$
 );
+
+-- Every-minute sweep for deposit push notifications the instant trigger
+-- could not deliver (send-push claims each one once, so no duplicates).
+select cron.unschedule(jobid) from cron.job where jobname = 'madar-send-push-sweep';
+
+select cron.schedule(
+  'madar-send-push-sweep',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'madar_project_url')
+           || '/functions/v1/send-push',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'madar_publishable_key')
+    ),
+    body := '{}'::jsonb
+  );
+  $$
+);

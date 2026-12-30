@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>إدارة Madar</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .wrap{max-width:480px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px 40px}
+  header{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:10px;background:#171717;display:grid;place-items:center;font-weight:800;font-size:19px}
+  .logo b{color:#FFB800}
+  h1{font-size:21px;margin:0}
+  .sub{color:#9a9a9a;font-size:13px;margin:6px 0 18px}
+  .tabs{display:flex;background:#101010;border:1px solid #222;border-radius:14px;padding:4px;gap:4px}
+  .tabs button{flex:1;border:0;border-radius:11px;padding:11px;background:transparent;color:#cfcfcf;font-size:15px;font-weight:700;cursor:pointer}
+  .tabs button.active{background:#FFB800;color:#000}
+  .badge{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:#000;color:#FFB800;font-size:12px;margin-inline-start:6px;padding:0 5px}
+  .card{background:#0d0d0d;border:1px solid #232323;border-radius:18px;padding:16px;margin-top:14px}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .user{font-weight:700;font-size:16px;word-break:break-all}
+  .time{color:#8f8f8f;font-size:12px;margin-top:3px}
+  .amount{font-size:21px;font-weight:800;white-space:nowrap;direction:ltr}
+  .amount small{color:#FFB800;font-size:12px;font-weight:700}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .pill{border:1px solid #2b2b2b;background:#141414;color:#e8e8e8;border-radius:999px;padding:5px 12px;font-size:12px}
+  .pill.pending{color:#FFD35C;border-color:#4a3a08}
+  .pill.done{color:#35d07f}.pill.rej{color:#ff5c6c}
+  .txid{margin-top:14px;background:#080808;border:1px solid #1e1e1e;border-radius:12px;padding:10px 12px}
+  .txid label{color:#8f8f8f;font-size:11px;display:block;margin-bottom:5px}
+  .txid .val{display:flex;align-items:center;gap:10px;direction:ltr}
+  .txid code{flex:1;word-break:break-all;font-size:12px;color:#e8e8e8}
+  .copy{border:1px solid #4a3a08;background:#1a1402;color:#FFD35C;border-radius:9px;padding:7px 14px;font-weight:700;cursor:pointer}
+  .actions{display:flex;gap:10px;margin-top:14px}
+  .approve{flex:1.4;border:0;border-radius:13px;padding:14px;background:#FFB800;color:#000;font-size:16px;font-weight:800;cursor:pointer}
+  .reject{flex:1;border:1px solid #3a2026;border-radius:13px;padding:14px;background:#160a0c;color:#ff5c6c;font-size:16px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.45}
+  .empty{color:#8f8f8f;text-align:center;padding:38px 10px;font-size:14px}
+  .msg{border-inline-start:3px solid #FFB800;padding:8px 12px;margin-top:14px;font-size:14px;color:#eee}
+  .msg.err{border-color:#ff5c6c}
+  form .field{margin-top:12px}
+  label.f{font-size:13px;color:#bbb;display:block;margin-bottom:6px}
+  input{width:100%;background:#101010;border:1px solid #2a2a2a;border-radius:12px;padding:14px;color:#fff;font-size:16px}
+  input:focus{outline:none;border-color:#FFB800}
+  .login-btn{width:100%;margin-top:16px;border:0;border-radius:13px;padding:15px;background:#FFB800;color:#000;font-size:16px;font-weight:800;cursor:pointer}
+  .top-actions{display:flex;gap:8px;margin-inline-start:auto}
+  .ghost{border:1px solid #2b2b2b;background:#101010;color:#eee;border-radius:10px;padding:8px 13px;cursor:pointer;font-size:13px}
+  h2{font-size:16px;margin:26px 0 2px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">M<b>.</b></div>
+    <h1>إدارة Madar</h1>
+    <div class="top-actions" id="topActions" hidden>
+      <button class="ghost" id="refreshBtn">تحديث</button>
+      <button class="ghost" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+  <p class="sub">طلبات الإيداع — اعتماد أو رفض</p>
+
+  <form id="loginForm">
+    <div class="field"><label class="f" for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" autocomplete="username" dir="ltr" required></div>
+    <div class="field"><label class="f" for="password">كلمة المرور</label>
+      <input id="password" type="password" autocomplete="current-password" dir="ltr" required></div>
+    <button class="login-btn" id="loginBtn" type="submit">تسجيل الدخول</button>
+    <div class="msg err" id="loginMsg" hidden></div>
+  </form>
+
+  <main id="panel" hidden>
+    <div class="tabs">
+      <button id="tabPending" class="active">المعلّقة<span class="badge" id="pendingCount">0</span></button>
+      <button id="tabHistory">السجل</button>
+    </div>
+    <div class="msg" id="panelMsg" hidden></div>
+    <section id="pendingList"></section>
+    <section id="historyList" hidden></section>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://qegqhkwlyfhlqnlwgpom.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_F2A2dBx_7clATQIPhmgpLQ_w4askb4N';
+const NETWORKS = { TRC20: 'Tron (TRC20)', ERC20: 'Ethereum (ERC20)', BEP20: 'BNB Smart Chain (BEP20)' };
+let session = null;
+try { session = JSON.parse(sessionStorage.getItem('madar_admin_session') || 'null'); } catch (e) {}
+let deposits = [];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtAmount = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('ar', { day: 'numeric', month: 'short' }) + ' · ' +
+    d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function rpc(name, body) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: 'Bearer ' + session.access_token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body || {})
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && data.message) || ('HTTP ' + r.status));
+  return data;
+}
+
+function showMsg(el, text, isErr) {
+  el.textContent = text || '';
+  el.className = 'msg' + (isErr ? ' err' : '');
+  el.hidden = !text;
+}
+
+function cardHtml(d, decided) {
+  const status = d.status === 'pending'
+    ? '<span class="pill pending">الحالة قيد المعالجة</span>'
+    : d.status === 'completed'
+      ? '<span class="pill done">معتمد</span>'
+      : '<span class="pill rej">مرفوض</span>';
+  return '<article class="card">' +
+    '<div class="row"><div><div class="user">' + esc(d.username) + '</div>' +
+    '<div class="time">' + esc(fmtTime(d.created_at)) + '</div></div>' +
+    '<div class="amount">' + fmtAmount(d.amount) + ' <small>USDT</small></div></div>' +
+    '<div class="pills"><span class="pill">الشبكة ' + esc(NETWORKS[d.network] || d.network) + '</span>' + status + '</div>' +
+    '<div class="txid"><label>رقم العملية TXID</label><div class="val"><code>' + esc(d.tx_hash) + '</code>' +
+    '<button class="copy" data-copy="' + esc(d.tx_hash) + '">نسخ</button></div></div>' +
+    (decided ? '' :
+      '<div class="actions"><button class="approve" data-approve="' + d.id + '">اعتماد الإيداع</button>' +
+      '<button class="reject" data-reject="' + d.id + '">رفض</button></div>') +
+    '</article>';
+}
+
+function render() {
+  const pending = deposits.filter(d => d.status === 'pending');
+  const history = deposits.filter(d => d.status !== 'pending');
+  $('pendingCount').textContent = pending.length;
+  $('pendingList').innerHTML = pending.length
+    ? pending.map(d => cardHtml(d, false)).join('')
+    : '<div class="empty">لا طلبات إيداع معلّقة</div>';
+  $('historyList').innerHTML = '<h2>سجل الطلبات</h2>' + (history.length
+    ? history.map(d => cardHtml(d, true)).join('')
+    : '<div class="empty">لا طلبات محسومة بعد</div>');
+}
+
+async function load() {
+  const data = await rpc('madar_admin_deposits');
+  deposits = (data && data.deposits) || [];
+  render();
+}
+
+async function enter() {
+  $('loginForm').hidden = true;
+  $('panel').hidden = false;
+  $('topActions').hidden = false;
+  try { await load(); }
+  catch (e) {
+    if (/NOT_ADMIN/.test(e.message)) showMsg($('panelMsg'), 'هذا الحساب ليس حساب الإدارة.', true);
+    else showMsg($('panelMsg'), 'تعذر تحميل الطلبات. حدّث الصفحة.', true);
+  }
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('loginBtn').disabled = true;
+  showMsg($('loginMsg'), '');
+  try {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('email').value.trim(), password: $('password').value })
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data.access_token) throw new Error('login');
+    session = { access_token: data.access_token, refresh_token: data.refresh_token };
+    sessionStorage.setItem('madar_admin_session', JSON.stringify(session));
+    await enter();
+  } catch (err) {
+    showMsg($('loginMsg'), 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.', true);
+  } finally { $('loginBtn').disabled = false; }
+});
+
+document.addEventListener('click', async e => {
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = 'نُسخ'; }
+    catch (err) { copy.textContent = 'تعذر النسخ'; }
+    setTimeout(() => { copy.textContent = 'نسخ'; }, 1500);
+    return;
+  }
+  const approve = e.target.closest('[data-approve]');
+  const reject = e.target.closest('[data-reject]');
+  const btn = approve || reject;
+  if (!btn) return;
+  const d = deposits.find(x => x.id === (approve ? approve.dataset.approve : reject.dataset.reject));
+  if (!d) return;
+  const verb = approve ? 'اعتماد' : 'رفض';
+  if (!confirm(verb + ' إيداع ' + fmtAmount(d.amount) + ' USDT للمستخدم ' + d.username + '؟')) return;
+  btn.disabled = true;
+  try {
+    await rpc('madar_admin_decide_deposit', { p_id: d.id, p_approve: !!approve });
+    showMsg($('panelMsg'), approve ? 'تم اعتماد الإيداع وإضافة الرصيد.' : 'تم رفض الإيداع.');
+    await load();
+  } catch (err) {
+    showMsg($('panelMsg'), /ALREADY_DECIDED/.test(err.message)
+      ? 'هذا الطلب محسوم من قبل.' : 'تعذر تنفيذ القرار. حدّث وحاول مجدداً.', true);
+    await load().catch(() => {});
+  }
+});
+
+$('tabPending').addEventListener('click', () => {
+  $('tabPending').classList.add('active'); $('tabHistory').classList.remove('active');
+  $('pendingList').hidden = false; $('historyList').hidden = true;
+});
+$('tabHistory').addEventListener('click', () => {
+  $('tabHistory').classList.add('active'); $('tabPending').classList.remove('active');
+  $('pendingList').hidden = true; $('historyList').hidden = false;
+});
+$('refreshBtn').addEventListener('click', () => load().catch(() =>
+  showMsg($('panelMsg'), 'تعذر التحديث.', true)));
+$('logoutBtn').addEventListener('click', () => {
+  session = null;
+  sessionStorage.removeItem('madar_admin_session');
+  location.reload();
+});
+setInterval(() => { if (session && !document.hidden) load().catch(() => {}); }, 30000);
+if (session && session.access_token) enter();
+</script>
+</body>
+</html>
