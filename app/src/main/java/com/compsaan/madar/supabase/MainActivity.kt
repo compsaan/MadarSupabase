@@ -648,7 +648,7 @@ class MainActivity : ComponentActivity() {
                 setTitle("Madar " + latestVersion)
                 setDescription("جارٍ تنزيل التحديث")
                 setMimeType("application/vnd.android.package-archive")
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 setAllowedOverMetered(true); setAllowedOverRoaming(true)
                 setDestinationInExternalFilesDir(
                     this@MainActivity, null, "updates/MadarSB-v" + latestVersion + ".apk"
