@@ -45,15 +45,3 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
 }
 
-// Notification small icon as PNG in every density (some OEMs render a
-// vector small icon as a blank white square in background FCM messages).
-for (d in listOf("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) {
-    val src = rootProject.file("icons/ic_stat_$d.png.b64")
-    if (src.exists()) {
-        val out = file("src/main/res/drawable-$d/ic_stat_madar_png.png")
-        out.parentFile.mkdirs()
-        val bytes = java.util.Base64.getDecoder().decode(src.readText().trim())
-        out.writeBytes(bytes)
-        if (d == "xxxhdpi") { val def = file("src/main/res/drawable/ic_stat_madar_png.png"); def.parentFile.mkdirs(); def.writeBytes(bytes) }
-    }
-}
