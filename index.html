@@ -3274,8 +3274,9 @@ function madarDevicePayload() { let id=''; try { if (window.MadarNative && windo
 const SUPABASE_URL = 'https://qegqhkwlyfhlqnlwgpom.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_F2A2dBx_7clATQIPhmgpLQ_w4askb4N';
 const MADAR_API_URL = SUPABASE_PUBLISHABLE_KEY ? SUPABASE_URL : '';
-const MADAR_COINS = [["BTC", "Bitcoin"], ["PAXG", "Gold"], ["ETH", "Ethereum"], ["BNB", "BNB"], ["SOL", "Solana"], ["XRP", "XRP"], ["DOGE", "Dogecoin"], ["ADA", "Cardano"], ["TRX", "TRON"], ["LINK", "Chainlink"], ["AVAX", "Avalanche"], ["DOT", "Polkadot"], ["MATIC", "Polygon"], ["LTC", "Litecoin"], ["BCH", "Bitcoin Cash"], ["NEAR", "NEAR Protocol"], ["UNI", "Uniswap"], ["ATOM", "Cosmos"], ["XLM", "Stellar"], ["ETC", "Ethereum Classic"], ["FIL", "Filecoin"], ["APT", "Aptos"], ["ARB", "Arbitrum"], ["OP", "Optimism"], ["INJ", "Injective"], ["SUI", "Sui"], ["PEPE", "Pepe"], ["SHIB", "Shiba Inu"], ["ICP", "Internet Computer"], ["HBAR", "Hedera"], ["VET", "VeChain"], ["TON", "Toncoin"], ["HYPE", "Hyperliquid"], ["TAO", "Bittensor"], ["WLD", "Worldcoin"], ["ENA", "Ethena"], ["ONDO", "Ondo"], ["AAVE", "Aave"], ["ALGO", "Algorand"], ["QNT", "Quant"], ["CRV", "Curve DAO"], ["RUNE", "THORChain"], ["SAND", "The Sandbox"], ["MANA", "Decentraland"], ["AXS", "Axie Infinity"], ["GALA", "Gala"], ["IMX", "Immutable"], ["LDO", "Lido DAO"], ["SNX", "Synthetix"], ["COMP", "Compound"], ["1INCH", "1inch"], ["ENJ", "Enjin Coin"], ["CHZ", "Chiliz"], ["FLOW", "Flow"], ["KAVA", "Kava"], ["ZIL", "Zilliqa"], ["BAT", "Basic Attention Token"], ["DASH", "Dash"], ["ZEC", "Zcash"], ["EOS", "EOS"], ["XTZ", "Tezos"], ["THETA", "Theta Network"], ["EGLD", "MultiversX"], ["NEO", "Neo"], ["IOTA", "IOTA"], ["CELO", "Celo"], ["ROSE", "Oasis Network"], ["KSM", "Kusama"], ["ANKR", "Ankr"], ["STORJ", "Storj"], ["MINA", "Mina"], ["DYDX", "dYdX"], ["APE", "ApeCoin"], ["LRC", "Loopring"], ["ENS", "Ethereum Name Service"], ["GRT", "The Graph"], ["RENDER", "Render"], ["FET", "Artificial Superintelligence Alliance"], ["AR", "Arweave"], ["STX", "Stacks"], ["SEI", "Sei"], ["TIA", "Celestia"], ["JUP", "Jupiter"], ["PYTH", "Pyth Network"], ["WIF", "dogwifhat"], ["BONK", "Bonk"], ["FLOKI", "FLOKI"], ["ORDI", "Ordinals"], ["BTT", "BitTorrent"], ["HOT", "Holo"], ["JST", "JUST"], ["SUN", "Sun"], ["XAI", "Xai"], ["KAIA", "Kaia"], ["STRK", "Starknet"], ["ZK", "ZKsync"], ["MANTA", "Manta Network"], ["IO", "io.net"], ["ALT", "AltLayer"], ["PIXEL", "Pixels"], ["DYM", "Dymension"]];
+const MADAR_COINS = [["BTC", "Bitcoin"], ["PAXG", "GOLD(XAU)"], ["ETH", "Ethereum"], ["BNB", "BNB"], ["SOL", "Solana"], ["XRP", "XRP"], ["DOGE", "Dogecoin"], ["ADA", "Cardano"], ["TRX", "TRON"], ["LINK", "Chainlink"], ["AVAX", "Avalanche"], ["DOT", "Polkadot"], ["MATIC", "Polygon"], ["LTC", "Litecoin"], ["BCH", "Bitcoin Cash"], ["NEAR", "NEAR Protocol"], ["UNI", "Uniswap"], ["ATOM", "Cosmos"], ["XLM", "Stellar"], ["ETC", "Ethereum Classic"], ["FIL", "Filecoin"], ["APT", "Aptos"], ["ARB", "Arbitrum"], ["OP", "Optimism"], ["INJ", "Injective"], ["SUI", "Sui"], ["PEPE", "Pepe"], ["SHIB", "Shiba Inu"], ["ICP", "Internet Computer"], ["HBAR", "Hedera"], ["VET", "VeChain"], ["TON", "Toncoin"], ["HYPE", "Hyperliquid"], ["TAO", "Bittensor"], ["WLD", "Worldcoin"], ["ENA", "Ethena"], ["ONDO", "Ondo"], ["AAVE", "Aave"], ["ALGO", "Algorand"], ["QNT", "Quant"], ["CRV", "Curve DAO"], ["RUNE", "THORChain"], ["SAND", "The Sandbox"], ["MANA", "Decentraland"], ["AXS", "Axie Infinity"], ["GALA", "Gala"], ["IMX", "Immutable"], ["LDO", "Lido DAO"], ["SNX", "Synthetix"], ["COMP", "Compound"], ["1INCH", "1inch"], ["ENJ", "Enjin Coin"], ["CHZ", "Chiliz"], ["FLOW", "Flow"], ["KAVA", "Kava"], ["ZIL", "Zilliqa"], ["BAT", "Basic Attention Token"], ["DASH", "Dash"], ["ZEC", "Zcash"], ["EOS", "EOS"], ["XTZ", "Tezos"], ["THETA", "Theta Network"], ["EGLD", "MultiversX"], ["NEO", "Neo"], ["IOTA", "IOTA"], ["CELO", "Celo"], ["ROSE", "Oasis Network"], ["KSM", "Kusama"], ["ANKR", "Ankr"], ["STORJ", "Storj"], ["MINA", "Mina"], ["DYDX", "dYdX"], ["APE", "ApeCoin"], ["LRC", "Loopring"], ["ENS", "Ethereum Name Service"], ["GRT", "The Graph"], ["RENDER", "Render"], ["FET", "Artificial Superintelligence Alliance"], ["AR", "Arweave"], ["STX", "Stacks"], ["SEI", "Sei"], ["TIA", "Celestia"], ["JUP", "Jupiter"], ["PYTH", "Pyth Network"], ["WIF", "dogwifhat"], ["BONK", "Bonk"], ["FLOKI", "FLOKI"], ["ORDI", "Ordinals"], ["BTT", "BitTorrent"], ["HOT", "Holo"], ["JST", "JUST"], ["SUN", "Sun"], ["XAI", "Xai"], ["KAIA", "Kaia"], ["STRK", "Starknet"], ["ZK", "ZKsync"], ["MANTA", "Manta Network"], ["IO", "io.net"], ["ALT", "AltLayer"], ["PIXEL", "Pixels"], ["DYM", "Dymension"]];
 const MADAR_SYMBOLS = new Set(MADAR_COINS.map(c => c[0]));
+const madarDisplaySymbol = s => s === 'PAXG' ? 'GOLD(XAU)' : s;
 
 function sbError(code, messageAr, retryAfterSeconds) {
   const err = new Error(code || 'SERVER_ERROR');
@@ -5643,13 +5644,13 @@ function renderRecentCoins(){
   const box=$('#recentCoins'); if(!box)return;
   const items=recentCoinSymbols().map(sym=>marketsData.find(m=>m.symbol===sym)).filter(Boolean);
   if(!items.length){box.innerHTML='';return;}
-  box.innerHTML='<h3 style="font-size:12px;margin:10px 0 6px;color:#CFCFCF">شوهدت مؤخرًا</h3><div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:4px">'+items.map(m=>'<button type="button" class="mover-row" style="width:auto;flex:none;margin:0" data-open-asset="'+escapeHtml_(m.symbol)+'">'+coinIconHtml(m)+'<b class="ltr">'+escapeHtml_(m.symbol)+'</b><span class="ltr '+(Number(m.change_24h_percent)>=0?'mkt-up':'mkt-down')+'">'+fmtChange(m.change_24h_percent)+'</span></button>').join('')+'</div>';
+  box.innerHTML='<h3 style="font-size:12px;margin:10px 0 6px;color:#CFCFCF">شوهدت مؤخرًا</h3><div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:4px">'+items.map(m=>'<button type="button" class="mover-row" style="width:auto;flex:none;margin:0" data-open-asset="'+escapeHtml_(m.symbol)+'">'+coinIconHtml(m)+'<b class="ltr">'+escapeHtml_(madarDisplaySymbol(m.symbol))+'</b><span class="ltr '+(Number(m.change_24h_percent)>=0?'mkt-up':'mkt-down')+'">'+fmtChange(m.change_24h_percent)+'</span></button>').join('')+'</div>';
 }
 function renderMarketMovers(filter,q){
   const box=$('#marketMovers'); if(!box)return;
   if(filter!==0||q||marketsData.length<10){box.innerHTML='';return;}
   const sorted=[...marketsData].sort((a,b)=>Number(b.change_24h_percent)-Number(a.change_24h_percent));
-  const col=(title,items)=>'<div><h3>'+title+'</h3>'+items.map(m=>'<button type="button" class="mover-row" data-open-asset="'+escapeHtml_(m.symbol)+'">'+coinIconHtml(m)+'<b class="ltr">'+escapeHtml_(m.symbol)+'</b><span class="ltr '+(Number(m.change_24h_percent)>=0?'mkt-up':'mkt-down')+'">'+fmtChange(m.change_24h_percent)+'</span></button>').join('')+'</div>';
+  const col=(title,items)=>'<div><h3>'+title+'</h3>'+items.map(m=>'<button type="button" class="mover-row" data-open-asset="'+escapeHtml_(m.symbol)+'">'+coinIconHtml(m)+'<b class="ltr">'+escapeHtml_(madarDisplaySymbol(m.symbol))+'</b><span class="ltr '+(Number(m.change_24h_percent)>=0?'mkt-up':'mkt-down')+'">'+fmtChange(m.change_24h_percent)+'</span></button>').join('')+'</div>';
   box.innerHTML='<div class="movers">'+col('الأكثر ارتفاعًا',sorted.slice(0,5))+col('الأكثر انخفاضًا',sorted.slice(-5).reverse())+'</div>';
 }
 function applyMarketsFilterPreference(p){
@@ -6215,7 +6216,7 @@ async function refreshPriceAlerts(){
   try{
     const d=await api('listPriceAlerts',{session_token:state.sessionToken});
     const alerts=(d.alerts||[]).filter(a=>a.symbol===selectedAssetSymbol);
-    list.innerHTML=alerts.length?alerts.map(a=>'<div class="asset-alert-item"><span>'+escapeHtml_(a.symbol)+' '+(a.direction==='below'?'≤':'≥')+' '+fmtPrice(a.target_price)+'</span><button type="button" data-delete-alert="'+escapeHtml_(a.id)+'">حذف</button></div>').join(''):'لا توجد تنبيهات لهذه العملة';
+    list.innerHTML=alerts.length?alerts.map(a=>'<div class="asset-alert-item"><span>'+escapeHtml_(madarDisplaySymbol(a.symbol))+' '+(a.direction==='below'?'≤':'≥')+' '+fmtPrice(a.target_price)+'</span><button type="button" data-delete-alert="'+escapeHtml_(a.id)+'">حذف</button></div>').join(''):'لا توجد تنبيهات لهذه العملة';
   }catch(e){list.textContent='تعذر جلب التنبيهات';}
 }
 $('#assetAlertBtn').addEventListener('click',()=>{
@@ -6290,7 +6291,7 @@ function renderSelectedAssetMeta(){
   const m=marketsData.find(m=>m.symbol===selectedAssetSymbol)||marketsData[0];
   if(!m)return;
   selectedAssetSymbol=m.symbol;
-  $('#assetPairLabel').textContent=m.symbol+'/USDT';
+  $('#assetPairLabel').textContent=m.symbol==='PAXG'?'GOLD(XAU)':m.symbol+'/USDT';
   $('#assetCoinIcon').innerHTML=coinIconHtml(m);$('#assetHoldingIcon').innerHTML=coinIconHtml(m);
   $('#assetTitle').textContent=m.name+' · السعر الحالي';$('#assetPrice').textContent=fmtPrice(m.price);
   $('#assetChange').textContent=fmtChange(m.change_24h_percent);$('#assetChange').style.color=Number(m.change_24h_percent)>=0?'#49C98B':'#E36B7B';
@@ -6316,7 +6317,7 @@ function renderSelectedAssetMeta(){
 function renderSelectedAsset(){
   if(!marketsData.length){
     syncChartControls(); persistAssetChoice();
-    $('#assetPairLabel').textContent=selectedAssetSymbol+'/USDT';
+    $('#assetPairLabel').textContent=selectedAssetSymbol==='PAXG'?'GOLD(XAU)':selectedAssetSymbol+'/USDT';
     const key=candleKey(selectedAssetSymbol,selectedAssetPeriod);
     if(assetCandleKey!==key || !assetCandles.length) loadAssetCandles(false);
     else applyAssetChartData(false);
@@ -6596,11 +6597,11 @@ function renderHomeSearchTicker(advance) {
   const value = Number(m.change_24h_percent);
   const hasChange = m.change_24h_percent !== null && m.change_24h_percent !== '' && Number.isFinite(value);
   const change = hasChange ? (value >= 0 ? '+' : '') + value.toFixed(2) + '%' : '';
-  const tickerValue = m.symbol + change + (entry.kind === 'rising' ? ' Up 24h' : ' Popular');
+  const tickerValue = madarDisplaySymbol(m.symbol) + change + (entry.kind === 'rising' ? ' Up 24h' : ' Popular');
   setHomeSearchTickerText(text, tickerValue, 'ltr', !!advance);
   if (button) {
     const trf = window.__madarTr || function(x){return x;};
-    const label = m.symbol + ' — ' + trf(entry.kind === 'rising' ? 'الأكثر ارتفاعًا' : 'الشائعة حسب حجم التداول') +
+    const label = madarDisplaySymbol(m.symbol) + ' — ' + trf(entry.kind === 'rising' ? 'الأكثر ارتفاعًا' : 'الشائعة حسب حجم التداول') +
       (change ? ', ' + change + ' ' + trf('خلال 24 ساعة') : '') + (m.is_stale ? ', ' + trf('بيانات محفوظة') : '');
     button.title = label;
     button.setAttribute('aria-label',trf('بحث في الأسواق:') + ' ' + label);
@@ -6664,6 +6665,7 @@ function renderHomeCoins() {
 }
 function renderMarketsData(data) {
   const incoming = data.markets || [];
+  incoming.forEach(m=>{if(m.symbol==='PAXG')m.name='GOLD(XAU)';});
   if (window.__madarLiveTicks) incoming.forEach(m=>{const t=window.__madarLiveTicks[m.symbol];if(t&&t.at>=(Date.parse(data.updated_at||'')||0)){m.price=t.price;m.change_24h_percent=t.change;m.volume_24h=t.volume;m.source=t.source;m.source_updated_at=new Date(t.at).toISOString();m.is_stale=false;if(Array.isArray(m.sparkline_24h)&&m.sparkline_24h.length)m.sparkline_24h[m.sparkline_24h.length-1]=t.price;}});
   marketsData = incoming;
   if(Array.isArray(data.watchlist)){confirmedWatchlist.clear();data.watchlist.forEach(x=>confirmedWatchlist.add(x));saveWatchlistLocal();}
@@ -7056,7 +7058,7 @@ function updateLatestButton(){
     setText(byId('mxVolBase'),vb); setText(byId('mxTradeVolBase'),vb);
     setText(byId('mxBaseSym'),'('+sym+')'); setText(byId('mxTradeBaseSym'),'('+sym+')');
     var whyKey=isFinite(ch)?(ch<0?'لماذا ينخفض سعر {sym}؟':'لماذا يرتفع سعر {sym}؟'):'لماذا يتحرك سعر {sym}؟';
-    setText(byId('mxAiText'),(window.__madarTr?window.__madarTr(whyKey):whyKey).replace('{sym}',sym));
+    setText(byId('mxAiText'),(window.__madarTr?window.__madarTr(whyKey):whyKey).replace('{sym}',madarDisplaySymbol(sym)));
     setText(byId('mxInfoName'),m?m.name:sym); setText(byId('mxInfoPair'),sym+'/USDT');
     setText(byId('mxTradePrice'),isFinite(price)?num(price)+' USDT':'—');
     var tc=byId('mxTradeChange'); setText(tc,isFinite(ch)?fmtChange(ch):'—'); tc.style.color=isFinite(ch)?col:'';
