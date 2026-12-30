@@ -4323,14 +4323,14 @@ function depRenderNetworks(){
 function depAmount(){ return Number.parseFloat($('#depAmount').value); }
 $('#depAmount').addEventListener('input',e=>{ const v=e.target.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/,/g,'.').replace(/[^0-9.]/g,''); if(v!==e.target.value)e.target.value=v; });
 /* Amount fields: the default zero must never be counted into the amount.
-   Focusing selects it so the first typed digit replaces it; typing after it
-   strips the leading zero; leaving the field empty restores zero.
+   Focusing clears it outright (no selection, no cut/copy menu); typing after
+   a zero strips the leading zero; leaving the field empty restores zero.
    Applied to deposit now and to withdraw/transfer fields for their activation. */
 function madarAmountZeroBehavior(input){
  if(!input||input.dataset.zeroBehavior)return; input.dataset.zeroBehavior='1';
- const selectZero=()=>{ if(/^0(\.0*)?$/.test(input.value.trim())){ try{input.select();input.setSelectionRange(0,input.value.length);}catch(e){} } };
- input.addEventListener('focus',()=>{ selectZero(); requestAnimationFrame(selectZero); });
- input.addEventListener('click',selectZero);
+ const clearZero=()=>{ if(/^0(\.0*)?$/.test(input.value.trim()))input.value=''; };
+ input.addEventListener('focus',clearZero);
+ input.addEventListener('click',clearZero);
  input.addEventListener('input',()=>{ const v=input.value; if(/^0\d/.test(v))input.value=v.replace(/^0+(?=\d)/,''); });
  input.addEventListener('blur',()=>{ if(input.value.trim()==='')input.value='0'; });
 }
