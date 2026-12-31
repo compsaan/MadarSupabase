@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u9";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u10";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -3225,7 +3225,7 @@ try{
     <div class="menu-item" style="padding-inline:0"><span class="grow">إشعارات الأمان<small>تسجيل الدخول وتغييرات الحساب</small></span>
       <span class="switch"><input type="checkbox" data-notif-pref="security" checked aria-label="إشعارات الأمان"><i></i></span></div>
     <div class="menu-item" style="padding-inline:0;border:none"><span class="grow">إشعارات الأسعار<small>تنبيهات حركة السوق</small></span>
-      <span class="switch"><input type="checkbox" data-notif-pref="prices" aria-label="إشعارات الأسعار"><i></i></span></div>
+      <span class="switch"><input type="checkbox" data-notif-pref="prices" checked aria-label="إشعارات الأسعار"><i></i></span></div>
     <p style="color:var(--muted);font-size:13.5px;margin-top:10px">تُحفظ هذه التفضيلات في حسابك وتتبعك على كل أجهزتك.</p>
   </div>
 </section>
@@ -3744,6 +3744,15 @@ function sbPreferencesFromRows(rows, profileRow) {
   if (!prefs.language) prefs.language = (profileRow && profileRow.language) || 'ar';
   if (!prefs.display_currency) prefs.display_currency = (profileRow && profileRow.display_currency) || 'USD';
   if (prefs.hide_balances == null) prefs.hide_balances = !!(profileRow && profileRow.hide_balances);
+  /* Notification preferences are on by default: a missing key means the
+     user never changed it, so it stays enabled. Only an explicit false
+     (the user switched it off) is respected as off. */
+  const np = prefs.notification_prefs || {};
+  prefs.notification_prefs = {
+    transactions: np.transactions !== false,
+    security: np.security !== false,
+    prices: np.prices !== false
+  };
   return prefs;
 }
 async function sbPreferences(session, profileRow) {
@@ -4383,7 +4392,7 @@ function applyAccountPreferences(prefs, profile){
   /* display prefs */
   if(p.hide_balances!=null){ state.hideBalances=p.hide_balances===true; const hb=$('#prefHideBalances'); if(hb)hb.checked=state.hideBalances; }
   if(p.display_currency){ const c=$('#prefCurrency'); if(c)c.value=p.display_currency; }
-  if(p.notification_prefs){ $$('[data-notif-pref]').forEach(t=>{ if(p.notification_prefs[t.dataset.notifPref]!=null)t.checked=p.notification_prefs[t.dataset.notifPref]===true; }); }
+  $$('[data-notif-pref]').forEach(t=>{ const v=p.notification_prefs?p.notification_prefs[t.dataset.notifPref]:null; t.checked=v!==false; });
   if(typeof renderBalance==='function') renderBalance();
   /* language follows the account */
   if(p.language&&window.__madarSetLang&&window.__madarLang&&window.__madarLang()!==p.language){
@@ -4801,8 +4810,9 @@ function loadPrefs() {
       const prefs = JSON.parse(localStorage.getItem('madar_sb_display_prefs') || '{}');
       state.hideBalances = prefs.hideBalances === true;
       if (prefs.currency) $('#prefCurrency').value = prefs.currency;
-      if (prefs.notif) $$('[data-notif-pref]').forEach(t => {
-        if (prefs.notif[t.dataset.notifPref] != null) t.checked = prefs.notif[t.dataset.notifPref];
+      $$('[data-notif-pref]').forEach(t => {
+        const v = prefs.notif ? prefs.notif[t.dataset.notifPref] : null;
+        t.checked = v !== false;
       });
     } catch (e) { /* ignore */ }
     $('#prefHideBalances').checked = state.hideBalances;

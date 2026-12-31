@@ -281,7 +281,12 @@ begin
 
   insert into public.user_preferences (user_id, prefs)
   values (new.id, jsonb_build_object(
-    'language', coalesce(nullif(new.raw_user_meta_data->>'language', ''), 'ar')
+    'language', coalesce(nullif(new.raw_user_meta_data->>'language', ''), 'ar'),
+    'notification_prefs', jsonb_build_object(
+      'transactions', true,
+      'security', true,
+      'prices', true
+    )
   ))
   on conflict (user_id) do nothing;
 
@@ -717,7 +722,12 @@ begin
 
   insert into public.user_preferences (user_id, prefs)
   values (new.id, jsonb_build_object(
-    'language', coalesce(nullif(new.raw_user_meta_data->>'language', ''), 'ar')
+    'language', coalesce(nullif(new.raw_user_meta_data->>'language', ''), 'ar'),
+    'notification_prefs', jsonb_build_object(
+      'transactions', true,
+      'security', true,
+      'prices', true
+    )
   ))
   on conflict (user_id) do nothing;
 

@@ -267,9 +267,14 @@ Deno.serve(async (req) => {
     const active = new Set((profiles || [])
       .filter((p: any) => !p.account_status || p.account_status === "active")
       .map((p: any) => p.id));
-    for (const row of prefsRows || []) {
-      if (active.has(row.user_id) && row.prefs?.notification_prefs?.prices === true) {
-        autoUsers.add(row.user_id);
+    // Price notifications are on by default: only an explicit false
+    // (the user switched them off) excludes an account. A missing
+    // preference row or key means it was never changed, so it is on.
+    const prefsByUser = new Map(
+      (prefsRows || []).map((r: any) => [r.user_id, r.prefs]));
+    for (const id of active) {
+      if (prefsByUser.get(id)?.notification_prefs?.prices !== false) {
+        autoUsers.add(id);
       }
     }
   }
