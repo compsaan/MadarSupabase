@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u17";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u18";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2266,7 +2266,7 @@ html[dir="ltr"] #app .screen#screen-notifications .switch input:checked+i::after
 #app .screen#screen-notifications .notif-dot{width:8px;height:8px;border-radius:50%;background:#FFB800;box-shadow:none;flex:none}
 #app .screen#screen-notifications .notif-time{color:#8f8a80;font-size:12px;white-space:nowrap;flex:none}
 #app .screen#screen-notifications .notif-body{color:#b7b1a5;font-size:13.5px;line-height:1.6;margin-top:3px;overflow-wrap:anywhere}
-#app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+#app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;justify-content:flex-start}.notif-amt .notif-time{font-weight:400;unicode-bidi:plaintext}
 #app .screen#screen-notifications .notif-amt small{color:#9a958c;font-weight:700}
 #app .screen#screen-notifications .notif-coin{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:transparent}
 #app .screen#screen-notifications .notif-coin .coin-ico,#app .screen#screen-notifications .notif-coin .coin-fallback{width:38px;height:38px}
@@ -7641,11 +7641,14 @@ function renderNotifications(items) {
       title = escapeHtml_(tr_(n.title_ar || ''));
       body = n.body_ar ? escapeHtml_(tr_(n.body_ar)) : '';
     }
+    const timeHtml = '<span class="notif-time">' + escapeHtml_(madarNotifTime(n.created_at, tr_)) + '</span>';
+    const moneyAmt = kind === 'transactions' && amount;
+    if (moneyAmt) amount = amount.replace('</div>', timeHtml + '</div>');
     return '<button type="button" class="notif-card' + (n.is_read ? '' : ' unread') +
       '" data-notif-id="' + escapeHtml_(n.notification_id || n.id || '') + '">' + icon +
       '<span class="notif-main"><span class="notif-row"><span class="notif-title">' + title +
       (n.is_read ? '' : '<span class="notif-dot" aria-hidden="true"></span>') + '</span>' +
-      '<span class="notif-time">' + escapeHtml_(madarNotifTime(n.created_at, tr_)) + '</span></span>' +
+      (moneyAmt ? '' : timeHtml) + '</span>' +
       (body ? '<span class="notif-body" style="display:block">' + body + '</span>' : '') +
       amount + '</span></button>';
   }).join('');
