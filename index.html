@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u4";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u5";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -3128,14 +3128,6 @@ try{
   </div>
 
   <p class="personal-intro">مساحتك الخاصة، كل ما يخص حسابك في مكان واحد.</p>
-  <div class="card personal-identity" style="display:flex;align-items:center;gap:16px">
-    <div class="avatar" id="accountAvatar" style="width:60px;height:60px;font-size:24px" aria-hidden="true">م</div>
-    <div style="min-width:0">
-      <b id="accountName" style="font-size:19px;display:block">—</b>
-      <span style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14.5px"><span>اسم المستخدم</span><b id="accountUsername" class="ltr" style="color:#fff;font-weight:600">—</b><button type="button" class="dep-copy" id="accountUsernameCopy" aria-label="نسخ اسم المستخدم" style="font-size:17px;padding:2px">⧉</button></span>
-      <span id="accountEmail" style="color:var(--muted);font-size:14.5px">لا حساب مسجل دخوله حاليًا</span>
-    </div>
-  </div>
 
   <h2 class="personal-group-title">الحساب والأمان</h2>
   <nav class="menu-list" aria-label="إعدادات الحساب">
@@ -5790,9 +5782,6 @@ function renderProfile() {
   const p = state.profile;
   const name = p && p.full_name ? p.full_name : '—';
   $('#homeTitle').textContent = name;
-  $('#accountName').textContent = name;
-  $('#accountEmail').textContent = p && p.email ? p.email : 'لا حساب مسجل دخوله حاليًا';
-  $('#accountUsername').textContent = p && p.username ? p.username : '—';
   $('#profileUsername').value = p && p.username ? p.username : '';
   $('#profileStatus').textContent = p ? 'حساب مفعّل' : '—';
   if (p) {
@@ -5801,7 +5790,6 @@ function renderProfile() {
   }
   const initial = (name || 'م').trim().charAt(0) || 'م';
   $('#homeAvatar').textContent = initial;
-  $('#accountAvatar').textContent = initial;
   $('#logoutLabel').textContent = 'تسجيل الخروج';
 }
 async function copyUsername() {
@@ -5810,7 +5798,6 @@ async function copyUsername() {
   try { await navigator.clipboard.writeText(u); toast('تم نسخ اسم المستخدم.'); }
   catch (e) { toast(u); }
 }
-$('#accountUsernameCopy').addEventListener('click', copyUsername);
 $('#profileUsernameCopy').addEventListener('click', copyUsername);
 
 
