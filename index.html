@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u6";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u7";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -3616,12 +3616,26 @@ async function sbRest(path, session, options) {
   }
   return data;
 }
+function sbFullName(row, authUser) {
+  /* Full name stays the Google account name, or the name tied to the
+     email account. It must never become the madar+digits username. */
+  const username = String((row && row.username) || '').trim();
+  const meta = (authUser && authUser.user_metadata) || {};
+  const email = String((row && row.email) || (authUser && authUser.email) || '').trim().toLowerCase();
+  const emailName = email.split('@')[0] || '';
+  const candidates = [row && row.full_name, meta.full_name, meta.name, emailName];
+  for (const c of candidates) {
+    const v = String(c || '').trim();
+    if (v && v.toLowerCase() !== username.toLowerCase() && !/^madar\d{4}$/i.test(v)) return v;
+  }
+  return '';
+}
 function sbProfile(row, authUser) {
   if (!row) return null;
   return {
     user_id: row.id,
     username: row.username || '',
-    full_name: row.full_name || row.username || '',
+    full_name: sbFullName(row, authUser),
     email: row.email || (authUser && authUser.email) || '',
     email_verified: !!(authUser && authUser.email_confirmed_at),
     account_status: row.account_status || 'active',
@@ -4058,7 +4072,8 @@ async function api(action, payload) {
       case 'updateProfile': {
         const session = await sbValidSession(payload.session_token);
         const patch = { updated_at: new Date().toISOString() };
-        if (payload.full_name != null && String(payload.full_name).trim().length >= 2) {
+        if (payload.full_name != null && String(payload.full_name).trim().length >= 2
+            && !/^madar\d{4}$/i.test(String(payload.full_name).trim())) {
           patch.full_name = String(payload.full_name).trim();
         }
         if (payload.language != null) patch.language = String(payload.language);
@@ -5756,7 +5771,18 @@ function saveProfileCache(profile) {
   try { if (profile) localStorage.setItem('madar_sb_profile', JSON.stringify(profile)); } catch (e) { /* ignore */ }
 }
 function readProfileCache() {
-  try { const raw = localStorage.getItem('madar_sb_profile'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  try {
+    const raw = localStorage.getItem('madar_sb_profile');
+    const profile = raw ? JSON.parse(raw) : null;
+    if (profile) {
+      const name = String(profile.full_name || '').trim();
+      const username = String(profile.username || '').trim();
+      if (!name || name.toLowerCase() === username.toLowerCase() || /^madar\d{4}$/i.test(name)) {
+        profile.full_name = String(profile.email || '').trim().toLowerCase().split('@')[0] || '';
+      }
+    }
+    return profile;
+  } catch (e) { return null; }
 }
 function onLoggedIn(token, profile, opts) {
   state.sessionToken = token;
@@ -5953,7 +5979,10 @@ $('#profileForm').addEventListener('submit', async e => {
   const form = e.target;
   clearMsg('profileMsg');
   const name = $('#profileName').value.trim();
-  if (!markField(form, 'full_name', name.length >= 2)) return;
+  const ownUsername = String((state.profile && state.profile.username) || '').trim();
+  if (!markField(form, 'full_name', name.length >= 2
+      && name.toLowerCase() !== ownUsername.toLowerCase()
+      && !/^madar\d{4}$/i.test(name))) return;
   if (!state.sessionToken) {
     setMsg('profileMsg', 'error', 'سجّل الدخول أولًا لحفظ معلوماتك.');
     return;

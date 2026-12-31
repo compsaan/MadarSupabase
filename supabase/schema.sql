@@ -244,12 +244,23 @@ declare
   final_referral text;
   display_name text;
 begin
+  -- Full name: Google account name, else the name tied to the email
+  -- account. Never the madar + 4 digits username (full-name-source.sql).
   display_name := coalesce(
     nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
     nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    nullif(split_part(lower(coalesce(new.email, '')), '@', 1), ''),
     ''
   );
   final_username := public.madar_generate_username(display_name);
+  if lower(display_name) = lower(final_username)
+     or display_name ~ '^madar[0-9]{4}$' then
+    display_name := case
+      when lower(split_part(lower(coalesce(new.email, '')), '@', 1)) <> lower(final_username)
+      then split_part(lower(coalesce(new.email, '')), '@', 1)
+      else ''
+    end;
+  end if;
 
   loop
     final_referral := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
@@ -669,12 +680,23 @@ begin
     return new;
   end if;
 
+  -- Full name: Google account name, else the name tied to the email
+  -- account. Never the madar + 4 digits username (full-name-source.sql).
   display_name := coalesce(
     nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
     nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    nullif(split_part(lower(coalesce(new.email, '')), '@', 1), ''),
     ''
   );
   final_username := public.madar_generate_username(display_name);
+  if lower(display_name) = lower(final_username)
+     or display_name ~ '^madar[0-9]{4}$' then
+    display_name := case
+      when lower(split_part(lower(coalesce(new.email, '')), '@', 1)) <> lower(final_username)
+      then split_part(lower(coalesce(new.email, '')), '@', 1)
+      else ''
+    end;
+  end if;
 
   loop
     final_referral := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
@@ -1826,3 +1848,9 @@ revoke all on function public.madar_admin_decide_money(text, uuid, boolean)
   from public;
 grant execute on function public.madar_admin_decide_money(text, uuid, boolean)
   to anon, authenticated;
+
+-- Full name source (2026-12-31, see supabase/full-name-source.sql):
+-- Google account name, else the name tied to the email account; never
+-- the madar + 4 digits username. The definitions in that file are the
+-- current ones for handle_new_madar_user and
+-- madar_complete_registration, including repair of existing accounts.
