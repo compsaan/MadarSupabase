@@ -42,17 +42,58 @@ select cron.schedule(
   $$
 );
 
--- Weekly cleanup (owner decision 2026-12-31): delete ONLY price-alert
--- notifications older than 10 days. Deposit/withdrawal/transfer
--- notifications are never touched. Runs Sundays 03:00 UTC.
-select cron.unschedule(jobid) from cron.job where jobname = 'madar-cleanup-price-notifications';
+-- Weekly notification-retention cleanup (owner decisions 2026-12-31).
+-- Classification verified against the live table that day: the only
+-- types present were deposit_new / deposit_pending / deposit_approved
+-- (deposit_rejected exists in code); price_alert, withdraw_* and
+-- transfer_* are prepared types, and system/admin types (welcome,
+-- gift, session, trade, ...) do not exist yet. Rules by type:
+--   price_alert                              -> delete after 10 days
+--   system/admin (anything else)             -> delete after 30 days
+--   money (deposit*/withdraw*/transfer*)     -> delete after 90 days
+-- Only the notification row is deleted; the transactions table (wallet
+-- history) is never touched. There is no gift-expiry column on
+-- notifications (verified 2026-12-31), so gifts follow the plain
+-- 30-day system rule until such a column exists.
+create or replace function public.madar_cleanup_notifications()
+returns table (price_deleted bigint, system_deleted bigint, money_deleted bigint)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n_price bigint;
+  n_system bigint;
+  n_money bigint;
+begin
+  delete from public.notifications
+   where type = 'price_alert'
+     and created_at < now() - interval '10 days';
+  get diagnostics n_price = row_count;
+
+  delete from public.notifications
+   where type ~ '^(deposit|withdraw|transfer)(_|$)'
+     and created_at < now() - interval '90 days';
+  get diagnostics n_money = row_count;
+
+  delete from public.notifications
+   where type <> 'price_alert'
+     and type !~ '^(deposit|withdraw|transfer)(_|$)'
+     and created_at < now() - interval '30 days';
+  get diagnostics n_system = row_count;
+
+  return query select n_price, n_system, n_money;
+end;
+$$;
+
+revoke all on function public.madar_cleanup_notifications() from public, anon, authenticated;
+
+-- Runs Sundays 03:00 UTC. Supersedes the earlier price-only job.
+select cron.unschedule(jobid) from cron.job
+ where jobname in ('madar-cleanup-price-notifications', 'madar-cleanup-notifications');
 
 select cron.schedule(
-  'madar-cleanup-price-notifications',
+  'madar-cleanup-notifications',
   '0 3 * * 0',
-  $$
-  delete from public.notifications
-  where type = 'price_alert'
-    and created_at < now() - interval '10 days';
-  $$
+  $$ select public.madar_cleanup_notifications(); $$
 );
