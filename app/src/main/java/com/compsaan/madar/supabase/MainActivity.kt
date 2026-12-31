@@ -25,6 +25,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -112,6 +113,9 @@ class MainActivity : ComponentActivity() {
     private val splashHandler = Handler(Looper.getMainLooper())
     private var pageLoaded = false
     private var triedMirror = false
+    @Volatile private var currentPlatformHash = ""
+    @Volatile private var currentPlatformVersion = ""
+    @Volatile private var localPlatformHtml: String? = null
     private var lastBackPress = 0L
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var openBellOnLoad = false
@@ -185,10 +189,49 @@ class MainActivity : ComponentActivity() {
                 displayZoomControls = false
             }
             webViewClient = object : WebViewClient() {
+                // Serve the platform document from the embedded /
+                // stored local copy: the request for the platform
+                // URL never touches the network, so first open is
+                // instant even if GitHub hangs. Origin stays the
+                // real platform origin (storage/session unchanged).
+                override fun shouldInterceptRequest(
+                    view: WebView, request: WebResourceRequest
+                ): WebResourceResponse? {
+                    val url = request.url.toString()
+                    val isPlatformDoc = url == PRIMARY_URL ||
+                        url == PRIMARY_URL + "index.html" ||
+                        url.startsWith(PRIMARY_URL + "?") ||
+                        url.startsWith(PRIMARY_URL + "index.html?")
+                    if (isPlatformDoc) {
+                        val html = localPlatformHtml ?: bestLocalPlatform()
+                        if (html != null) {
+                            localPlatformHtml = html
+                            return WebResourceResponse(
+                                "text/html", "UTF-8",
+                                java.io.ByteArrayInputStream(
+                                    html.toByteArray(Charsets.UTF_8))
+                            )
+                        }
+                    }
+                    return null
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val url = request.url.toString()
-                    if (url.startsWith(PRIMARY_URL) || url.startsWith(MIRROR_PREFIX) ||
-                        url.contains("supabase.co") || url.contains("googleapis.com")
+                    // Radical anti-hang rule: the platform always runs
+                    // from the copy embedded in the APK / stored on
+                    // device. A page self-update reload (pv=) or any
+                    // navigation to the remote platform file must
+                    // never replace it with a network load that can
+                    // hang on the splash; fetch the new copy in the
+                    // background instead and apply it safely.
+                    if (request.isForMainFrame &&
+                        (url.startsWith(PRIMARY_URL) || url.startsWith(MIRROR_PREFIX))
+                    ) {
+                        checkPlatformUpdateInBackground(force = true)
+                        return true
+                    }
+                    if (url.contains("supabase.co") || url.contains("googleapis.com")
                     ) return false
                     return try {
                         startActivity(Intent(Intent.ACTION_VIEW, request.url)); true
@@ -201,6 +244,7 @@ class MainActivity : ComponentActivity() {
                     // is covered by the splash until the platform is painted
                     // again. Never a silent black gap, never loading lines.
                     if (url.startsWith(PRIMARY_URL) || url.startsWith(MIRROR_PREFIX)) {
+                        pageLoaded = true
                         showSplashCover()
                     }
                 }
@@ -223,12 +267,13 @@ class MainActivity : ComponentActivity() {
                     view: WebView, request: WebResourceRequest, error: WebResourceError
                 ) {
                     if (!request.isForMainFrame) return
+                    // Embedded copy is the fallback for everything:
+                    // no mirror network load, no offline screen.
                     if (!triedMirror) {
                         triedMirror = true
-                        view.loadUrl(mirrorUrl())
-                    } else if (!hasConnection()) {
+                        loadEmbeddedPlatform()
+                    } else {
                         hideSplash()
-                        offlineView.visibility = View.VISIBLE
                     }
                 }
             }
@@ -430,19 +475,10 @@ class MainActivity : ComponentActivity() {
         splashHandler.postDelayed({
             if (generation != splashGeneration || splashHidden || splashHideRequested) return@postDelayed
             if (::updateView.isInitialized && updateView.visibility == View.VISIBLE) return@postDelayed
-            if (hasConnection() && splashWatchdogRetries < 8) {
-                // Slow is not offline: on a weak connection the
-                // platform file alone can take well over 25s after a
-                // cache clear. Keep the splash and keep waiting
-                // instead of falsely claiming no internet.
-                splashWatchdogRetries++
-                armSplashWatchdog()
-                return@postDelayed
-            }
+            // The embedded platform needs no network, so a long
+            // splash is never justified: lift it onto the platform.
             splashHidden = true
             splashView.visibility = View.GONE
-            offlineView.visibility = View.VISIBLE
-            offlineView.bringToFront()
         }, 25000)
     }
 
@@ -455,21 +491,17 @@ class MainActivity : ComponentActivity() {
     private fun waitForPlatformReady(view: WebView, attempt: Int) {
         if (splashHidden || splashHideRequested) return
         val generation = splashGeneration
-        if (attempt > 1500 || (attempt > 200 && !hasConnection())) {
-            // No painted platform and no connection (or an extreme
-            // 150s ceiling): a clear retry screen, never an endless
-            // splash and never silent black. A slow connection keeps
-            // waiting behind the splash.
+        if (attempt > 150) {
+            // 15s absolute ceiling: embedded platform is local, so
+            // lift the splash onto it rather than ever hanging.
             splashHidden = true
             splashView.visibility = View.GONE
-            offlineView.visibility = View.VISIBLE
-            offlineView.bringToFront()
             return
         }
         view.evaluateJavascript(PLATFORM_PAINTED_JS) { result ->
             if (generation != splashGeneration || splashHidden || splashHideRequested) return@evaluateJavascript
             val paintedReady = result != null && result.contains("yes")
-            if (paintedReady && updateGateOpen() && platformGateOpen()) {
+            if (paintedReady && updateGateOpen()) {
                 val requestId = ++visualStateRequestId
                 var lifted = false
                 fun lift() {
@@ -991,41 +1023,94 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
+    // Radical anti-hang open: the platform copy embedded in the APK
+    // (assets/platform/index.html) — or a newer copy previously
+    // downloaded and stored on device — renders immediately with
+    // the real platform origin as base URL, so localStorage, the
+    // native session bridge and all data behave exactly as before.
+    // First open after install/reinstall needs ZERO network for the
+    // interface; GitHub hanging or a weak connection can no longer
+    // strand the user on the splash. A newer platform is fetched in
+    // the background (primary and jsDelivr mirror in parallel, first
+    // valid copy wins) and only replaces the stored copy atomically
+    // after full download + validation. Cache is never cleared.
+    private fun storedPlatformFile(): File =
+        File(File(filesDir, "platform"), "index.html")
+
+    private fun platformVersionOf(html: String): String =
+        Regex("var V=\\"([0-9]{8}u[0-9]+)\\"").find(html)?.groupValues?.get(1) ?: ""
+
+    private fun comparePlatformVersions(a: String, b: String): Int {
+        fun parts(v: String): Pair<String, Int> {
+            val m = Regex("([0-9]{8})u([0-9]+)").matchEntire(v) ?: return v to 0
+            return m.groupValues[1] to (m.groupValues[2].toIntOrNull() ?: 0)
+        }
+        val (da, na) = parts(a); val (db, nb) = parts(b)
+        if (da != db) return da.compareTo(db)
+        return na - nb
+    }
+
+    private fun isValidPlatform(html: String): Boolean =
+        html.length > 100000 && html.contains("__madarReady") &&
+            platformVersionOf(html).isNotEmpty()
+
+    private fun sha256(text: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    private fun saveStoredPlatform(html: String) {
+        try {
+            val dir = File(filesDir, "platform").apply { mkdirs() }
+            val tmp = File(dir, "index.html.tmp")
+            tmp.writeText(html, Charsets.UTF_8)
+            val target = storedPlatformFile()
+            if (!tmp.renameTo(target)) {
+                target.writeText(html, Charsets.UTF_8); tmp.delete()
+            }
+        } catch (e: Exception) { /* embedded copy still opens */ }
+    }
+
+    private fun readEmbeddedPlatform(): String? = try {
+        assets.open("platform/index.html").bufferedReader(Charsets.UTF_8).readText()
+    } catch (e: Exception) { null }
+
+    private fun bestLocalPlatform(): String? {
+        val stored = try {
+            val f = storedPlatformFile()
+            if (f.exists()) f.readText(Charsets.UTF_8) else null
+        } catch (e: Exception) { null }?.takeIf { isValidPlatform(it) }
+        val embedded = readEmbeddedPlatform()?.takeIf { isValidPlatform(it) }
+        if (stored == null) return embedded
+        if (embedded == null) return stored
+        // Never regress: after an app upgrade the embedded copy may
+        // be newer than the stored one; otherwise stored wins.
+        return if (comparePlatformVersions(
+                platformVersionOf(embedded), platformVersionOf(stored)) > 0
+        ) { saveStoredPlatform(embedded); embedded } else stored
+    }
+
+    private fun loadEmbeddedPlatform() {
+        val html = bestLocalPlatform()
+        if (html == null) {
+            // Should be impossible (asset ships in the APK); last
+            // resort is the old remote load rather than a dead app.
+            webView.loadUrl(PRIMARY_URL)
+            return
+        }
+        currentPlatformHash = sha256(html)
+        currentPlatformVersion = platformVersionOf(html)
+        localPlatformHtml = html
+        pageLoaded = true
+        webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
+        // Intercepted locally in shouldInterceptRequest: zero
+        // network for the platform document itself.
+        webView.loadUrl(PRIMARY_URL)
+    }
+
     private fun loadPlatform() {
         triedMirror = false
-        val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
-        // A platform change found after the splash had already lifted
-        // on a previous open is applied here, before the first load,
-        // so it arrives under the splash instead of as a flash reload
-        // over home. The one-time migration from the old server-stamp
-        // check likewise starts from a fresh cache exactly once.
-        val appVersionCode = try {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionCode
-        } catch (e: Exception) { 0 }
-        val lastVersionCode = prefs.getInt("last_app_version_code", 0)
-        if (prefs.getBoolean("platform_reload_pending", false) ||
-            !prefs.getBoolean("platform_hash_migrated", false) ||
-            (lastVersionCode != 0 && appVersionCode != 0 && lastVersionCode != appVersionCode)
-        ) {
-            // Also after every app upgrade: a stale cached platform
-            // page must never survive into the new app version.
-            webView.clearCache(true)
-            prefs.edit().putBoolean("platform_reload_pending", false)
-                .putBoolean("platform_hash_migrated", true).apply()
-        }
-        if (appVersionCode != 0) {
-            prefs.edit().putInt("last_app_version_code", appVersionCode).apply()
-        }
-        // Offline: open the cached platform. Online: normal
-        // revalidation. The content check starts in onPageFinished
-        // so it never competes with the first load for bandwidth.
-        webView.settings.cacheMode = if (hasConnection()) {
-            WebSettings.LOAD_DEFAULT
-        } else {
-            WebSettings.LOAD_CACHE_ELSE_NETWORK
-        }
-        webView.loadUrl(PRIMARY_URL)
+        loadEmbeddedPlatform()
         refreshMirrorPinInBackground()
     }
 
@@ -1033,6 +1118,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var platformCheckDone = false
     @Volatile private var platformCheckStartedAt = 0L
     private var platformReloadDone = false
+    @Volatile private var platformFetchInFlight = false
 
     // Non-blocking: if the published platform changed since last launch,
     // clear the WebView cache and reload once so fixes arrive promptly
@@ -1044,77 +1130,87 @@ class MainActivity : ComponentActivity() {
     // so the app believed a new platform existed at every open and
     // reloaded with a flash every time. Content bytes do not lie:
     // same file, same hash, no reload.
-    private fun checkPlatformUpdateInBackground() {
-        if (platformUpdateChecked) return
+    // Background platform refresh, fully non-blocking: primary and
+    // jsDelivr mirror are fetched IN PARALLEL (first valid copy
+    // wins), so a hung GitHub can never delay the update and never
+    // touches the open. The stored copy is replaced atomically only
+    // after the whole new file arrived and validated, and never by
+    // an older version (a stale mirror pin cannot downgrade). If
+    // the splash is still up, the new copy reloads behind it;
+    // otherwise it applies on the next open — no flash, no cache
+    // clear, session untouched.
+    private fun fetchPlatform(url: String): String? {
+        return try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 6000; conn.readTimeout = 30000
+            conn.setRequestProperty("Cache-Control", "no-cache")
+            conn.setRequestProperty("Accept-Encoding", "gzip")
+            if (conn.responseCode != 200) return null
+            val raw = conn.inputStream
+            val stream = if ((conn.contentEncoding ?: "").contains("gzip", true)) {
+                GZIPInputStream(raw)
+            } else raw
+            val html = stream.bufferedReader(Charsets.UTF_8).readText()
+            if (isValidPlatform(html)) html else null
+        } catch (e: Exception) { null }
+    }
+
+    private fun checkPlatformUpdateInBackground(force: Boolean = false) {
+        if (platformUpdateChecked && !force) return
+        if (platformFetchInFlight) return
         platformUpdateChecked = true
+        platformFetchInFlight = true
         platformCheckStartedAt = System.currentTimeMillis()
         Thread {
             try {
-                val conn = URL(PRIMARY_URL).openConnection() as HttpURLConnection
-                // Weak networks need far longer than 10s to stream the
-                // platform file; a timed-out check kept serving the old
-                // cached page indefinitely.
-                conn.connectTimeout = 15000; conn.readTimeout = 120000
-                conn.setRequestProperty("Cache-Control", "no-cache")
-                conn.setRequestProperty("Accept-Encoding", "gzip")
-                if (conn.responseCode != 200) return@Thread
-                // Hash the decompressed content: gzip framing can vary
-                // between responses, the file itself cannot.
-                val raw = conn.inputStream
-                val stream = if ((conn.contentEncoding ?: "").contains("gzip", true)) {
-                    GZIPInputStream(raw)
-                } else raw
-                val digest = MessageDigest.getInstance("SHA-256")
-                var total = 0L
-                stream.use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        digest.update(buffer, 0, read)
-                        total += read
-                    }
+                val results = java.util.concurrent.LinkedBlockingQueue<String>()
+                val urls = listOf(PRIMARY_URL, mirrorUrl())
+                val threads = urls.map { url ->
+                    Thread { fetchPlatform(url)?.let { results.offer(it) } }
+                        .apply { isDaemon = true; start() }
                 }
-                // An error/placeholder page is not the platform; never
-                // let it trigger a reload or overwrite the known hash.
-                if (total < 10000L) return@Thread
-                val hash = digest.digest().joinToString("") { "%02x".format(it) }
+                // First valid copy wins; bounded wait so a hung
+                // source is simply abandoned, never awaited.
+                val html = results.poll(35, java.util.concurrent.TimeUnit.SECONDS)
+                    ?: return@Thread
+                threads.forEach { it.interrupt() }
+                val version = platformVersionOf(html)
+                if (comparePlatformVersions(version, currentPlatformVersion) < 0) {
+                    return@Thread // stale mirror: never downgrade
+                }
+                val hash = sha256(html)
+                if (hash == currentPlatformHash) return@Thread
+                saveStoredPlatform(html)
+                localPlatformHtml = html
+                currentPlatformHash = hash
+                currentPlatformVersion = version
                 val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
-                val known = prefs.getString("platform_content_hash", null)
-                if (known == hash) return@Thread
                 prefs.edit().putString("platform_content_hash", hash).apply()
-                if (known == null) return@Thread
                 runOnUiThread {
                     if (updateView.visibility == View.VISIBLE) {
-                        // Forced update owns the screen; the new
-                        // platform applies on the next open instead.
-                        prefs.edit().putBoolean("platform_reload_pending", true).apply()
-                    } else if (!splashHidden && !splashHideRequested) {
-                        // Splash still up (the gate held it): reload
-                        // once behind it, before home. Bumping the
-                        // generation retires the old page's wait loop
-                        // so it cannot lift the splash mid-reload.
-                        if (!platformReloadDone) {
-                            platformReloadDone = true
-                            splashGeneration++
-                            splashShownAt = System.currentTimeMillis() - 1600L
-                            splashView.animate().cancel()
-                            splashView.alpha = 1f
-                            splashView.visibility = View.VISIBLE
-                            splashView.bringToFront()
-                            armSplashWatchdog()
-                            webView.clearCache(true)
-                            webView.reload()
-                        }
-                    } else {
-                        // Splash already lifted (check slower than the
-                        // gate cap): never flash-reload over home.
-                        // Apply before the first load next open.
-                        prefs.edit().putBoolean("platform_reload_pending", true).apply()
+                        // Forced update owns the screen; stored copy
+                        // applies on next open.
+                    } else if (!splashHidden && !splashHideRequested &&
+                        !platformReloadDone
+                    ) {
+                        platformReloadDone = true
+                        splashGeneration++
+                        splashShownAt = System.currentTimeMillis() - 1600L
+                        splashView.animate().cancel()
+                        splashView.alpha = 1f
+                        splashView.visibility = View.VISIBLE
+                        splashView.bringToFront()
+                        armSplashWatchdog()
+                        loadEmbeddedPlatform()
                     }
+                    // Splash already lifted: no flash reload over
+                    // home; next open uses the stored new copy.
                 }
-            } catch (e: Exception) { /* offline/slow: keep cached platform */ }
-            finally { platformCheckDone = true }
+            } catch (e: Exception) { /* embedded/stored copy stays */ }
+            finally {
+                platformCheckDone = true
+                platformFetchInFlight = false
+            }
         }.start()
     }
 
