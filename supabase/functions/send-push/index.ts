@@ -165,11 +165,20 @@ async function sendToTokens(
               type: n.type, title, body,
             },
             android: {
+              // Money results must display immediately: highest FCM
+              // transport priority plus max notification priority so
+              // the device shows it heads-up instead of queueing it
+              // behind battery/network batching.
               priority: "HIGH",
+              ttl: "3600s",
               notification: {
                 channel_id: isAdminAlert
                   ? "madar_admin_notifications" : "madar_notifications",
                 icon: "ic_stat_madar",
+                notification_priority: "PRIORITY_MAX",
+                visibility: "PUBLIC",
+                default_sound: true,
+                default_vibrate_timings: true,
               },
             },
           },
