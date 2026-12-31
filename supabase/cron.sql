@@ -41,3 +41,18 @@ select cron.schedule(
   );
   $$
 );
+
+-- Weekly cleanup (owner decision 2026-12-31): delete ONLY price-alert
+-- notifications older than 10 days. Deposit/withdrawal/transfer
+-- notifications are never touched. Runs Sundays 03:00 UTC.
+select cron.unschedule(jobid) from cron.job where jobname = 'madar-cleanup-price-notifications';
+
+select cron.schedule(
+  'madar-cleanup-price-notifications',
+  '0 3 * * 0',
+  $$
+  delete from public.notifications
+  where type = 'price_alert'
+    and created_at < now() - interval '10 days';
+  $$
+);
