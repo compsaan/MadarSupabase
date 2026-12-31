@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u18";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u19";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2319,7 +2319,7 @@ try{
   boot.preferences=get('user_preferences?user_id=eq.'+uid+'&select=prefs');
   boot.watchlist=get('watchlist?user_id=eq.'+uid+'&select=symbol&order=created_at.asc');
   boot.transactions=get('transactions?or=(user_id.eq.'+uid+',counterparty_user_id.eq.'+uid+')&select=id,user_id,counterparty_user_id,type,asset_symbol,network,amount,status,tx_hash,created_at,decided_at&order=created_at.desc&limit=100');
-  boot.notifications=get('notifications?user_id=eq.'+uid+'&select=id,type,title_ar,body_ar,link,is_read,created_at&order=created_at.desc&limit=100');
+  boot.notifications=get('notifications?user_id=eq.'+uid+'&type=not.in.(deposit_new,withdrawal_new,transfer_new)&select=id,type,title_ar,body_ar,link,is_read,created_at&order=created_at.desc&limit=100');
   [boot.profile,boot.balances,boot.preferences,boot.watchlist,boot.transactions,boot.notifications].forEach(function(x){x.catch(function(){});});
  }
  window.__madarBootData=boot;
@@ -4229,6 +4229,7 @@ async function api(action, payload) {
       case 'getNotifications': {
         const session = await sbValidSession(payload.session_token);
         const rows = await sbRest('notifications?user_id=eq.' + encodeURIComponent(session.user_id) +
+          '&type=not.in.(deposit_new,withdrawal_new,transfer_new)' +
           '&select=id,type,title_ar,body_ar,link,is_read,created_at&order=created_at.desc&limit=100', session);
         return {
           ok: true,
@@ -7552,7 +7553,11 @@ function madarNotifTime(value, tr_) {
   } catch (e) { return d.toLocaleDateString('en-GB') + ' ' + time; }
 }
 function renderNotifications(items) {
-  madarNotifications = Array.isArray(items) ? items : [];
+  // Admin-only new-request alerts (deposit_new/withdrawal_new/transfer_new)
+  // go to the admin app externally; they must never duplicate the user's
+  // own pending-request bell row.
+  madarNotifications = (Array.isArray(items) ? items : []).filter(n =>
+    !['deposit_new', 'withdrawal_new', 'transfer_new'].includes(String(n.type || '')));
   updateNotificationDot(madarNotifications);
   const card = $('#notifListCard');
   if (!card) return;
