@@ -1,3 +1,4 @@
+-- SUPERSEDED 2026-12-31 by username-madar.sql: madar + 4 digits for everyone.
 -- Madar usernames (approved 2026-12-31): first name + 4 digits, lowercase,
 -- no spaces, and never any part of the email address. This applies to both
 -- Google continue and email registration. Email registration has no name at

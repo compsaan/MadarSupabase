@@ -199,16 +199,7 @@ returns text
 language sql
 immutable
 as $$
-  select case
-    when length(base) >= 2 then left(base, 12)
-    else 'madar'
-  end
-  from (
-    select lower(regexp_replace(
-      coalesce((regexp_match(trim(coalesce(p_full_name, '')), '^\S+'))[1], ''),
-      '[^a-zA-Z]', '', 'g'
-    )) as base
-  ) s
+  select 'madar'::text
 $$;
 revoke all on function public.madar_username_base(text) from public, anon, authenticated;
 
@@ -228,7 +219,7 @@ declare
 begin
   perform pg_advisory_xact_lock(hashtext('madar_username_generation'));
   loop
-    candidate := base_username || floor(random() * 9000 + 1000)::int::text;
+    candidate := 'madar' || floor(random() * 9000 + 1000)::int::text;
     exit when candidate <> lower(coalesce(p_exclude_username, ''))
       and not exists (
         select 1
