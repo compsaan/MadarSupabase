@@ -1084,3 +1084,24 @@ grant select, insert, update, delete on
   to service_role;
 alter table public.notifications
   add column if not exists push_attempts integer not null default 0;
+
+-- Queued sharp price notifications (owner rule 2026-12-31): when two or
+-- more big coins (BTC, GOLD(XAU)/PAXG, ETH, SOL) move sharply together
+-- (>=3% in an hour, 3x their normal 1% threshold), up to three
+-- notifications go out spaced one minute apart. Extras wait here; at
+-- send time check-price-alerts recomputes price/percentage from live
+-- data and deletes the row unsent if the sharp move no longer holds.
+-- Service-role only: RLS on, no client policies or grants.
+create table if not exists public.price_notification_queue (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  symbol text not null,
+  direction smallint not null check (direction in (-1, 1)),
+  send_after timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists price_notification_queue_due_idx
+  on public.price_notification_queue(send_after);
+alter table public.price_notification_queue enable row level security;
+revoke all on public.price_notification_queue from public, anon, authenticated;
+grant select, insert, delete on public.price_notification_queue to service_role;

@@ -97,6 +97,16 @@ async function sendPush(userId: string, title: string, body: string) {
 //   are therefore evaluated in hourly batches (top of the hour); user-set
 //   alerts are checked every minute and, when several hit in the same
 //   minute, the losers are closed without a notification.
+// * Sharp-move exception (owner, 2026-12-31): the big linked coins
+//   (BTC, gold GOLD(XAU)/PAXG, ETH, SOL) are "sharp" at an hourly move of
+//   at least 3% -- three times their normal 1% threshold. When two or
+//   more of them are sharp in the same batch, up to three notifications
+//   may go out, spaced one minute apart (now, +1 min, +2 min) through
+//   price_notification_queue. A queued one is NEVER sent with its old
+//   price: at send time the price and hourly percentage are recomputed
+//   from live market data, and if the sharp move no longer holds
+//   (|hourly move| < 3% or direction flipped) it is deleted unsent.
+//   Non-sharp extras are still deleted as above.
 // * Priority: a user-set alert always beats an automatic one; among
 //   automatic moves the important coins come first (BTC, gold, ETH, SOL,
 //   then the other popular coins), then the largest move wins.
@@ -108,6 +118,10 @@ async function sendPush(userId: string, title: string, body: string) {
 // * The hourly move comes from the markets function's real hourly candles
 //   (sparkline_24h): latest point vs the previous hourly close.
 const DAILY_CAP = 8;
+const BIG4 = new Set(["BTC", "PAXG", "ETH", "SOL"]);
+const SHARP_PCT = 3; // sharp = >=3% in an hour for a big coin (3x normal)
+const SHARP_MAX = 3; // at most three sharp notifications per batch
+const SHARP_GAP_MS = 60 * 1000; // one minute between them
 const SYMBOL_COOLDOWN_MS = 4 * 60 * 60 * 1000;
 // Importance order (owner, 2026-12-31): Bitcoin, gold, Ethereum, Solana
 // and the other popular coins first; the rest by move size.
@@ -140,7 +154,21 @@ function dayStartUtc(now: Date): Date {
 type Candidate = {
   userId: string; kind: "user" | "auto"; symbol: string; score: number;
   title: string; body: string; alertId?: string; price: number;
+  sharp?: boolean; change?: number; delayMs?: number;
 };
+
+// Live hourly move for one market row, same scale guard as the batch scan.
+function hourlyMove(m: any): { price: number; change: number } | null {
+  const pts: number[] = Array.isArray(m?.sparkline_24h) ? m.sparkline_24h : [];
+  if (pts.length < 2) return null;
+  const prev = Number(pts[pts.length - 2]);
+  const last = Number(pts[pts.length - 1]);
+  const price = Number(m.price);
+  if (!(prev > 0) || !(price > 0) || !(last > 0)) return null;
+  const scale = price / last;
+  if (scale < 0.5 || scale > 2) return null;
+  return { price, change: (price - prev) / prev * 100 };
+}
 
 Deno.serve(async (req) => {
   let dryRun = new URL(req.url).searchParams.get("dry") === "1";
@@ -154,12 +182,14 @@ Deno.serve(async (req) => {
   const night = hour >= 23 || hour < 7;
   const since = new Date(Math.min(dayStartUtc(now).getTime(), now.getTime() - SYMBOL_COOLDOWN_MS));
 
-  const [alerts, history, prefsRows, profiles] = await Promise.all([
+  const [alerts, history, prefsRows, profiles, queue] = await Promise.all([
     rest("price_alerts?triggered_at=is.null&select=id,user_id,symbol,target_price,direction"),
     rest(`notifications?type=eq.price_alert&created_at=gte.${since.toISOString()}` +
       "&select=user_id,title_ar,created_at&order=created_at.desc&limit=5000"),
     rest("user_preferences?select=user_id,prefs"),
     rest("profiles?select=id,account_status"),
+    rest("price_notification_queue?select=id,user_id,symbol,direction,send_after" +
+      "&order=send_after.asc&limit=500"),
   ]);
 
   // Per-user state from today's / recent price notifications.
@@ -180,6 +210,57 @@ Deno.serve(async (req) => {
     return null;
   };
 
+  // Due queued sharp notifications: refresh price/percentage at send
+  // time; delete unsent if the sharp move no longer holds. At most one
+  // queued notification per user per run, so spacing survives delays.
+  const dueQueue = (queue || []).filter(
+    (q: any) => Date.parse(q.send_after) <= now.getTime());
+  const queuedUsers = new Set<string>();
+  let queueSent = 0, queueDropped = 0;
+  const queuePlan: any[] = [];
+  if (dueQueue.length) {
+    const mr0 = await fetch(`${SUPABASE_URL}/functions/v1/markets`, {
+      method: "POST", headers, body: "{}",
+    });
+    const bySymbol = new Map<string, any>(
+      ((await mr0.json()).markets || []).map((m: any) => [m.symbol, m]));
+    for (const q of dueQueue) {
+      if (queuedUsers.has(q.user_id)) continue; // next minute, spacing kept
+      const mv = hourlyMove(bySymbol.get(q.symbol));
+      const stillSharp = mv && Math.abs(mv.change) >= SHARP_PCT &&
+        Math.sign(mv.change) === q.direction;
+      const st = state.get(q.user_id);
+      if (!stillSharp || (st && st.today >= DAILY_CAP)) {
+        queuePlan.push({ id: q.id, symbol: q.symbol, action: "drop" });
+        if (!dryRun) {
+          await rest(`price_notification_queue?id=eq.${q.id}`, { method: "DELETE" });
+          queueDropped++;
+        }
+        continue;
+      }
+      queuedUsers.add(q.user_id);
+      const dir = mv.change >= 0 ? "ارتفع" : "انخفض";
+      const title = `${q.symbol} ${dir} ${Math.abs(mv.change).toFixed(1)}% خلال ساعة`;
+      const body = `السعر الحالي: ${mv.price} USDT`;
+      queuePlan.push({ id: q.id, symbol: q.symbol, action: "send", title });
+      if (!dryRun) {
+        await rest(`price_notification_queue?id=eq.${q.id}`, { method: "DELETE" });
+        await rest("notifications", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: q.user_id, type: "price_alert",
+            title_ar: title, body_ar: body, link: "markets",
+          }),
+        });
+        try { await sendPush(q.user_id, title, body); } catch { /* in-app copy saved */ }
+        queueSent++;
+        let s2 = state.get(q.user_id);
+        if (!s2) { s2 = { today: 0, lastAt: 0, symbolAt: new Map() }; state.set(q.user_id, s2); }
+        s2.today++; s2.symbolAt.set(q.symbol, now.getTime());
+      }
+    }
+  }
+
   const autoBatch = dryRun || tzParts(now).mi === 0;
   const autoUsers = new Set<string>();
   if (!night && autoBatch) {
@@ -195,7 +276,7 @@ Deno.serve(async (req) => {
 
   const hasUserAlerts = (alerts || []).length > 0;
   if (!hasUserAlerts && !autoUsers.size) {
-    return Response.json({ ok: true, checked: 0, triggered: 0, auto_users: 0, night, dry_run: dryRun });
+    return Response.json({ ok: true, checked: 0, triggered: 0, auto_users: 0, night, dry_run: dryRun, queue_sent: queueSent, queue_dropped: queueDropped, queue_plan: dryRun ? queuePlan : undefined });
   }
 
   const mr = await fetch(`${SUPABASE_URL}/functions/v1/markets`, {
@@ -229,7 +310,7 @@ Deno.serve(async (req) => {
   // Automatic important moves for opted-in users.
   let autoCandidates = 0;
   if (autoUsers.size) {
-    const moves: { symbol: string; price: number; change: number; ratio: number }[] = [];
+    const moves: { symbol: string; price: number; change: number; ratio: number; sharp: boolean }[] = [];
     for (const m of markets) {
       const pts: number[] = Array.isArray(m.sparkline_24h) ? m.sparkline_24h : [];
       if (pts.length < 2) continue;
@@ -242,42 +323,69 @@ Deno.serve(async (req) => {
       const change = (price - prev) / prev * 100;
       const threshold = TOP10.has(m.symbol) ? 1 : 3;
       if (Math.abs(change) < threshold) continue;
-      moves.push({ symbol: m.symbol, price, change, ratio: Math.abs(change) / threshold });
+      moves.push({ symbol: m.symbol, price, change, ratio: Math.abs(change) / threshold,
+        sharp: BIG4.has(m.symbol) && Math.abs(change) >= SHARP_PCT });
     }
     moves.sort((x, y) => rank(x.symbol) - rank(y.symbol) || y.ratio - x.ratio);
     for (const userId of autoUsers) {
       if (eligible(userId)) continue;
       const st = state.get(userId);
-      const move = moves.find((mv) =>
-        now.getTime() - (st?.symbolAt.get(mv.symbol) || 0) >= SYMBOL_COOLDOWN_MS);
-      if (!move) continue;
-      autoCandidates++;
-      const dir = move.change >= 0 ? "ارتفع" : "انخفض";
-      candidates.push({
-        userId, kind: "auto", symbol: move.symbol,
-        score: (IMPORTANT.length - rank(move.symbol)) * 10 + Math.min(move.ratio, 9),
-        title: `${move.symbol} ${dir} ${Math.abs(move.change).toFixed(1)}% خلال ساعة`,
-        body: `السعر الحالي: ${move.price} USDT`,
-        price: move.price,
-      });
+      const fresh = moves.filter((mv) =>
+        now.getTime() - (st?.symbolAt.get(mv.symbol) || 0) >= SYMBOL_COOLDOWN_MS &&
+        !(queue || []).some((q: any) => q.user_id === userId && q.symbol === mv.symbol));
+      const sharpMoves = fresh.filter((mv) => mv.sharp);
+      // Two or more sharp big coins together: up to three may go out,
+      // spaced a minute apart. Otherwise only the single best move.
+      const picked = sharpMoves.length >= 2
+        ? sharpMoves.slice(0, SHARP_MAX)
+        : fresh.slice(0, 1);
+      for (const move of picked) {
+        autoCandidates++;
+        const dir = move.change >= 0 ? "ارتفع" : "انخفض";
+        candidates.push({
+          userId, kind: "auto", symbol: move.symbol,
+          score: (IMPORTANT.length - rank(move.symbol)) * 10 + Math.min(move.ratio, 9),
+          title: `${move.symbol} ${dir} ${Math.abs(move.change).toFixed(1)}% خلال ساعة`,
+          body: `السعر الحالي: ${move.price} USDT`,
+          price: move.price, sharp: move.sharp, change: move.change,
+        });
+      }
     }
   }
 
-  // One per user per run: the most important candidate wins, the rest wait.
-  const byUser = new Map<string, Candidate>();
+  // One per user per batch, except a sharp big-coin cluster: up to three,
+  // spaced one minute apart. Non-sharp extras are deleted, never deferred.
+  // A user who just received a queued sharp notification gets nothing
+  // else this minute, so spacing is never broken.
+  const grouped = new Map<string, Candidate[]>();
   for (const c of candidates) {
-    const cur = byUser.get(c.userId);
-    if (!cur || c.score > cur.score) byUser.set(c.userId, c);
+    if (queuedUsers.has(c.userId)) continue;
+    const list = grouped.get(c.userId) || [];
+    list.push(c); grouped.set(c.userId, list);
   }
-  const chosen = [...byUser.values()];
-  const discarded = candidates.filter((c) => byUser.get(c.userId) !== c);
+  const chosen: Candidate[] = [];
+  for (const [userId, list] of grouped) {
+    list.sort((a, b) => b.score - a.score);
+    const sharpCluster = list.filter((c) => c.sharp).length >= 2;
+    const room = DAILY_CAP - (state.get(userId)?.today || 0);
+    let taken = 0;
+    for (const c of list) {
+      if (taken >= room) break;
+      if (taken === 0 || (sharpCluster && c.sharp && taken < SHARP_MAX)) {
+        c.delayMs = taken * SHARP_GAP_MS;
+        chosen.push(c); taken++;
+      }
+    }
+  }
+  const discarded = candidates.filter((c) => !chosen.includes(c));
 
   if (dryRun) {
     return Response.json({
       ok: true, dry_run: true, night, checked: (alerts || []).length,
       auto_users: autoUsers.size, auto_candidates: autoCandidates,
       deferred, discarded: discarded.length,
-      would_send: chosen.map((c) => ({ kind: c.kind, symbol: c.symbol, title: c.title })),
+      queue_plan: queuePlan,
+      would_send: chosen.map((c) => ({ kind: c.kind, symbol: c.symbol, title: c.title, sharp: !!c.sharp, delay_seconds: (c.delayMs || 0) / 1000 })),
     });
   }
 
@@ -291,8 +399,22 @@ Deno.serve(async (req) => {
       });
     }
   }
-  let triggered = 0;
+  let triggered = 0, queued = 0;
   for (const c of chosen) {
+    if ((c.delayMs || 0) > 0) {
+      // Sharp extra: queue it; price/percentage are refreshed at send
+      // time and it is dropped if the sharp move no longer holds.
+      await rest("price_notification_queue", {
+        method: "POST",
+        body: JSON.stringify({
+          user_id: c.userId, symbol: c.symbol,
+          direction: Math.sign(c.change || 0) || 1,
+          send_after: new Date(now.getTime() + (c.delayMs || 0)).toISOString(),
+        }),
+      });
+      queued++;
+      continue;
+    }
     if (c.alertId) {
       await rest(`price_alerts?id=eq.${c.alertId}`, {
         method: "PATCH",
@@ -309,7 +431,8 @@ Deno.serve(async (req) => {
     triggered++;
   }
   return Response.json({
-    ok: true, checked: (alerts || []).length, triggered,
+    ok: true, checked: (alerts || []).length, triggered, queued,
+    queue_sent: queueSent, queue_dropped: queueDropped,
     auto_users: autoUsers.size, deferred, discarded: discarded.length, night,
   });
 });

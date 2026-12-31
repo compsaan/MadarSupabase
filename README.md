@@ -48,7 +48,13 @@ database, and deposit/withdraw stay unavailable until a provider is linked.
 most 8 per user per day (Asia/Damascus day), user-set and automatic counted
 together; there is no forced minimum when nothing important moves. If two
 or more would fire together for the same user, only the most important is
-shown and the rest are deleted, never deferred. User-set alerts have top
+shown and the rest are deleted, never deferred. Sharp-move exception: the
+big linked coins (BTC, GOLD(XAU), ETH, SOL) count as sharp at an hourly
+move of at least 3% (three times their normal 1% threshold); when two or
+more of them are sharp together, up to three notifications may go out
+spaced one minute apart. A queued sharp notification is never sent with
+its old price: price and percentage are recomputed at send time, and it
+is deleted unsent if the sharp move no longer holds. User-set alerts have top
 priority and may fire at night. Among automatic moves the important
 coins come first (BTC, GOLD(XAU), ETH, SOL, then the other popular
 coins), then the largest move. Automatic market-move alerts go only to
