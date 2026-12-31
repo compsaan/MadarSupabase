@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2026-12-30.3">
+<meta name="madar-admin-version" content="2026-12-31.2">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -57,6 +57,32 @@
   .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:20px;z-index:50}
   .modal{background:#101010;border:1px solid #2b2b2b;border-radius:18px;padding:20px;width:100%;max-width:400px}
   .modal p{margin:0;font-size:16px;line-height:1.8}
+
+  .db-card{background:#0d0d0d;border:1px solid #232323;border-radius:18px;padding:16px;margin-bottom:14px}
+  .db-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .db-title{font-size:15px;font-weight:800}
+  .db-pct{color:#FFB800;font-size:20px;font-weight:800;direction:ltr}
+  .db-bar{height:10px;background:#1c1c1c;border-radius:999px;overflow:hidden;margin:12px 0 10px;direction:ltr}
+  .db-fill{height:100%;background:linear-gradient(90deg,#FFB800,#FFD35C);border-radius:999px;width:0;transition:width .5s}
+  .db-nums{display:flex;justify-content:space-between;gap:8px;color:#9a9a9a;font-size:12.5px;flex-wrap:wrap}
+  .db-nums b{color:#fff;direction:ltr;unicode-bidi:embed}
+
+  .section{margin-top:30px}
+  .section:first-child{margin-top:4px}
+  .section-title{font-size:17px;font-weight:800;margin:0 0 4px}
+  .section-sub{color:#8f8f8f;font-size:12.5px;margin:0 0 14px;line-height:1.7}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+  .stat{background:#0d0d0d;border:1px solid #232323;border-radius:16px;padding:14px 10px;text-align:center}
+  .stat b{display:block;font-size:22px;color:#FFB800;direction:ltr}
+  .stat span{color:#9a9a9a;font-size:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+  .chip{border:1px solid #2b2b2b;background:#101010;color:#e8e8e8;border-radius:999px;padding:9px 15px;font-size:13.5px;font-weight:700;cursor:pointer}
+  .chip.active{background:#FFB800;color:#000;border-color:#FFB800}
+  .chip.tpl{border-color:#4a3a08;color:#FFD35C;background:#171204}
+  textarea{width:100%;background:#101010;border:1px solid #2a2a2a;border-radius:12px;padding:14px;color:#fff;font-size:16px;font-family:inherit;resize:vertical;min-height:76px}
+  textarea:focus{outline:none;border-color:#FFB800}
+  .audience{color:#FFD35C;font-size:13.5px;margin-top:12px}
+  .note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -257,7 +283,7 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       <button class="ghost" id="logoutBtn">خروج</button>
     </div>
   </header>
-  <p class="sub">طلبات الإيداع — اعتماد أو رفض</p>
+  <p class="sub">إحصائيات سريعة · رسائل للمستخدمين · طلبات المال</p>
 
   <form id="loginForm">
     <div class="field"><label class="f" for="password">كلمة سر الإدارة</label>
@@ -285,13 +311,52 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
   </form>
 
   <main id="panel" hidden>
-    <div class="tabs">
-      <button id="tabPending" class="active">المعلّقة<span class="badge" id="pendingCount">0</span></button>
-      <button id="tabHistory">السجل</button>
-    </div>
-    <div class="msg" id="panelMsg" hidden></div>
-    <section id="pendingList"></section>
-    <section id="historyList" hidden></section>
+    <section class="section">
+      <h2 class="section-title">إحصائيات سريعة</h2>
+      <p class="section-sub">نظرة مختصرة على المنصة وقاعدة البيانات.</p>
+      <div class="db-card" id="dbCard">
+        <div class="db-head"><span class="db-title">حجم قاعدة البيانات</span><span class="db-pct" id="dbPct">…</span></div>
+        <div class="db-bar"><div class="db-fill" id="dbFill"></div></div>
+        <div class="db-nums">
+          <span>المستهلك <b id="dbUsed">…</b> ميجا</span>
+          <span>المتبقي <b id="dbLeft">…</b> ميجا</span>
+          <span>الحد <b>500</b> ميجا</span>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat"><b id="statUsers">…</b><span>المستخدمون</span></div>
+        <div class="stat"><b id="statToday">…</b><span>جدد اليوم</span></div>
+        <div class="stat"><b id="statPending">…</b><span>إيداعات معلّقة</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">إرسال رسالة</h2>
+      <p class="section-sub">رسالة مختصرة توصل شعاراً خارجياً وبالجرس. اختر قالباً جاهزاً أو اكتب بنفسك، وعدّل قبل الإرسال.</p>
+      <div class="chips" id="templateChips"></div>
+      <label class="f" style="margin-top:14px">الفئة</label>
+      <div class="chips" id="segmentChips"></div>
+      <div class="field"><label class="f" for="msgTitle">العنوان</label>
+        <input id="msgTitle" maxlength="60" placeholder="عنوان مختصر"></div>
+      <div class="field"><label class="f" for="msgBody">النص</label>
+        <textarea id="msgBody" maxlength="200" placeholder="نص مختصر"></textarea></div>
+      <div class="audience" id="audienceLine">…</div>
+      <button class="login-btn" id="sendMsgBtn" type="button">إرسال الرسالة</button>
+      <div class="msg" id="sendMsg" hidden></div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">طلبات المال</h2>
+      <p class="section-sub">إيداع وسحب وتحويل بمكان واحد، وكل طلب اعتماد أو رفض.</p>
+      <div class="note">السحب والتحويل لسا ما تفعّلوا للمستخدم بالمنصة، فما بيوصلوا طلبات منهن هلأ. مكانهن وقواعدهن جاهزة هون، وبيشتغلوا أول ما يتفعّلوا بالمنصة.</div>
+      <div class="tabs">
+        <button id="tabPending" class="active">المعلّقة<span class="badge" id="pendingCount">0</span></button>
+        <button id="tabHistory">السجل</button>
+      </div>
+      <div class="msg" id="panelMsg" hidden></div>
+      <section id="pendingList"></section>
+      <section id="historyList" hidden></section>
+    </section>
   </main>
 </div>
 <div class="modal-back" id="confirmBack" hidden>
@@ -393,40 +458,71 @@ function showMsg(el, text, isErr) {
   el.hidden = !text;
 }
 
+const TYPE_LABEL = { deposit: 'إيداع', withdraw: 'سحب', withdrawal: 'سحب', transfer: 'تحويل' };
 function cardHtml(d, decided) {
+  const kind = TYPE_LABEL[d.type] || d.type;
   const status = d.status === 'pending'
     ? '<span class="pill pending">الحالة قيد المعالجة</span>'
     : d.status === 'completed'
       ? '<span class="pill done">معتمد</span>'
       : '<span class="pill rej">مرفوض</span>';
+  let detail = '';
+  if (d.tx_hash) {
+    detail = '<div class="txid"><label>رقم العملية TXID</label><div class="val"><code>' + esc(d.tx_hash) + '</code>' +
+      '<button class="copy" data-copy="' + esc(d.tx_hash) + '">نسخ</button></div></div>';
+  } else if (d.destination_address) {
+    detail = '<div class="txid"><label>عنوان الوجهة</label><div class="val"><code>' + esc(d.destination_address) + '</code>' +
+      '<button class="copy" data-copy="' + esc(d.destination_address) + '">نسخ</button></div></div>';
+  } else if (d.counterparty_username) {
+    detail = '<div class="txid"><label>إلى المستخدم</label><div class="val"><code>' + esc(d.counterparty_username) + '</code></div></div>';
+  }
   return '<article class="card">' +
     '<div class="row"><div><div class="user">' + esc(d.username) + '</div>' +
     '<div class="time">' + esc(fmtTime(d.created_at)) + '</div></div>' +
     '<div class="amount">' + fmtAmount(d.amount) + ' <small>USDT</small></div></div>' +
-    '<div class="pills"><span class="pill">الشبكة ' + esc(NETWORKS[d.network] || d.network) + '</span>' + status + '</div>' +
-    '<div class="txid"><label>رقم العملية TXID</label><div class="val"><code>' + esc(d.tx_hash) + '</code>' +
-    '<button class="copy" data-copy="' + esc(d.tx_hash) + '">نسخ</button></div></div>' +
+    '<div class="pills"><span class="pill">' + esc(kind) + '</span>' +
+    (d.network ? '<span class="pill">الشبكة ' + esc(NETWORKS[d.network] || d.network) + '</span>' : '') +
+    status + '</div>' + detail +
     (decided ? '' :
-      '<div class="actions"><button class="approve" data-approve="' + d.id + '">اعتماد الإيداع</button>' +
+      '<div class="actions"><button class="approve" data-approve="' + d.id + '">اعتماد ' + esc(kind) + '</button>' +
       '<button class="reject" data-reject="' + d.id + '">رفض</button></div>') +
     '</article>';
 }
-
 function render() {
   const pending = deposits.filter(d => d.status === 'pending');
   const history = deposits.filter(d => d.status !== 'pending');
   $('pendingCount').textContent = pending.length;
   $('pendingList').innerHTML = pending.length
     ? pending.map(d => cardHtml(d, false)).join('')
-    : '<div class="empty">لا طلبات إيداع معلّقة</div>';
+    : '<div class="empty">لا طلبات مال معلّقة</div>';
   $('historyList').innerHTML = '<h2>سجل الطلبات</h2>' + (history.length
     ? history.map(d => cardHtml(d, true)).join('')
     : '<div class="empty">لا طلبات محسومة بعد</div>');
 }
 
+
+async function loadStats() {
+  try {
+    const d = await rpc('madar_admin_stats', { p_token: adminToken });
+    const pct = Math.min(100, Math.max(0, Number(d.db_percent) || 0));
+    $('dbPct').textContent = pct.toFixed(pct < 10 ? 1 : 0) + '%';
+    $('dbFill').style.width = Math.max(pct, 1.5) + '%';
+    $('dbUsed').textContent = Number(d.db_used_mb).toFixed(1);
+    $('dbLeft').textContent = Number(d.db_remaining_mb).toFixed(1);
+    $('statUsers').textContent = d.users_total;
+    $('statToday').textContent = d.users_today;
+    $('statPending').textContent = d.pending_deposits;
+  } catch (e) {
+    $('dbPct').textContent = '—';
+    $('dbUsed').textContent = '—';
+    $('dbLeft').textContent = '—';
+  }
+}
 async function load() {
-  const data = await rpc('madar_admin_deposits', { p_token: adminToken });
-  deposits = (data && data.deposits) || [];
+  loadStats();
+  loadAudience();
+  const data = await rpc('madar_admin_money_requests', { p_token: adminToken });
+  deposits = (data && data.requests) || [];
   render();
 }
 
@@ -564,12 +660,13 @@ document.addEventListener('click', async e => {
     return;
   }
   const verb = approve ? 'اعتماد' : 'رفض';
+  const kind = TYPE_LABEL[d.type] || d.type;
   // In-page confirmation: the admin app's WebView has no JS confirm()
   // dialog, so the native one silently returned false and the tap did
   // nothing. Never use confirm()/alert() here.
-  $('confirmText').textContent = verb + ' إيداع ' + fmtAmount(d.amount) +
+  $('confirmText').textContent = verb + ' ' + kind + ' ' + fmtAmount(d.amount) +
     ' USDT للمستخدم ' + d.username + '؟';
-  $('confirmYes').textContent = 'تأكيد ' + verb + ' الإيداع';
+  $('confirmYes').textContent = 'تأكيد ' + verb + ' ' + kind;
   $('confirmYes').disabled = false;
   $('confirmBack').hidden = false;
   pendingDecision = { d, approve: !!approve, btn };
@@ -578,11 +675,13 @@ document.addEventListener('click', async e => {
 $('confirmNo').addEventListener('click', () => {
   $('confirmBack').hidden = true;
   pendingDecision = null;
+  pendingSend = null;
 });
 $('confirmBack').addEventListener('click', e => {
-  if (e.target === $('confirmBack')) { $('confirmBack').hidden = true; pendingDecision = null; }
+  if (e.target === $('confirmBack')) { $('confirmBack').hidden = true; pendingDecision = null; pendingSend = null; }
 });
 $('confirmYes').addEventListener('click', async () => {
+  if (pendingSend) { await doSend(); return; }
   if (!pendingDecision) { $('confirmBack').hidden = true; return; }
   const { d, approve, btn } = pendingDecision;
   pendingDecision = null;
@@ -591,9 +690,9 @@ $('confirmYes').addEventListener('click', async () => {
   if (btn) btn.disabled = true;
   showMsg($('panelMsg'), '');
   try {
-    await rpc('madar_admin_decide_deposit', { p_token: adminToken, p_id: d.id, p_approve: approve });
+    await rpc('madar_admin_decide_money', { p_token: adminToken, p_id: d.id, p_approve: approve });
     $('confirmBack').hidden = true;
-    showMsg($('panelMsg'), approve ? 'تم اعتماد الإيداع وإضافة الرصيد.' : 'تم رفض الإيداع.');
+    showMsg($('panelMsg'), approve ? 'تم اعتماد الطلب.' : 'تم رفض الطلب.');
     await load();
   } catch (err) {
     $('confirmBack').hidden = true;
@@ -615,6 +714,117 @@ $('confirmYes').addEventListener('click', async () => {
     $('confirmYes').disabled = false;
   }
 });
+
+
+// ---- Segmented admin messages with ready short templates ----
+const SEGMENTS = [
+  ['all', 'كل المستخدمين'],
+  ['verified', 'الموثّقون'],
+  ['deposited', 'اللي عندهم إيداع'],
+  ['not_deposited', 'اللي ما أودعوا بعد'],
+  ['new_7d', 'الجدد بآخر سبعة أيام']
+];
+const TEMPLATES = [
+  ['ترحيب', 'أهلاً بك في Madar', 'سعيدين بانضمامك. تابع الأسعار مباشرة من المنصة.'],
+  ['صيانة', 'صيانة مجدولة', 'سنوقف المنصة مؤقتاً للصيانة ونعود قريباً. شكراً لصبرك.'],
+  ['هدية', 'هدية لك', 'وصلتك هدية من Madar. افتح المحفظة لتشوفها.'],
+  ['تنبيه عام', 'تنبيه من Madar', 'انتبه لحركة السوق اليوم وتابع الأسعار مباشرة.']
+];
+let segment = 'all';
+let audienceCount = null;
+let pendingSend = null;
+
+function renderChips() {
+  $('templateChips').innerHTML = TEMPLATES.map((t, i) =>
+    '<button type="button" class="chip tpl" data-template="' + i + '">' + esc(t[0]) + '</button>').join('');
+  $('segmentChips').innerHTML = SEGMENTS.map(([key, label]) =>
+    '<button type="button" class="chip' + (key === segment ? ' active' : '') +
+    '" data-segment="' + key + '">' + esc(label) + '</button>').join('');
+}
+async function loadAudience() {
+  if (!adminToken) return;
+  try {
+    const d = await rpc('madar_admin_audience', { p_token: adminToken, p_segment: segment });
+    audienceCount = d.recipients;
+    $('audienceLine').textContent = 'رح توصل الرسالة إلى ' + audienceCount + ' مستخدم.';
+  } catch (e) {
+    audienceCount = null;
+    $('audienceLine').textContent = 'تعذر حساب عدد المستلمين.';
+  }
+}
+document.addEventListener('click', e => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-template]') : null;
+  if (t) {
+    const tpl = TEMPLATES[Number(t.dataset.template)];
+    $('msgTitle').value = tpl[1];
+    $('msgBody').value = tpl[2];
+    showMsg($('sendMsg'), '');
+    return;
+  }
+  const seg = e.target && e.target.closest ? e.target.closest('[data-segment]') : null;
+  if (seg) {
+    segment = seg.dataset.segment;
+    renderChips();
+    loadAudience();
+  }
+});
+$('sendMsgBtn').addEventListener('click', () => {
+  const title = $('msgTitle').value.trim();
+  const body = $('msgBody').value.trim();
+  if (!title || !body) {
+    showMsg($('sendMsg'), 'اكتب العنوان والنص أولاً، أو اختر قالباً جاهزاً.', true);
+    return;
+  }
+  if (audienceCount === 0) {
+    showMsg($('sendMsg'), 'ما في مستخدمين بهالفئة هلأ، فما رح توصل لحدا.', true);
+    return;
+  }
+  const label = (SEGMENTS.find(([k]) => k === segment) || [])[1] || segment;
+  $('confirmText').textContent = 'إرسال «' + title + '» إلى ' + label +
+    (audienceCount == null ? '' : ' (' + audienceCount + ' مستخدم)') + '؟';
+  $('confirmYes').textContent = 'تأكيد الإرسال';
+  $('confirmYes').disabled = false;
+  $('confirmBack').hidden = false;
+  pendingSend = { title, body };
+});
+async function doSend() {
+  const { title, body } = pendingSend;
+  pendingSend = null;
+  $('confirmYes').disabled = true;
+  $('confirmYes').textContent = 'جارٍ الإرسال…';
+  $('sendMsgBtn').disabled = true;
+  showMsg($('sendMsg'), '');
+  try {
+    const d = await rpc('madar_admin_send_message',
+      { p_token: adminToken, p_segment: segment, p_title: title, p_body: body });
+    $('confirmBack').hidden = true;
+    showMsg($('sendMsg'), 'أُرسلت إلى ' + d.recipients + ' مستخدم، وعم أتحقق من الوصول…');
+    let tries = 0;
+    const poll = async () => {
+      tries++;
+      try {
+        const st = await rpc('madar_admin_message_status',
+          { p_token: adminToken, p_batch: d.batch_id });
+        showMsg($('sendMsg'),
+          'وصلت فعلياً إلى ' + st.push_accepted + ' من ' + st.recipients +
+          ' (شعار خارجي وبالجرس)' +
+          (st.push_no_device ? '، و' + st.push_no_device + ' بلا جهاز مسجل وصلهم بالجرس فقط' : '') +
+          (st.push_pending && tries < 5 ? '، ولسا عم توصل…' : '') + '.');
+        if (st.push_pending && tries < 5) setTimeout(poll, 2500);
+      } catch (e) { /* keep the sent message */ }
+    };
+    setTimeout(poll, 2000);
+  } catch (err) {
+    $('confirmBack').hidden = true;
+    showMsg($('sendMsg'), /NOT_ADMIN/.test(err.message)
+      ? 'انتهت جلسة الإدارة. ادخل بكلمة السر مجدداً.'
+      : 'تعذر الإرسال: ' + err.message, true);
+  } finally {
+    $('sendMsgBtn').disabled = false;
+    $('confirmYes').disabled = false;
+  }
+}
+renderChips();
 
 $('tabPending').addEventListener('click', () => {
   $('tabPending').classList.add('active'); $('tabHistory').classList.remove('active');

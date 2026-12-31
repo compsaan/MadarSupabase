@@ -53,6 +53,8 @@ const TITLES: Record<string, Record<string, string>> = {
     hi: "ट्रांसफ़र विफल", ur: "منتقلی ناکام",
   },
   deposit_new: { ar: "طلب إيداع جديد" },
+  withdrawal_new: { ar: "طلب سحب جديد" },
+  transfer_new: { ar: "طلب تحويل جديد" },
 };
 
 async function rest(path: string, init: RequestInit = {}) {
@@ -122,7 +124,7 @@ async function deliver(n: Record<string, string>): Promise<string> {
       // Routing (owner's rule): a NEW deposit request alerts the admin
       // app ONLY — never the customer platform. The decision
       // (approved/rejected) alerts the requesting user in the platform.
-      const isAdminAlert = n.type === "deposit_new";
+      const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new"].includes(n.type);
       const tokens = isAdminAlert
         ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language`)
         : await rest(
@@ -145,7 +147,7 @@ async function deliver(n: Record<string, string>): Promise<string> {
               headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
               body: JSON.stringify({ message: {
                 token: row.push_token,
-                notification: { title: title.slice(0, 30), body: String(n.body_ar || "").slice(0, 35) },
+                notification: { title: title.slice(0, n.type === "admin_message" ? 60 : 30), body: String(n.body_ar || "").slice(0, n.type === "admin_message" ? 120 : 35) },
                 data: { link: n.link || "wallet", notification_id: n.id, type: n.type },
                 android: {
                   priority: "HIGH",
@@ -187,7 +189,7 @@ async function deliver(n: Record<string, string>): Promise<string> {
 Deno.serve(async (req) => {
   let body: Record<string, string> = {};
   try { body = await req.json(); } catch { /* sweep */ }
-  const types = "deposit_new,deposit_approved,deposit_rejected";
+  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_approved,transfer_rejected,admin_message";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
         `&select=id,user_id,type,title_ar,body_ar,link,push_attempts`)
