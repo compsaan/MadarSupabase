@@ -256,11 +256,9 @@ class MainActivity : ComponentActivity() {
                     // downloads the whole file, and running it beside
                     // the first load starved weak connections and
                     // pushed the open past the splash watchdog.
-                    // Let the open finish first: downloading the
-                    // whole platform beside first paint competes
-                    // for CPU/bandwidth on weak phones.
-                    splashHandler.postDelayed(
-                        { checkPlatformUpdateInBackground() }, 4000)
+                    // The lightweight version check already started
+                    // at loadPlatform(); this is only a safety net.
+                    checkPlatformUpdateInBackground()
                     view.evaluateJavascript(BACK_BRIDGE_JS, null)
                     injectPushToken()
                     if (openBellOnLoad) { openBellOnLoad = false; openBell() }
@@ -505,7 +503,7 @@ class MainActivity : ComponentActivity() {
         view.evaluateJavascript(PLATFORM_PAINTED_JS) { result ->
             if (generation != splashGeneration || splashHidden || splashHideRequested) return@evaluateJavascript
             val paintedReady = result != null && result.contains("yes")
-            if (paintedReady && updateGateOpen()) {
+            if (paintedReady && updateGateOpen() && platformGateOpen()) {
                 val requestId = ++visualStateRequestId
                 var lifted = false
                 fun lift() {
@@ -545,7 +543,7 @@ class MainActivity : ComponentActivity() {
     // a second open over the platform. A check slower than the cap
     // never stalls the open; its reload is deferred to the next open.
     private fun platformGateOpen(): Boolean {
-        if (platformCheckDone) return true
+        if (platformVersionCheckDone) return true
         if (platformCheckStartedAt == 0L) return true
         return System.currentTimeMillis() - platformCheckStartedAt > 2500L
     }
@@ -1122,11 +1120,17 @@ class MainActivity : ComponentActivity() {
         triedMirror = false
         loadEmbeddedPlatform()
         refreshMirrorPinInBackground()
+        // Start the tiny platform-version check immediately, in
+        // parallel with first paint — not seconds after it. The
+        // splash gate (capped) waits for its answer, so a newer
+        // platform is known before home shows.
+        checkPlatformUpdateInBackground()
     }
 
     private var platformUpdateChecked = false
-    @Volatile private var platformCheckDone = false
+    @Volatile private var platformVersionCheckDone = false
     @Volatile private var platformCheckStartedAt = 0L
+    @Volatile private var lastPlatformCheckAt = 0L
     private var platformReloadDone = false
     @Volatile private var platformFetchInFlight = false
 
@@ -1165,36 +1169,89 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { null }
     }
 
+    // Tiny version probe first (platform-version.json, ~30 bytes)
+    // from Pages and raw GitHub in parallel; first answer wins.
+    private fun fetchPublishedPlatformVersion(): String {
+        val results = java.util.concurrent.LinkedBlockingQueue<String>()
+        val urls = listOf(
+            PRIMARY_URL + "platform-version.json",
+            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-version.json"
+        )
+        urls.forEach { url ->
+            Thread {
+                try {
+                    val conn = URL(url + "?t=" + System.currentTimeMillis())
+                        .openConnection() as HttpURLConnection
+                    conn.connectTimeout = 4000; conn.readTimeout = 4000
+                    conn.setRequestProperty("Cache-Control", "no-cache")
+                    if (conn.responseCode == 200) {
+                        val v = JSONObject(
+                            conn.inputStream.bufferedReader().readText()
+                        ).optString("version")
+                        if (v.isNotEmpty()) results.offer(v)
+                    }
+                } catch (e: Exception) { /* other source may answer */ }
+            }.apply { isDaemon = true; start() }
+        }
+        return results.poll(5, java.util.concurrent.TimeUnit.SECONDS) ?: ""
+    }
+
     private fun checkPlatformUpdateInBackground(force: Boolean = false) {
-        if (platformUpdateChecked && !force) return
         if (platformFetchInFlight) return
+        val now = System.currentTimeMillis()
+        if (platformUpdateChecked && !force) return
+        // Re-checks on resume are throttled, never spammed.
+        if (force && now - lastPlatformCheckAt < 30000L) return
         platformUpdateChecked = true
         platformFetchInFlight = true
-        platformCheckStartedAt = System.currentTimeMillis()
+        platformCheckStartedAt = now
+        lastPlatformCheckAt = now
         Thread {
             try {
+                val target = fetchPublishedPlatformVersion()
+                platformVersionCheckDone = true
+                if (target.isNotEmpty() &&
+                    comparePlatformVersions(target, currentPlatformVersion) <= 0
+                ) return@Thread // already on the newest platform
+                // A newer platform exists (or the probe failed):
+                // download it from fresh sources in parallel. Only
+                // a copy at least as new as the target is accepted;
+                // a stale mirror answer is ignored and the wait
+                // continues for the other sources — first VALID
+                // AND NEW copy wins, never first answer.
                 val results = java.util.concurrent.LinkedBlockingQueue<String>()
-                val urls = listOf(PRIMARY_URL, mirrorUrl())
+                val urls = listOf(
+                    PRIMARY_URL,
+                    "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html",
+                    mirrorUrl()
+                )
                 val threads = urls.map { url ->
                     Thread { fetchPlatform(url)?.let { results.offer(it) } }
                         .apply { isDaemon = true; start() }
                 }
-                // First valid copy wins; bounded wait so a hung
-                // source is simply abandoned, never awaited.
-                val html = results.poll(35, java.util.concurrent.TimeUnit.SECONDS)
-                    ?: return@Thread
-                threads.forEach { it.interrupt() }
-                val version = platformVersionOf(html)
-                if (comparePlatformVersions(version, currentPlatformVersion) < 0) {
-                    return@Thread // stale mirror: never downgrade
+                var html: String? = null
+                val deadline = System.currentTimeMillis() + 60000L
+                while (html == null && System.currentTimeMillis() < deadline) {
+                    val candidate = results.poll(
+                        5, java.util.concurrent.TimeUnit.SECONDS) ?: continue
+                    val v = platformVersionOf(candidate)
+                    val acceptable = if (target.isNotEmpty()) {
+                        comparePlatformVersions(v, target) >= 0
+                    } else {
+                        comparePlatformVersions(v, currentPlatformVersion) > 0
+                    }
+                    if (acceptable) html = candidate
                 }
-                val hash = sha256(html)
+                threads.forEach { it.interrupt() }
+                val newHtml = html ?: return@Thread
+                val version = platformVersionOf(newHtml)
+                val hash = sha256(newHtml)
                 if (currentPlatformHash.isEmpty()) {
                     localPlatformHtml?.let { currentPlatformHash = sha256(it) }
                 }
                 if (hash == currentPlatformHash) return@Thread
-                saveStoredPlatform(html)
-                localPlatformHtml = html
+                saveStoredPlatform(newHtml)
+                localPlatformHtml = newHtml
                 currentPlatformHash = hash
                 currentPlatformVersion = version
                 val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
@@ -1203,25 +1260,21 @@ class MainActivity : ComponentActivity() {
                     if (updateView.visibility == View.VISIBLE) {
                         // Forced update owns the screen; stored copy
                         // applies on next open.
-                    } else if (!splashHidden && !splashHideRequested &&
-                        !platformReloadDone
-                    ) {
+                        return@runOnUiThread
+                    }
+                    // Apply in THIS open, once: brief splash cover,
+                    // session untouched (native storage), instant
+                    // re-entry from the local copy. Deferring to a
+                    // next open is what made edits "not arrive".
+                    if (!platformReloadDone) {
                         platformReloadDone = true
-                        splashGeneration++
-                        splashShownAt = System.currentTimeMillis() - 1600L
-                        splashView.animate().cancel()
-                        splashView.alpha = 1f
-                        splashView.visibility = View.VISIBLE
-                        splashView.bringToFront()
-                        armSplashWatchdog()
+                        showSplashCover()
                         loadEmbeddedPlatform()
                     }
-                    // Splash already lifted: no flash reload over
-                    // home; next open uses the stored new copy.
                 }
             } catch (e: Exception) { /* embedded/stored copy stays */ }
             finally {
-                platformCheckDone = true
+                platformVersionCheckDone = true
                 platformFetchInFlight = false
             }
         }.start()
@@ -1339,6 +1392,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Returning from background must also pick up a platform
+        // published meanwhile (throttled inside).
+        if (pageLoaded) checkPlatformUpdateInBackground(force = true)
         if (::updateView.isInitialized && updateView.visibility == View.VISIBLE && latestVersion.isNotEmpty()) {
             if (!pollUpdateDownload()) startOrReattachUpdateDownload()
         }
@@ -1471,12 +1527,12 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20261231u10"
+        private const val EMBEDDED_PLATFORM_VERSION = "20261231u11"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
         // hidden_files/update-mirror-pin.py before each real release.
-        private const val MIRROR_COMMIT = "ff42d63aec12b9405e13358aafaffea265ddf3f0"
+        private const val MIRROR_COMMIT = "4d421c606c90e979d457c9a9c82e3d8d1a035f32"
         private const val MIRROR_PIN_PUBLISHED_AT = 1798545617449L
         private val MIRROR_PIN_URLS = listOf(
             "https://compsaan.github.io/MadarSupabase/platform-mirror.json",
