@@ -2232,7 +2232,9 @@ try{
   boot.balances=get('balances?user_id=eq.'+uid+'&select=*');
   boot.preferences=get('user_preferences?user_id=eq.'+uid+'&select=prefs');
   boot.watchlist=get('watchlist?user_id=eq.'+uid+'&select=symbol&order=created_at.asc');
-  [boot.profile,boot.balances,boot.preferences,boot.watchlist].forEach(function(x){x.catch(function(){});});
+  boot.transactions=get('transactions?user_id=eq.'+uid+'&select=id,type,asset_symbol,network,amount,status,tx_hash,created_at,decided_at&order=created_at.desc&limit=100');
+  boot.notifications=get('notifications?user_id=eq.'+uid+'&select=id,type,title_ar,body_ar,link,is_read,created_at&order=created_at.desc&limit=100');
+  [boot.profile,boot.balances,boot.preferences,boot.watchlist,boot.transactions,boot.notifications].forEach(function(x){x.catch(function(){});});
  }
  window.__madarBootData=boot;
 }catch(e){}
@@ -4618,12 +4620,53 @@ function readBalanceCache() {
     const c = JSON.parse(raw);
     if (!c || !c.portfolio || c.portfolio.available !== true) return null;
     const owner = balanceOwner();
-    if (owner && c.owner && c.owner !== owner) return null;
+    if (!owner || !c.owner || c.owner !== owner) return null;
     return c.portfolio;
   } catch (e) { return null; }
 }
 function clearBalanceCache() {
   try { localStorage.removeItem('madar_sb_balance_cache'); } catch (e) { /* ignore */ }
+}
+/* Per-account on-device cache (speed batch 2026-12-31): wallet history and
+   notifications render instantly from the last saved copy for THIS account,
+   then refresh in the background and replace it. Keys carry the account id,
+   another account never reads them, and logout/session-expiry clears all. */
+function accountCacheOwner() {
+  const p = state.profile;
+  if (p && (p.user_id || p.email)) return String(p.user_id || p.email);
+  try { const sess = JSON.parse(state.sessionToken || ''); return sess && sess.user_id ? String(sess.user_id) : ''; }
+  catch (e) { return ''; }
+}
+function accountCacheKey(kind) {
+  const owner = accountCacheOwner();
+  return owner ? 'madar_sb_cache_v1_' + owner + '_' + kind : '';
+}
+function saveAccountCache(kind, items) {
+  const key = accountCacheKey(kind);
+  if (!key || !Array.isArray(items)) return;
+  try { localStorage.setItem(key, JSON.stringify({ items: items.slice(0, 100), saved_at: Date.now() })); } catch (e) {}
+}
+function readAccountCache(kind) {
+  const key = accountCacheKey(kind);
+  if (!key) return null;
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || 'null');
+    return c && Array.isArray(c.items) ? c.items : null;
+  } catch (e) { return null; }
+}
+function clearAccountCaches() {
+  try {
+    Object.keys(localStorage).forEach(k => {
+      if (k.indexOf('madar_sb_cache_v1_') === 0) localStorage.removeItem(k);
+    });
+  } catch (e) {}
+  if (typeof madarTransactions !== 'undefined') madarTransactions = [];
+}
+function renderCachedAccountData() {
+  const tx = readAccountCache('transactions');
+  if (tx && typeof renderTransactions === 'function') { madarTransactions = tx; renderTransactions(); }
+  const nt = readAccountCache('notifications');
+  if (nt && typeof renderNotifications === 'function') renderNotifications(nt);
 }
 function applyPortfolio(portfolio) {
   if (portfolio && portfolio.available === true) {
@@ -5483,7 +5526,9 @@ function onLoggedIn(token, profile, opts) {
   if(profile&&(profile.language||profile.display_currency||profile.hide_balances!=null))
     applyAccountPreferences({},profile);
   if(!(opts&&opts.dashboard)) loadAccountPreferences().catch(()=>{});
+  if(typeof renderCachedAccountData==='function') renderCachedAccountData();
   if(typeof fetchNotifications==='function') fetchNotifications().catch(()=>{});
+  if(typeof fetchTransactions==='function') fetchTransactions().catch(()=>{});
   if(!(opts&&opts.dashboard)&&typeof loadMarkets==='function') loadMarkets().catch(()=>{});
 }
 function renderProfile() {
@@ -5718,6 +5763,7 @@ $('#logoutBtn').addEventListener('click', async () => {
   state.balance = null;
   state.balanceAvailable = false;
   clearBalanceCache();
+  clearAccountCaches();
   renderBalance();
   state.history = [];
   clearSessionToken();
@@ -6365,7 +6411,7 @@ function candleCountdownText(){
   return dd>0?dd+'d '+pad(hh)+':'+pad(mm)+':'+pad(ss):hh>0?pad(hh)+':'+pad(mm)+':'+pad(ss):pad(mm)+':'+pad(ss);
 }
 setInterval(()=>{
-  if(state.screen!=='asset-details'||!assetCandles.length)return;
+  if(document.hidden||state.screen!=='asset-details'||!assetCandles.length)return;
   const el=$('#assetOhlc');if(!el)return;
   let cd=el.querySelector('.asset-countdown');
   if(!cd){cd=document.createElement('span');cd.className='asset-countdown';el.appendChild(document.createTextNode('  ⏱ '));el.appendChild(cd);}
@@ -6842,7 +6888,7 @@ setInterval(() => {
 }, 10000);
 
 let homeCryptoListKey = null;
-function renderHomeCryptoList() {
+function renderHomeCryptoList(onlySymbols) {
   const box = $('#homeCryptoList');
   if (!box) return;
   const list = Array.isArray(marketsData) ? marketsData.filter(m => m && m.symbol) : [];
@@ -6864,6 +6910,7 @@ function renderHomeCryptoList() {
   }
   const rows = box.querySelectorAll('.ref-home-crypto-row');
   list.forEach((m, i) => {
+    if (onlySymbols && !onlySymbols.has(String(m.symbol))) return;
     const row = rows[i];
     if (!row) return;
     const price = row.querySelector('.ref-home-crypto-price b');
@@ -6879,9 +6926,10 @@ function renderHomeCryptoList() {
   });
 }
 
-function renderHomeCoins() {
-  renderHomeSearchTicker(false);
+function renderHomeCoins(onlySymbols) {
+  if (!onlySymbols) renderHomeSearchTicker(false);
   $$('[data-home-coin]').forEach(row => {
+    if (onlySymbols && !onlySymbols.has(row.dataset.homeCoin)) return;
     const m = marketsData.find(x => x.symbol === row.dataset.homeCoin);
     if (!m) return;
     const ch = Number(m.change_24h_percent);
@@ -6891,7 +6939,7 @@ function renderHomeCoins() {
     if (price) price.innerHTML =
       '<b class="ltr">' + fmtPrice(m.price) + '</b><small class="' + (ch >= 0 ? 'mkt-up' : 'mkt-down') + ' ltr">' + (ch >= 0 ? '\u25b2 ' : '\u25bc ') + fmtChange(m.change_24h_percent).replace(/^[+-]/, '') + '</small>';
   });
-  renderHomeCryptoList();
+  renderHomeCryptoList(onlySymbols);
 }
 function renderMarketsData(data) {
   const incoming = data.markets || [];
@@ -6986,7 +7034,9 @@ function flushLiveDom(){
   liveState.flushTimer=null; schedulePersistCandles(); persistMarketsCacheThrottled();
   if(!liveState.dirty.size) return;
   const dirty=new Set(liveState.dirty); liveState.dirty.clear();
-  renderHomeCoins(); updateHomeBalanceMeta();
+  if(document.hidden) return;
+  if(state.screen==='home'){ renderHomeCoins(dirty); updateHomeBalanceMeta(); }
+  if(state.screen!=='markets'&&state.screen!=='asset-details'){ renderLiveIndicator(); return; }
   const now=Date.now(), doSpark=now-liveState.lastSparkAt>=5000;
   if(doSpark)liveState.lastSparkAt=now;
   dirty.forEach(sym=>{
@@ -7024,8 +7074,7 @@ function onLiveTick(d){
   window.__madarLiveTicks[sym]={price:price,change:change,volume:m.volume_24h,at:at,source:liveState.source};
   liveState.lastTickAt=Date.now(); liveState.attempt=0;
   liveState.dirty.add(sym);
-  if(sym===selectedAssetSymbol&&state.screen==='asset-details'){renderSelectedAssetMeta();updateLiveCandle(price,at);}
-  if(!liveState.flushTimer)liveState.flushTimer=setTimeout(flushLiveDom,50);
+  if(!liveState.flushTimer)liveState.flushTimer=setTimeout(flushLiveDom,600);
 }
 function stopLivePolling(){ if(liveState.pollTimer){clearInterval(liveState.pollTimer);liveState.pollTimer=null;} }
 function startLivePolling(){
@@ -7080,7 +7129,7 @@ function connectLivePrices(){
     if(!liveState.stopped&&!document.hidden)scheduleLiveReconnect();
   };
 }
-setInterval(()=>{ markLiveStale(); if(!liveIsFresh())startLivePolling(); },5000);
+setInterval(()=>{ if(document.hidden)return; markLiveStale(); if(!liveIsFresh())startLivePolling(); },5000);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     liveState.stopped=true; stopLivePolling(); clearTimeout(liveState.timer);
@@ -7098,7 +7147,10 @@ connectLivePrices();
 /* transactions search/filters are wired in renderTransactions */
 $('#markAllReadBtn').addEventListener('click', async () => {
   if (!state.sessionToken) return;
-  try { await api('markNotificationsRead', { session_token: state.sessionToken }); updateNotificationDot([]); fetchNotifications().catch(()=>{}); }
+  try { await api('markNotificationsRead', { session_token: state.sessionToken });
+    const cachedNt = readAccountCache('notifications');
+    if (cachedNt) { cachedNt.forEach(n => { n.is_read = true; }); saveAccountCache('notifications', cachedNt); renderNotifications(cachedNt); }
+    fetchNotifications(); }
   catch (err) { toast(apiErrorAr(err)); }
 });
 
@@ -7133,7 +7185,7 @@ function renderNotifications(items) {
   const card = $('#notifListCard');
   $('#markAllReadBtn').disabled = !items.length;
   $('#markAllReadBtn').style.opacity = items.length ? '1' : '.45';
-  if (!items.length) return;
+  if (!items.length) { card.innerHTML = ''; return; }
   const moneyNote = {
     deposit_pending: ['طلب إيداع', 'قيد المراجعة'],
     deposit_approved: ['إيداع ناجح', 'أُضيف لرصيدك'],
@@ -7164,10 +7216,33 @@ function escapeHtml_(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+let notificationsInFlight = null;
 async function fetchNotifications() {
   if (!state.sessionToken) return;
-  const data = await api('getNotifications', { session_token: state.sessionToken });
-  renderNotifications(data.notifications || []);
+  const cached = readAccountCache('notifications');
+  if (cached) renderNotifications(cached);
+  if (notificationsInFlight) return notificationsInFlight;
+  notificationsInFlight = (async () => {
+    let items = null;
+    const boot = window.__madarBootData;
+    if (boot && boot.notifications && boot.userId === accountCacheOwner() && Date.now() - boot.at < 60000) {
+      try {
+        const rows = await boot.notifications;
+        if (Array.isArray(rows)) items = rows.map(n => ({
+          notification_id: n.id, type: n.type, title_ar: n.title_ar, body_ar: n.body_ar,
+          link: n.link, is_read: n.is_read === true, created_at: n.created_at
+        }));
+      } catch (e) { /* fall through to the normal request */ }
+      boot.notifications = null;
+    }
+    if (!items) {
+    const data = await api('getNotifications', { session_token: state.sessionToken });
+      items = data.notifications || [];
+    }
+    saveAccountCache('notifications', items);
+    renderNotifications(items);
+  })().finally(() => { notificationsInFlight = null; });
+  return notificationsInFlight;
 }
 let madarTransactions = [];
 function txDateMatches(value, period, now = new Date()) {
@@ -7279,11 +7354,29 @@ function renderTransactions() {
     '<div class="tx-day"><span>' + escapeHtml_(g.label) + '</span><b>' + g.rows.length + '</b></div>' +
     '<div class="tx-list">' + g.rows.map(rowHtml).join('') + '</div>').join('');
 }
+let transactionsInFlight = null;
 async function fetchTransactions() {
   if (!state.sessionToken) return;
-  const data = await api('getTransactions', { session_token: state.sessionToken });
-  madarTransactions = data.transactions || [];
-  renderTransactions();
+  const cached = readAccountCache('transactions');
+  if (cached) { madarTransactions = cached; renderTransactions(); }
+  if (transactionsInFlight) return transactionsInFlight;
+  transactionsInFlight = (async () => {
+    let items = null;
+    const boot = window.__madarBootData;
+    if (boot && boot.transactions && boot.userId === accountCacheOwner() && Date.now() - boot.at < 60000) {
+      try { const rows = await boot.transactions; if (Array.isArray(rows)) items = rows; }
+      catch (e) { /* fall through to the normal request */ }
+      boot.transactions = null;
+    }
+    if (!items) {
+    const data = await api('getTransactions', { session_token: state.sessionToken });
+      items = data.transactions || [];
+    }
+    madarTransactions = items;
+    saveAccountCache('transactions', items);
+    renderTransactions();
+  })().finally(() => { transactionsInFlight = null; });
+  return transactionsInFlight;
 }
 ['txSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderTransactions));
 ['txTypeFilter', 'txStatusFilter', 'txDateFilter'].forEach(id => document.getElementById(id).addEventListener('change', renderTransactions));
@@ -7425,6 +7518,7 @@ window.addEventListener('offline', renderOnline);
     try { applyAccountPreferences({}, state.profile); } catch (e) {}
     renderBalance();
     renderProfile();
+    if (typeof renderCachedAccountData === 'function') renderCachedAccountData();
     /* instant entry: a saved session opens home immediately from cache;
        server verification runs in the background below and only a
        server-confirmed expired/revoked session exits to welcome */
@@ -7457,6 +7551,7 @@ window.addEventListener('offline', renderOnline);
       /* keep the saved account on network failure; clear only if the server says the session is truly invalid/expired */
       if (e && (e.code === 'SESSION_EXPIRED' || e.code === 'INVALID_SESSION')) {
         clearBalanceCache();
+        clearAccountCaches();
         clearSessionToken();
         state.sessionToken = null;
         state.profile = null;
@@ -7730,6 +7825,7 @@ function updateLatestButton(){
   /* ---- keep everything in step with the existing chart state ---- */
   var wasOn=false;
   setInterval(function(){
+    if(document.hidden) return;
     var on=onScreen();
     if(on&&!wasOn){ setTab('chart'); syncSoon(); }
     wasOn=on;
@@ -7786,7 +7882,7 @@ function updateLatestButton(){
       if(el) mo.observe(el,{childList:true,characterData:true,subtree:true});
     });
   }
-  setInterval(function(){ if(typeof state!=='undefined'&&state.screen==='wallet') renderSoon(); },1000);
+  setInterval(function(){ if(!document.hidden&&typeof state!=='undefined'&&state.screen==='wallet') renderSoon(); },1000);
 
   byId('wxEye').addEventListener('click',function(){ var e=byId('balanceEye'); if(e) e.click(); renderSoon(); });
   byId('wxInvite').addEventListener('click',function(){ if(typeof shareHomeInvite==='function') shareHomeInvite(); });
@@ -8044,8 +8140,9 @@ document.addEventListener('click',function(e){
   window.addEventListener('resize',close);
   /* keeps BTC / ETH amounts in step with live prices; closes the menu if the screen changes */
   setInterval(function(){
+    if(document.hidden) return;
     if(state.screen!=='home'){ close(); return; }
-    if(!document.hidden) refresh();
+    refresh();
   },1000);
 
   window.madarCurrency={format:format,close:close,current:current};

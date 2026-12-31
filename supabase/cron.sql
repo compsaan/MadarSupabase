@@ -98,3 +98,24 @@ select cron.schedule(
   '0 3 * * 0',
   $$ select public.madar_cleanup_notifications(); $$
 );
+
+-- Keep the markets Edge Function warm (speed batch 2026-12-31): a call
+-- every 4 minutes keeps its in-memory price cache fresh, so opening
+-- Markets directly answers instantly instead of paying a cold build.
+select cron.unschedule(jobid) from cron.job where jobname = 'madar-warm-markets';
+
+select cron.schedule(
+  'madar-warm-markets',
+  '*/4 * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'madar_project_url')
+           || '/functions/v1/markets',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'madar_publishable_key')
+    ),
+    body := '{}'::jsonb
+  );
+  $$
+);

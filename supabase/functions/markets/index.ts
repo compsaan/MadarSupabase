@@ -20,45 +20,48 @@ async function fetchTickers(): Promise<Record<string, Ticker>> {
     if (r.ok) for (const t of await r.json()) by[t.symbol] = t;
     purge();
   } catch { /* fall through to alternates */ }
-  if (COINS.some(([s]) => !by[s + "USDT"])) {
-    try {
-      const r = await fetch("https://api.binance.us/api/v3/ticker/24hr");
-      if (r.ok) for (const t of await r.json()) if (!by[t.symbol]) by[t.symbol] = t;
-      purge();
-    } catch { /* alternate below */ }
-  }
+  /* Alternates in parallel (was a sequential chain: US, then MEXC, then
+     KuCoin, then Kraken — the main cold-call cost). Priority is kept by
+     applying results in order and only filling still-missing coins. */
   const missing = COINS.filter(([s]) => !by[s + "USDT"]);
-  await Promise.all(missing.map(async ([s]) => {
-    try {
-      const r = await fetch(`https://api.mexc.com/api/v3/ticker/24hr?symbol=${s}USDT`);
-      if (!r.ok) return;
-      const t = await r.json();
-      if (t?.symbol) by[t.symbol] = { symbol: t.symbol, lastPrice: t.lastPrice,
+  if (missing.length) {
+    const [us, mexc, kucoin, kraken] = await Promise.all([
+      (async () => { try {
+        const r = await fetch("https://api.binance.us/api/v3/ticker/24hr", { signal: AbortSignal.timeout(3000) });
+        return r.ok ? await r.json() : null;
+      } catch { return null; } })(),
+      Promise.all(missing.map(async ([sym]) => { try {
+        const r = await fetch(`https://api.mexc.com/api/v3/ticker/24hr?symbol=${sym}USDT`, { signal: AbortSignal.timeout(3000) });
+        return r.ok ? await r.json() : null;
+      } catch { return null; } })),
+      (async () => { try {
+        if (by["ALTUSDT"]) return null;
+        const r = await fetch("https://api.kucoin.com/api/v1/market/stats?symbol=ALT-USDT", { signal: AbortSignal.timeout(3000) });
+        return r.ok ? (await r.json())?.data : null;
+      } catch { return null; } })(),
+      (async () => { try {
+        if (by["TONUSDT"]) return null;
+        const r = await fetch("https://api.kraken.com/0/public/Ticker?pair=TONUSD", { signal: AbortSignal.timeout(3000) });
+        return r.ok ? (await r.json())?.result?.TONUSD : null;
+      } catch { return null; } })(),
+    ]);
+    if (Array.isArray(us)) for (const t of us) if (!by[t.symbol]) by[t.symbol] = t;
+    purge();
+    for (const t of mexc) {
+      if (t?.symbol && !by[t.symbol]) by[t.symbol] = { symbol: t.symbol, lastPrice: t.lastPrice,
         priceChangePercent: String(Number(t.priceChangePercent) * 100),
         quoteVolume: t.quoteVolume, highPrice: t.highPrice, lowPrice: t.lowPrice, _source: "MEXC" } as Ticker;
-    } catch { /* named alternates below */ }
-  }));
-  purge();
-  if (!by["ALTUSDT"]) {
-    try {
-      const r = await fetch("https://api.kucoin.com/api/v1/market/stats?symbol=ALT-USDT");
-      const a = (await r.json())?.data;
-      if (a) by["ALTUSDT"] = { lastPrice: a.last, priceChangePercent: String(Number(a.changeRate) * 100),
-        quoteVolume: a.volValue, highPrice: a.high, lowPrice: a.low, _source: "KuCoin" };
-    } catch { /* reported by absence, never invented */ }
-  }
-  if (!by["TONUSDT"]) {
-    try {
-      const r = await fetch("https://api.kraken.com/0/public/Ticker?pair=TONUSD");
-      const t = (await r.json())?.result?.TONUSD;
-      if (t) {
-        const price = Number(t.c[0]), open = Number(t.o);
-        by["TONUSDT"] = { lastPrice: String(price),
-          priceChangePercent: String(open ? (price - open) / open * 100 : 0),
-          quoteVolume: String(Number(t.v[1]) * price), highPrice: String(t.h[1]),
-          lowPrice: String(t.l[1]), _source: "Kraken" };
-      }
-    } catch { /* reported by absence, never invented */ }
+    }
+    purge();
+    if (!by["ALTUSDT"] && kucoin) by["ALTUSDT"] = { lastPrice: kucoin.last, priceChangePercent: String(Number(kucoin.changeRate) * 100),
+      quoteVolume: kucoin.volValue, highPrice: kucoin.high, lowPrice: kucoin.low, _source: "KuCoin" };
+    if (!by["TONUSDT"] && kraken) {
+      const price = Number(kraken.c[0]), open = Number(kraken.o);
+      by["TONUSDT"] = { lastPrice: String(price),
+        priceChangePercent: String(open ? (price - open) / open * 100 : 0),
+        quoteVolume: String(Number(kraken.v[1]) * price), highPrice: String(kraken.h[1]),
+        lowPrice: String(kraken.l[1]), _source: "Kraken" };
+    }
   }
   purge();
   return by;
@@ -126,7 +129,12 @@ Deno.serve(async (req) => {
   return json(await buildMarkets());
 });
 
-async function buildMarkets() {
+let building: Promise<unknown> | null = null;
+function buildMarkets() {
+  if (!building) building = buildMarketsInner().finally(() => { building = null; });
+  return building;
+}
+async function buildMarketsInner() {
   const by = await fetchTickers();
   const updatedAt = new Date().toISOString();
   const markets = COINS.flatMap(([symbol, name]) => {
@@ -138,9 +146,17 @@ async function buildMarkets() {
       source: t._source || "Binance", source_updated_at: updatedAt, is_stale: false, sparkline_24h: [] as number[] }];
   });
   if (!markets.length) return { ok: false, error: "MARKETS_UNAVAILABLE", markets: [] };
-  const sparks = await sparklines(markets.map((m) => m.symbol));
-  for (const m of markets) m.sparkline_24h = sparks[m.symbol] || [];
   const body = { ok: true, source: "Binance", updated_at: updatedAt, is_stale: false, markets };
+  /* Cold start: never hold prices hostage to 101 sparkline calls. Answer
+     with real prices as soon as tickers land (sparklines get a short
+     grace window), then fill the cached copy in the background. */
+  const sparksPromise = sparklines(markets.map((m) => m.symbol)).then((sparks) => {
+    for (const m of markets) m.sparkline_24h = sparks[m.symbol] || [];
+    if (cache && cache.body === body) cache.at = Date.now();
+    return sparks;
+  }).catch(() => ({}));
+  await Promise.race([sparksPromise, new Promise((r) => setTimeout(r, 700))]);
   cache = { at: Date.now(), body };
+  try { (globalThis as any).EdgeRuntime?.waitUntil(sparksPromise); } catch { /* ignore */ }
   return body;
 }
