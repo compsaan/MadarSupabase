@@ -59,6 +59,14 @@ const TITLES: Record<string, Record<string, string>> = {
     pt: "Falha na transferência", zh: "转账失败",
     hi: "ट्रांसफ़र विफل", ur: "منتقلی ناکام",
   },
+  transfer_pending_in: {
+    ar: "تحويل قيد المعالجة", en: "Transfer being processed",
+    es: "Transferencia en proceso", fr: "Transfert en cours",
+    de: "Überweisung in Bearbeitung", tr: "Transfer işleniyor",
+    ru: "Перевод обрабатывается", pt: "Transferência em processamento",
+    zh: "转账处理中", hi: "ट्रांसफ़र प्रक्रिया में है",
+    ur: "منتقلی زیرِ کارروائی ہے",
+  },
   deposit_new: { ar: "طلب إيداع جديد" },
   withdrawal_new: { ar: "طلب سحب جديد" },
   transfer_new: { ar: "طلب تحويل جديد" },
@@ -109,11 +117,97 @@ async function fcmAccessToken(sa: Record<string, string>): Promise<string> {
   return data.access_token;
 }
 
+async function sendToTokens(
+  n: Record<string, string>, validateOnly: boolean,
+): Promise<string> {
+  const raw = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
+  if (!raw) return "fcm_secret_missing";
+  // Routing (owner's rules): a NEW money request alerts the admin
+  // app ONLY. The transfer recipient is alerted externally when the
+  // request is created (transfer_pending_in) and again on the
+  // decision; the sender/requester is alerted on the decision.
+  const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new"].includes(n.type);
+  const tokens = isAdminAlert
+    ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language,updated_at&order=updated_at.desc`)
+    : await rest(
+        `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language,updated_at&order=updated_at.desc`);
+  if (!tokens?.length) return isAdminAlert ? "no_admin_tokens" : "no_tokens";
+  const sa = JSON.parse(raw);
+  const access = await fcmAccessToken(sa);
+  const generation = Number(n.push_generation || 0);
+  let sent = 0;
+  const errors: Record<string, number> = {};
+  const seen = new Set<string>();
+  for (const row of tokens) {
+    if (!row.push_token || seen.has(row.push_token)) continue;
+    seen.add(row.push_token);
+    const lang = String(row.language || "ar");
+    const title = (TITLES[n.type]?.[lang] || n.title_ar)
+      .slice(0, n.type === "admin_message" ? 60 : 30);
+    const body = String(n.body_ar || "")
+      .slice(0, n.type === "admin_message" ? 120 : 35);
+    const r = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          validate_only: validateOnly,
+          message: {
+            token: row.push_token,
+            notification: { title, body },
+            data: {
+              link: n.link || "wallet",
+              // Per-event id: the same bell row pushes twice over its
+              // life (pending, then result) and the app dedupes
+              // externally by this id, so each event needs its own.
+              notification_id: `${n.id}:${generation}`,
+              type: n.type, title, body,
+            },
+            android: {
+              priority: "HIGH",
+              notification: {
+                channel_id: isAdminAlert
+                  ? "madar_admin_notifications" : "madar_notifications",
+                icon: "ic_stat_madar",
+              },
+            },
+          },
+        }),
+      });
+    if (r.ok) { sent++; continue; }
+    // Record WHY each token failed (never the token itself) and
+    // retire dead tokens so they stop masking the live device in
+    // the accepted/total count.
+    let code = `HTTP_${r.status}`;
+    try {
+      const err = (await r.json())?.error;
+      code = err?.details?.find((d: Record<string, string>) => d.errorCode)
+        ?.errorCode || err?.status || code;
+    } catch { /* keep HTTP code */ }
+    errors[code] = (errors[code] || 0) + 1;
+    if (["UNREGISTERED", "SENDER_ID_MISMATCH"].includes(code)) {
+      const table = isAdminAlert ? "admin_push_tokens" : "push_tokens";
+      await rest(`${table}?push_token=eq.${encodeURIComponent(row.push_token)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "inactive", updated_at: new Date().toISOString() }),
+      }).catch(() => {});
+    }
+  }
+  const errText = Object.entries(errors)
+    .map(([c, k]) => `${c}:${k}`).join(",");
+  return `fcm_accepted:${sent}/${seen.size}` + (errText ? `;errors:${errText}` : "");
+}
+
 async function deliver(n: Record<string, string>): Promise<string> {
-  // Claim once: a concurrent or repeated call gets no row and sends nothing.
+  // Claim once per push_generation: a concurrent or repeated call
+  // for the same event gets no row and sends nothing, while the
+  // next event on the same bell row (decision after pending) has a
+  // higher generation and claims independently.
+  const generation = Number(n.push_generation || 0);
   const stale = new Date(Date.now() - 2 * 60 * 1000).toISOString();
   const claimed = await rest(
-    `notifications?id=eq.${n.id}&push_sent_at=is.null&or=(push_claimed_at.is.null,push_claimed_at.lt.${stale})`,
+    `notifications?id=eq.${n.id}&push_generation=eq.${generation}&push_sent_at=is.null&or=(push_claimed_at.is.null,push_claimed_at.lt.${stale})`,
     {
       method: "PATCH",
       headers: { Prefer: "return=representation" },
@@ -121,68 +215,23 @@ async function deliver(n: Record<string, string>): Promise<string> {
     });
   if (!claimed?.length) return "already_claimed_or_sent";
 
-  let result = "no_tokens";
+  let result: string;
   const attempts = Number(n.push_attempts || 0) + 1;
   try {
-    const raw = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
-    if (!raw) {
-      result = "fcm_secret_missing";
-    } else {
-      // Routing (owner's rule): a NEW deposit request alerts the admin
-      // app ONLY — never the customer platform. The decision
-      // (approved/rejected) alerts the requesting user in the platform.
-      const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new"].includes(n.type);
-      const tokens = isAdminAlert
-        ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language`)
-        : await rest(
-            `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language`);
-      if (isAdminAlert && !tokens?.length) result = "no_admin_tokens";
-      if (tokens?.length) {
-        const sa = JSON.parse(raw);
-        const access = await fcmAccessToken(sa);
-        let sent = 0;
-        const seen = new Set<string>();
-        for (const row of tokens) {
-          if (!row.push_token || seen.has(row.push_token)) continue;
-          seen.add(row.push_token);
-          const lang = String(row.language || "ar");
-          const title = TITLES[n.type]?.[lang] || n.title_ar;
-          const r = await fetch(
-            `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
-            {
-              method: "POST",
-              headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-              body: JSON.stringify({ message: {
-                token: row.push_token,
-                notification: { title: title.slice(0, n.type === "admin_message" ? 60 : 30), body: String(n.body_ar || "").slice(0, n.type === "admin_message" ? 120 : 35) },
-                data: { link: n.link || "wallet", notification_id: n.id, type: n.type },
-                android: {
-                  priority: "HIGH",
-                  notification: {
-                    channel_id: isAdminAlert
-                      ? "madar_admin_notifications" : "madar_notifications",
-                    icon: "ic_stat_madar",
-                  },
-                },
-              } }),
-            });
-          if (r.ok) sent++;
-        }
-        result = `fcm_accepted:${sent}/${seen.size}`;
-      }
-    }
+    result = await sendToTokens(n, false);
   } catch (e) {
     result = `error:${String(e).slice(0, 120)}`;
   }
-  // A failed send is NOT marked sent: the per-minute sweep retries it
-  // (claim goes stale after 2 minutes), up to 10 attempts. Only a
-  // delivered / no-token outcome closes the notification.
-  // no_admin_tokens also retries: the admin app registers its token on
-  // first open after updating, and the alert must not be lost meanwhile
-  // (it still never falls back to the customer platform).
-  const failed = result.startsWith("error:") || result === "fcm_secret_missing" ||
-    result === "no_admin_tokens";
-  await rest(`notifications?id=eq.${n.id}`, {
+  // A failed send is NOT marked sent: the per-minute sweep retries
+  // it (claim goes stale after 2 minutes), up to 10 attempts. That
+  // includes zero accepted (every token failed) and no token yet
+  // (the device may register when the app is next opened). Only a
+  // send FCM accepted for at least one token closes the event.
+  // Finalising is generation-scoped so a slow pending-event send
+  // can never overwrite the decision event that replaced it.
+  const accepted = Number(result.match(/^fcm_accepted:(\d+)\//)?.[1] || 0);
+  const failed = accepted === 0;
+  await rest(`notifications?id=eq.${n.id}&push_generation=eq.${generation}`, {
     method: "PATCH",
     body: JSON.stringify({
       push_attempts: attempts,
@@ -196,15 +245,17 @@ async function deliver(n: Record<string, string>): Promise<string> {
 Deno.serve(async (req) => {
   let body: Record<string, string> = {};
   try { body = await req.json(); } catch { /* sweep */ }
-  // transfer_pending_in is internal-only: the recipient's external
-  // push fires when that same row transforms into the decision result.
-  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message";
+  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
-        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts`)
+        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation`)
     : await rest(`notifications?type=in.(${types})&push_sent_at=is.null` +
-        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts&order=created_at.asc&limit=20`);
+        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation&order=created_at.asc&limit=20`);
   const results: string[] = [];
-  for (const n of rows || []) results.push(await deliver(n));
+  for (const n of rows || []) {
+    results.push(body.validate_only
+      ? await sendToTokens(n, true).catch((e) => `error:${String(e).slice(0, 120)}`)
+      : await deliver(n));
+  }
   return Response.json({ ok: true, checked: (rows || []).length, results });
 });
