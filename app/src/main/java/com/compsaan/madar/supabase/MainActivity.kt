@@ -1038,7 +1038,7 @@ class MainActivity : ComponentActivity() {
         File(File(filesDir, "platform"), "index.html")
 
     private fun platformVersionOf(html: String): String =
-        Regex("var V=\\"([0-9]{8}u[0-9]+)\\"").find(html)?.groupValues?.get(1) ?: ""
+        Regex("var V=\"([0-9]{8}u[0-9]+)\"").find(html)?.groupValues?.get(1) ?: ""
 
     private fun comparePlatformVersions(a: String, b: String): Int {
         fun parts(v: String): Pair<String, Int> {
