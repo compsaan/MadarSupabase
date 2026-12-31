@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
     private var triedMirror = false
     @Volatile private var currentPlatformHash = ""
     @Volatile private var currentPlatformVersion = ""
+    @Volatile private var displayedPlatformVersion = ""
     @Volatile private var localPlatformHtml: String? = null
     private var lastBackPress = 0L
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -1108,6 +1109,7 @@ class MainActivity : ComponentActivity() {
         }
         currentPlatformHash = ""
         currentPlatformVersion = platformVersionOf(html)
+        displayedPlatformVersion = currentPlatformVersion
         localPlatformHtml = html
         pageLoaded = true
         webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
@@ -1131,7 +1133,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var platformVersionCheckDone = false
     @Volatile private var platformCheckStartedAt = 0L
     @Volatile private var lastPlatformCheckAt = 0L
-    private var platformReloadDone = false
+    @Volatile private var platformUpdateRetries = 0
     @Volatile private var platformFetchInFlight = false
 
     // Non-blocking: if the published platform changed since last launch,
@@ -1153,11 +1155,16 @@ class MainActivity : ComponentActivity() {
     // the splash is still up, the new copy reloads behind it;
     // otherwise it applies on the next open — no flash, no cache
     // clear, session untouched.
+    private val platformFetchConns =
+        java.util.Collections.synchronizedList(mutableListOf<HttpURLConnection>())
+
     private fun fetchPlatform(url: String): String? {
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
+            platformFetchConns.add(conn)
             conn.connectTimeout = 6000; conn.readTimeout = 30000
             conn.setRequestProperty("Cache-Control", "no-cache")
+            conn.setRequestProperty("Pragma", "no-cache")
             conn.setRequestProperty("Accept-Encoding", "gzip")
             if (conn.responseCode != 200) return null
             val raw = conn.inputStream
@@ -1170,30 +1177,54 @@ class MainActivity : ComponentActivity() {
     }
 
     // Tiny version probe first (platform-version.json, ~30 bytes)
-    // from Pages and raw GitHub in parallel; first answer wins.
+    // from Pages, raw GitHub and the pinned jsDelivr mirror. The
+    // NEWEST answer wins, never the first: a CDN/proxy cache can
+    // answer instantly with yesterday's version while the fresh
+    // source is still in flight, and first-answer-wins made the
+    // app conclude "already newest" and never download the edit.
     private fun fetchPublishedPlatformVersion(): String {
         val results = java.util.concurrent.LinkedBlockingQueue<String>()
         val urls = listOf(
             PRIMARY_URL + "platform-version.json",
-            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-version.json"
+            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-version.json",
+            mirrorUrl().removeSuffix("index.html") + "platform-version.json"
         )
-        urls.forEach { url ->
+        val threads = urls.map { url ->
             Thread {
                 try {
                     val conn = URL(url + "?t=" + System.currentTimeMillis())
                         .openConnection() as HttpURLConnection
                     conn.connectTimeout = 4000; conn.readTimeout = 4000
                     conn.setRequestProperty("Cache-Control", "no-cache")
+                    conn.setRequestProperty("Pragma", "no-cache")
                     if (conn.responseCode == 200) {
                         val v = JSONObject(
                             conn.inputStream.bufferedReader().readText()
                         ).optString("version")
                         if (v.isNotEmpty()) results.offer(v)
                     }
-                } catch (e: Exception) { /* other source may answer */ }
+                } catch (e: Exception) { /* other sources may answer */ }
             }.apply { isDaemon = true; start() }
         }
-        return results.poll(5, java.util.concurrent.TimeUnit.SECONDS) ?: ""
+        var best = ""
+        val deadline = System.currentTimeMillis() + 4000L
+        // Collect briefly: stop early once every source answered or
+        // an answer newer than what is displayed is in hand and the
+        // remaining sources have had a short grace period.
+        var graceDeadline = Long.MAX_VALUE
+        while (System.currentTimeMillis() < deadline &&
+            System.currentTimeMillis() < graceDeadline) {
+            val v = results.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+            if (v != null) {
+                if (best.isEmpty() || comparePlatformVersions(v, best) > 0) best = v
+                if (comparePlatformVersions(best, displayedPlatformVersion) > 0 &&
+                    graceDeadline == Long.MAX_VALUE) {
+                    graceDeadline = System.currentTimeMillis() + 600L
+                }
+            }
+            if (threads.none { it.isAlive } && results.isEmpty()) break
+        }
+        return best
     }
 
     private fun checkPlatformUpdateInBackground(force: Boolean = false) {
@@ -1201,7 +1232,7 @@ class MainActivity : ComponentActivity() {
         val now = System.currentTimeMillis()
         if (platformUpdateChecked && !force) return
         // Re-checks on resume are throttled, never spammed.
-        if (force && now - lastPlatformCheckAt < 30000L) return
+        if (force && now - lastPlatformCheckAt < 10000L) return
         platformUpdateChecked = true
         platformFetchInFlight = true
         platformCheckStartedAt = now
@@ -1220,20 +1251,33 @@ class MainActivity : ComponentActivity() {
                 // continues for the other sources — first VALID
                 // AND NEW copy wins, never first answer.
                 val results = java.util.concurrent.LinkedBlockingQueue<String>()
+                // Staggered, mirror first: three parallel downloads
+                // of the same 1.5MB file on a weak connection split
+                // the bandwidth three ways and all three crawl.
+                // Start the mirror (fastest on the user's network),
+                // add the next source only if it has not delivered
+                // within a few seconds, disconnect the losers.
                 val urls = listOf(
+                    mirrorUrl(),
                     PRIMARY_URL,
-                    "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html",
-                    mirrorUrl()
+                    "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html"
                 )
-                val threads = urls.map { url ->
-                    Thread { fetchPlatform(url)?.let { results.offer(it) } }
-                        .apply { isDaemon = true; start() }
-                }
+                val threads = mutableListOf<Thread>()
                 var html: String? = null
-                val deadline = System.currentTimeMillis() + 60000L
+                val deadline = System.currentTimeMillis() + 90000L
+                var nextSource = 0
+                var nextSourceAt = 0L
                 while (html == null && System.currentTimeMillis() < deadline) {
+                    if (nextSource < urls.size &&
+                        System.currentTimeMillis() >= nextSourceAt) {
+                        val url = urls[nextSource++]
+                        threads.add(
+                            Thread { fetchPlatform(url)?.let { results.offer(it) } }
+                                .apply { isDaemon = true; start() })
+                        nextSourceAt = System.currentTimeMillis() + 6000L
+                    }
                     val candidate = results.poll(
-                        5, java.util.concurrent.TimeUnit.SECONDS) ?: continue
+                        500, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
                     val v = platformVersionOf(candidate)
                     val acceptable = if (target.isNotEmpty()) {
                         comparePlatformVersions(v, target) >= 0
@@ -1242,8 +1286,30 @@ class MainActivity : ComponentActivity() {
                     }
                     if (acceptable) html = candidate
                 }
+                synchronized(platformFetchConns) {
+                    platformFetchConns.forEach { try { it.disconnect() } catch (e: Exception) {} }
+                    platformFetchConns.clear()
+                }
                 threads.forEach { it.interrupt() }
-                val newHtml = html ?: return@Thread
+                val newHtml = html
+                if (newHtml == null) {
+                    // A newer platform exists but the download did
+                    // not land (weak network): retry shortly in the
+                    // same session instead of waiting for a reopen
+                    // the user may not do.
+                    if (target.isNotEmpty() &&
+                        comparePlatformVersions(target, displayedPlatformVersion) > 0 &&
+                        platformUpdateRetries < 6) {
+                        platformUpdateRetries++
+                        splashHandler.postDelayed({
+                            platformFetchInFlight = false
+                            lastPlatformCheckAt = 0L
+                            checkPlatformUpdateInBackground(force = true)
+                        }, 20000L)
+                    }
+                    return@Thread
+                }
+                platformUpdateRetries = 0
                 val version = platformVersionOf(newHtml)
                 val hash = sha256(newHtml)
                 if (currentPlatformHash.isEmpty()) {
@@ -1262,12 +1328,15 @@ class MainActivity : ComponentActivity() {
                         // applies on next open.
                         return@runOnUiThread
                     }
-                    // Apply in THIS open, once: brief splash cover,
-                    // session untouched (native storage), instant
-                    // re-entry from the local copy. Deferring to a
-                    // next open is what made edits "not arrive".
-                    if (!platformReloadDone) {
-                        platformReloadDone = true
+                    // Apply in THIS open, every time a newer
+                    // platform lands: brief splash cover, session
+                    // untouched (native storage), instant re-entry
+                    // from the local copy. The old once-per-session
+                    // flag meant the second publish of an evening
+                    // was downloaded and stored but never shown
+                    // until a force-close — edits "not arriving".
+                    if (comparePlatformVersions(
+                            version, displayedPlatformVersion) > 0) {
                         showSplashCover()
                         loadEmbeddedPlatform()
                     }
@@ -1527,13 +1596,13 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20261231u11"
+        private const val EMBEDDED_PLATFORM_VERSION = "20261231u18"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
         // hidden_files/update-mirror-pin.py before each real release.
-        private const val MIRROR_COMMIT = "4d421c606c90e979d457c9a9c82e3d8d1a035f32"
-        private const val MIRROR_PIN_PUBLISHED_AT = 1798545617449L
+        private const val MIRROR_COMMIT = "b650619d04df92940283dd7c38d3010df86bec30"
+        private const val MIRROR_PIN_PUBLISHED_AT = 1798746598049L
         private val MIRROR_PIN_URLS = listOf(
             "https://compsaan.github.io/MadarSupabase/platform-mirror.json",
             "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json",
