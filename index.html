@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u8";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u9";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2267,9 +2267,9 @@ html[dir="ltr"] #app .screen#screen-notifications .switch input:checked+i::after
 #app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:end;font-variant-numeric:tabular-nums}
 html[dir="ltr"] #app .screen#screen-notifications .notif-amt{text-align:left}
 #app .screen#screen-notifications .notif-amt small{color:#9a958c;font-weight:700}
-#app .screen#screen-notifications .notif-coin{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:#161616}
-#app .screen#screen-notifications .notif-coin .coin-ico,#app .screen#screen-notifications .notif-coin .coin-fallback{width:44px;height:44px}
-#app .screen#screen-notifications .notif-coin svg,#app .screen#screen-notifications .notif-coin img{width:44px;height:44px;display:block;object-fit:cover}
+#app .screen#screen-notifications .notif-coin{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:transparent}
+#app .screen#screen-notifications .notif-coin .coin-ico,#app .screen#screen-notifications .notif-coin .coin-fallback{width:38px;height:38px}
+#app .screen#screen-notifications .notif-coin svg,#app .screen#screen-notifications .notif-coin img{width:38px;height:38px;display:block;object-fit:cover}
 #app .screen#screen-notifications .notif-up{color:#2ecc71}
 #app .screen#screen-notifications .notif-down{color:#ff5a5a}
 #app .screen#screen-notifications .notif-empty{background:#0A0A0A;border:1px solid #242424;border-radius:22px;padding:26px 16px;text-align:center;color:#9A9996;font-size:13.5px}
