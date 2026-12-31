@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2026-12-31.2">
+<meta name="madar-admin-version" content="2026-12-31.3">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
   body{margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-  .wrap{max-width:480px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px 40px}
+  .wrap{max-width:480px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
   header{display:flex;align-items:center;gap:10px}
   .logo{width:38px;height:38px;border-radius:10px;object-fit:cover;display:block}
   h1{font-size:21px;margin:0}
@@ -82,6 +82,13 @@
   textarea{width:100%;background:#101010;border:1px solid #2a2a2a;border-radius:12px;padding:14px;color:#fff;font-size:16px;font-family:inherit;resize:vertical;min-height:76px}
   textarea:focus{outline:none;border-color:#FFB800}
   .audience{color:#FFD35C;font-size:13.5px;margin-top:12px}
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(5,5,5,.97);border-top:1px solid #262626;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .bottom-nav-inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .bottom-nav button{position:relative;border:0;background:transparent;color:#9a9a9a;border-radius:13px;padding:7px 2px 6px;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}
+  .bottom-nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bottom-nav button.active{color:#FFB800;background:#1a1402}
+  .nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;border-radius:999px;background:#FFB800;color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+  .page[hidden]{display:none!important}
   .note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
 </style>
 </head>
@@ -283,7 +290,7 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       <button class="ghost" id="logoutBtn">خروج</button>
     </div>
   </header>
-  <p class="sub">إحصائيات سريعة · رسائل للمستخدمين · طلبات المال</p>
+  <p class="sub" id="pageSub">إحصائيات سريعة وحجم قاعدة البيانات</p>
 
   <form id="loginForm">
     <div class="field"><label class="f" for="password">كلمة سر الإدارة</label>
@@ -311,8 +318,8 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
   </form>
 
   <main id="panel" hidden>
-    <section class="section">
-      <h2 class="section-title">إحصائيات سريعة</h2>
+    <section class="section page" data-page="home">
+      <h2 class="section-title">الرئيسية</h2>
       <p class="section-sub">نظرة مختصرة على المنصة وقاعدة البيانات.</p>
       <div class="db-card" id="dbCard">
         <div class="db-head"><span class="db-title">حجم قاعدة البيانات</span><span class="db-pct" id="dbPct">…</span></div>
@@ -330,8 +337,8 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       </div>
     </section>
 
-    <section class="section">
-      <h2 class="section-title">إرسال رسالة</h2>
+    <section class="section page" data-page="messages" hidden>
+      <h2 class="section-title">الرسائل</h2>
       <p class="section-sub">رسالة مختصرة توصل شعاراً خارجياً وبالجرس. اختر قالباً جاهزاً أو اكتب بنفسك، وعدّل قبل الإرسال.</p>
       <div class="chips" id="templateChips"></div>
       <label class="f" style="margin-top:14px">الفئة</label>
@@ -345,20 +352,29 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       <div class="msg" id="sendMsg" hidden></div>
     </section>
 
-    <section class="section">
+    <section class="section page" data-page="requests" hidden>
       <h2 class="section-title">طلبات المال</h2>
       <p class="section-sub">إيداع وسحب وتحويل بمكان واحد، وكل طلب اعتماد أو رفض.</p>
       <div class="note">السحب والتحويل لسا ما تفعّلوا للمستخدم بالمنصة، فما بيوصلوا طلبات منهن هلأ. مكانهن وقواعدهن جاهزة هون، وبيشتغلوا أول ما يتفعّلوا بالمنصة.</div>
-      <div class="tabs">
-        <button id="tabPending" class="active">المعلّقة<span class="badge" id="pendingCount">0</span></button>
-        <button id="tabHistory">السجل</button>
-      </div>
       <div class="msg" id="panelMsg" hidden></div>
       <section id="pendingList"></section>
-      <section id="historyList" hidden></section>
+    </section>
+
+    <section class="section page" data-page="history" hidden>
+      <h2 class="section-title">السجل</h2>
+      <p class="section-sub">الطلبات المحسومة: المعتمدة والمرفوضة.</p>
+      <section id="historyList"></section>
     </section>
   </main>
 </div>
+<nav class="bottom-nav" id="bottomNav" hidden aria-label="أقسام الإدارة">
+  <div class="bottom-nav-inner">
+    <button type="button" data-nav="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>الرئيسية</button>
+    <button type="button" data-nav="requests"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>الطلبات<span class="nav-badge" id="pendingCount" hidden>0</span></button>
+    <button type="button" data-nav="history"><svg viewBox="0 0 24 24"><path d="M4 5a8 8 0 1 1-1 6"/><path d="M3 4v5h5M12 8v5l3.5 2"/></svg>السجل</button>
+    <button type="button" data-nav="messages"><svg viewBox="0 0 24 24"><path d="M4 6h16v11H9l-5 4z"/></svg>الرسائل</button>
+  </div>
+</nav>
 <div class="modal-back" id="confirmBack" hidden>
   <div class="modal" role="alertdialog" aria-modal="true">
     <p id="confirmText"></p>
@@ -491,11 +507,11 @@ function cardHtml(d, decided) {
 function render() {
   const pending = deposits.filter(d => d.status === 'pending');
   const history = deposits.filter(d => d.status !== 'pending');
-  $('pendingCount').textContent = pending.length;
+  $('pendingCount').textContent = pending.length; $('pendingCount').hidden = !pending.length;
   $('pendingList').innerHTML = pending.length
     ? pending.map(d => cardHtml(d, false)).join('')
     : '<div class="empty">لا طلبات مال معلّقة</div>';
-  $('historyList').innerHTML = '<h2>سجل الطلبات</h2>' + (history.length
+  $('historyList').innerHTML = (history.length
     ? history.map(d => cardHtml(d, true)).join('')
     : '<div class="empty">لا طلبات محسومة بعد</div>');
 }
@@ -530,6 +546,7 @@ async function enter() {
   $('loginForm').hidden = true;
   $('setupForm').hidden = true;
   $('panel').hidden = false;
+  $('bottomNav').hidden = false;
   $('topActions').hidden = false;
   try { await load(); }
   catch (e) {
@@ -699,6 +716,7 @@ $('confirmYes').addEventListener('click', async () => {
     if (/NOT_ADMIN/.test(err.message)) {
       clearToken();
       $('panel').hidden = true;
+      $('bottomNav').hidden = true;
       $('topActions').hidden = true;
       $('loginForm').hidden = false;
       showMsg($('loginMsg'), 'انتهت جلسة الإدارة. ادخل بكلمة السر مجدداً ثم نفّذ القرار.', true);
@@ -826,14 +844,21 @@ async function doSend() {
 }
 renderChips();
 
-$('tabPending').addEventListener('click', () => {
-  $('tabPending').classList.add('active'); $('tabHistory').classList.remove('active');
-  $('pendingList').hidden = false; $('historyList').hidden = true;
-});
-$('tabHistory').addEventListener('click', () => {
-  $('tabHistory').classList.add('active'); $('tabPending').classList.remove('active');
-  $('pendingList').hidden = true; $('historyList').hidden = false;
-});
+const PAGE_SUBS = {
+  home: 'إحصائيات سريعة وحجم قاعدة البيانات',
+  requests: 'طلبات الإيداع والسحب والتحويل المعلّقة',
+  history: 'سجل الطلبات المحسومة',
+  messages: 'إرسال رسائل مختصرة لفئات المستخدمين'
+};
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(el => { el.hidden = el.dataset.page !== page; });
+  document.querySelectorAll('[data-nav]').forEach(el =>
+    el.classList.toggle('active', el.dataset.nav === page));
+  $('pageSub').textContent = PAGE_SUBS[page] || '';
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-nav]').forEach(el =>
+  el.addEventListener('click', () => showPage(el.dataset.nav)));
 $('refreshBtn').addEventListener('click', () => load().catch(() =>
   showMsg($('panelMsg'), 'تعذر التحديث.', true)));
 $('logoutBtn').addEventListener('click', async () => {
