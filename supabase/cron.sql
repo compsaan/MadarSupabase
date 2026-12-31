@@ -50,7 +50,8 @@ select cron.schedule(
 -- gift, session, trade, ...) do not exist yet. Rules by type:
 --   price_alert                              -> delete after 10 days
 --   system/admin (anything else)             -> delete after 30 days
---   money (deposit*/withdraw*/transfer*)     -> delete after 90 days
+--   money (deposit*/withdraw*/transfer*)     -> delete after 150 days
+--   (five months; owner changed 90 -> 150 later on 2026-12-31)
 -- Only the notification row is deleted; the transactions table (wallet
 -- history) is never touched. There is no gift-expiry column on
 -- notifications (verified 2026-12-31), so gifts follow the plain
@@ -73,7 +74,7 @@ begin
 
   delete from public.notifications
    where type ~ '^(deposit|withdraw|transfer)(_|$)'
-     and created_at < now() - interval '90 days';
+     and created_at < now() - interval '150 days';
   get diagnostics n_money = row_count;
 
   delete from public.notifications
