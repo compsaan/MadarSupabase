@@ -49,6 +49,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -443,7 +445,7 @@ class MainActivity : ComponentActivity() {
         view.evaluateJavascript(PLATFORM_PAINTED_JS) { result ->
             if (generation != splashGeneration || splashHidden || splashHideRequested) return@evaluateJavascript
             val paintedReady = result != null && result.contains("yes")
-            if (paintedReady && updateGateOpen()) {
+            if (paintedReady && updateGateOpen() && platformGateOpen()) {
                 val requestId = ++visualStateRequestId
                 var lifted = false
                 fun lift() {
@@ -474,6 +476,18 @@ class MainActivity : ComponentActivity() {
         if (updateCheckDone) return true
         if (updateCheckStartedAt == 0L) return true
         return System.currentTimeMillis() - updateCheckStartedAt > 2500L
+    }
+
+    // Same bounded gate for the platform-content check: the splash
+    // lifts only after it answers (capped at the same 2.5s window as
+    // the update check, both running in parallel from first open), so
+    // a needed reload happens behind the splash before home — never
+    // a second open over the platform. A check slower than the cap
+    // never stalls the open; its reload is deferred to the next open.
+    private fun platformGateOpen(): Boolean {
+        if (platformCheckDone) return true
+        if (platformCheckStartedAt == 0L) return true
+        return System.currentTimeMillis() - platformCheckStartedAt > 2500L
     }
 
     private fun buildOfflineView(): LinearLayout {
@@ -954,44 +968,107 @@ class MainActivity : ComponentActivity() {
 
     private fun loadPlatform() {
         triedMirror = false
+        val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
+        // A platform change found after the splash had already lifted
+        // on a previous open is applied here, before the first load,
+        // so it arrives under the splash instead of as a flash reload
+        // over home. The one-time migration from the old server-stamp
+        // check likewise starts from a fresh cache exactly once.
+        if (prefs.getBoolean("platform_reload_pending", false) ||
+            !prefs.getBoolean("platform_hash_migrated", false)
+        ) {
+            webView.clearCache(true)
+            prefs.edit().putBoolean("platform_reload_pending", false)
+                .putBoolean("platform_hash_migrated", true).apply()
+        }
         webView.loadUrl(PRIMARY_URL)
         checkPlatformUpdateInBackground()
         refreshMirrorPinInBackground()
     }
 
     private var platformUpdateChecked = false
+    @Volatile private var platformCheckDone = false
+    @Volatile private var platformCheckStartedAt = 0L
+    private var platformReloadDone = false
 
     // Non-blocking: if the published platform changed since last launch,
     // clear the WebView cache and reload once so fixes arrive promptly
     // without slowing the normal cached open.
+    //
+    // The comparison fingerprint is a SHA-256 of the platform file's
+    // own content — never a server header. The old ETag/Last-Modified
+    // stamp changed on every request even when the file was identical,
+    // so the app believed a new platform existed at every open and
+    // reloaded with a flash every time. Content bytes do not lie:
+    // same file, same hash, no reload.
     private fun checkPlatformUpdateInBackground() {
         if (platformUpdateChecked) return
         platformUpdateChecked = true
+        platformCheckStartedAt = System.currentTimeMillis()
         Thread {
             try {
                 val conn = URL(PRIMARY_URL).openConnection() as HttpURLConnection
-                conn.requestMethod = "HEAD"
-                conn.connectTimeout = 4000; conn.readTimeout = 4000
+                conn.connectTimeout = 4000; conn.readTimeout = 10000
                 conn.setRequestProperty("Cache-Control", "no-cache")
+                conn.setRequestProperty("Accept-Encoding", "gzip")
                 if (conn.responseCode != 200) return@Thread
-                val stamp = conn.getHeaderField("ETag")
-                    ?: conn.getHeaderField("Last-Modified") ?: return@Thread
+                // Hash the decompressed content: gzip framing can vary
+                // between responses, the file itself cannot.
+                val raw = conn.inputStream
+                val stream = if ((conn.contentEncoding ?: "").contains("gzip", true)) {
+                    GZIPInputStream(raw)
+                } else raw
+                val digest = MessageDigest.getInstance("SHA-256")
+                var total = 0L
+                stream.use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        digest.update(buffer, 0, read)
+                        total += read
+                    }
+                }
+                // An error/placeholder page is not the platform; never
+                // let it trigger a reload or overwrite the known hash.
+                if (total < 10000L) return@Thread
+                val hash = digest.digest().joinToString("") { "%02x".format(it) }
                 val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
-                val known = prefs.getString("platform_stamp", null)
-                if (known == stamp) return@Thread
-                prefs.edit().putString("platform_stamp", stamp).apply()
-                if (known != null) {
-                    runOnUiThread {
-                        if (updateView.visibility != View.VISIBLE) {
-                            // Cover first, then reload: the new platform
-                            // loads behind the splash, never over black.
-                            showSplashCover()
+                val known = prefs.getString("platform_content_hash", null)
+                if (known == hash) return@Thread
+                prefs.edit().putString("platform_content_hash", hash).apply()
+                if (known == null) return@Thread
+                runOnUiThread {
+                    if (updateView.visibility == View.VISIBLE) {
+                        // Forced update owns the screen; the new
+                        // platform applies on the next open instead.
+                        prefs.edit().putBoolean("platform_reload_pending", true).apply()
+                    } else if (!splashHidden && !splashHideRequested) {
+                        // Splash still up (the gate held it): reload
+                        // once behind it, before home. Bumping the
+                        // generation retires the old page's wait loop
+                        // so it cannot lift the splash mid-reload.
+                        if (!platformReloadDone) {
+                            platformReloadDone = true
+                            splashGeneration++
+                            splashShownAt = System.currentTimeMillis() - 1600L
+                            splashView.animate().cancel()
+                            splashView.alpha = 1f
+                            splashView.visibility = View.VISIBLE
+                            splashView.bringToFront()
+                            armSplashWatchdog()
                             webView.clearCache(true)
                             webView.reload()
                         }
+                    } else {
+                        // Splash already lifted (check slower than the
+                        // gate cap): never flash-reload over home.
+                        // Apply before the first load next open.
+                        prefs.edit().putBoolean("platform_reload_pending", true).apply()
                     }
                 }
             } catch (e: Exception) { /* offline/slow: keep cached platform */ }
+            finally { platformCheckDone = true }
         }.start()
     }
 
