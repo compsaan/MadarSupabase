@@ -256,7 +256,11 @@ class MainActivity : ComponentActivity() {
                     // downloads the whole file, and running it beside
                     // the first load starved weak connections and
                     // pushed the open past the splash watchdog.
-                    checkPlatformUpdateInBackground()
+                    // Let the open finish first: downloading the
+                    // whole platform beside first paint competes
+                    // for CPU/bandwidth on weak phones.
+                    splashHandler.postDelayed(
+                        { checkPlatformUpdateInBackground() }, 4000)
                     view.evaluateJavascript(BACK_BRIDGE_JS, null)
                     injectPushToken()
                     if (openBellOnLoad) { openBellOnLoad = false; openBell() }
@@ -491,8 +495,8 @@ class MainActivity : ComponentActivity() {
     private fun waitForPlatformReady(view: WebView, attempt: Int) {
         if (splashHidden || splashHideRequested) return
         val generation = splashGeneration
-        if (attempt > 150) {
-            // 15s absolute ceiling: embedded platform is local, so
+        if (attempt > 60) {
+            // 6s absolute ceiling: embedded platform is local, so
             // lift the splash onto it rather than ever hanging.
             splashHidden = true
             splashView.visibility = View.GONE
@@ -511,7 +515,7 @@ class MainActivity : ComponentActivity() {
                 }
                 // Fallback only if the visual-state callback never fires
                 // (e.g. app backgrounded mid-boot); the frame is ready.
-                splashHandler.postDelayed({ lift() }, 3000)
+                splashHandler.postDelayed({ lift() }, 700)
                 try {
                     view.postVisualStateCallback(requestId, object : WebView.VisualStateCallback() {
                         override fun onComplete(requestId: Long) { lift() }
@@ -1080,6 +1084,12 @@ class MainActivity : ComponentActivity() {
             val f = storedPlatformFile()
             if (f.exists()) f.readText(Charsets.UTF_8) else null
         } catch (e: Exception) { null }?.takeIf { isValidPlatform(it) }
+        // Fast path: a stored copy at least as new as the embedded
+        // one wins without reading the second 1.5MB file on the
+        // main thread at every open.
+        if (stored != null && comparePlatformVersions(
+                platformVersionOf(stored), EMBEDDED_PLATFORM_VERSION) >= 0
+        ) return stored
         val embedded = readEmbeddedPlatform()?.takeIf { isValidPlatform(it) }
         if (stored == null) return embedded
         if (embedded == null) return stored
@@ -1098,7 +1108,7 @@ class MainActivity : ComponentActivity() {
             webView.loadUrl(PRIMARY_URL)
             return
         }
-        currentPlatformHash = sha256(html)
+        currentPlatformHash = ""
         currentPlatformVersion = platformVersionOf(html)
         localPlatformHtml = html
         pageLoaded = true
@@ -1179,6 +1189,9 @@ class MainActivity : ComponentActivity() {
                     return@Thread // stale mirror: never downgrade
                 }
                 val hash = sha256(html)
+                if (currentPlatformHash.isEmpty()) {
+                    localPlatformHtml?.let { currentPlatformHash = sha256(it) }
+                }
                 if (hash == currentPlatformHash) return@Thread
                 saveStoredPlatform(html)
                 localPlatformHtml = html
@@ -1457,6 +1470,8 @@ class MainActivity : ComponentActivity() {
         private const val GOOGLE_WEB_CLIENT_ID =
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
+        // Version of assets/platform/index.html shipped in this APK.
+        private const val EMBEDDED_PLATFORM_VERSION = "20261231u10"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
@@ -1484,9 +1499,17 @@ class MainActivity : ComponentActivity() {
         private const val PLATFORM_PAINTED_JS = """
             (function() {
               if (!window.__madarReady) return 'no';
-              if (document.getElementById('madar-boot-loading')) return 'no';
+              var boot = document.getElementById('madar-boot-loading');
+              if (boot && getComputedStyle(boot).display !== 'none') return 'no';
               var sp = document.getElementById('madar-splash');
-              if (sp && !sp.classList.contains('hide')) return 'no';
+              // In-app the web splash is display:none from the first
+              // script and, signed out, is never removed or given
+              // .hide — it must count as gone, or this probe never
+              // passes and the native splash waits out its ceiling.
+              if (sp && !sp.classList.contains('hide') &&
+                  getComputedStyle(sp).display !== 'none' &&
+                  getComputedStyle(sp).visibility !== 'hidden' &&
+                  getComputedStyle(sp).opacity !== '0') return 'no';
               var active = document.querySelector('.screen.active');
               if (!active) return 'no';
               var r = active.getBoundingClientRect();
