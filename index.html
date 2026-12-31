@@ -5334,6 +5334,15 @@ function googleNonce() {
   else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
+/* Supabase expects the RAW nonce and hashes it (SHA-256 hex) to compare
+   with the nonce claim in Google's ID token, so Google (GIS and the
+   native Credential Manager alike) must receive the HASHED nonce.
+   Sending the same raw value to both sides fails with
+   "invalid nonce: Nonces mismatch" (seen in auth logs 2026-12-31). */
+async function googleHashedNonce(rawNonce) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
 function setGoogleBusy(busy) {
   googleAuth.busy = busy;
   ['welcomeGoogleBtn', 'loginGoogleBtn'].forEach(id => {
@@ -5499,10 +5508,10 @@ async function prepareBrowserGoogleButtons(forceNewNonce) {
     try {
       await loadGoogleIdentityServices();
       if (forceNewNonce || !googleAuth.nonce) googleAuth.nonce = googleNonce();
-      googleAuth.gisNonce = googleAuth.nonce;
+      googleAuth.gisNonce = await googleHashedNonce(googleAuth.nonce);
       google.accounts.id.initialize({
         client_id: GOOGLE_WEB_CLIENT_ID,
-        nonce: googleAuth.nonce,
+        nonce: googleAuth.gisNonce,
         auto_select: false,
         cancel_on_tap_outside: true,
         context: 'continue',
@@ -5593,7 +5602,7 @@ async function startGoogleSignIn(source) {
   try {
     if (window.MadarNative && typeof MadarNative.startGoogleSignIn === 'function') {
       armGoogleTimeout(attempt, 65000, () => failGoogleAttempt(attempt, 'GOOGLE_TIMEOUT'));
-      MadarNative.startGoogleSignIn(googleAuth.nonce);
+      MadarNative.startGoogleSignIn(await googleHashedNonce(googleAuth.nonce));
       return;
     }
     if (/MadarApp\//.test(navigator.userAgent)) {
