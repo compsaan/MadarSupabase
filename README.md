@@ -49,7 +49,9 @@ most 8 per user per day (Asia/Damascus day), user-set and automatic counted
 together; there is no forced minimum when nothing important moves. If two
 or more would fire together for the same user, only the most important is
 shown and the rest are deleted, never deferred. User-set alerts have top
-priority and may fire at night. Automatic market-move alerts go only to
+priority and may fire at night. Among automatic moves the important
+coins come first (BTC, GOLD(XAU), ETH, SOL, then the other popular
+coins), then the largest move. Automatic market-move alerts go only to
 users who turned price notifications on, are evaluated in hourly batches,
 need a 1% hourly move for the top-10 coins or 3% for the rest, keep a
 4-hour cooldown per coin per user, and never fire at night

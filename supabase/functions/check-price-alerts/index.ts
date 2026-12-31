@@ -98,7 +98,8 @@ async function sendPush(userId: string, title: string, body: string) {
 //   alerts are checked every minute and, when several hit in the same
 //   minute, the losers are closed without a notification.
 // * Priority: a user-set alert always beats an automatic one; among
-//   automatic moves the largest move relative to its threshold wins.
+//   automatic moves the important coins come first (BTC, gold, ETH, SOL,
+//   then the other popular coins), then the largest move wins.
 //   Only one price notification per user is sent per run.
 // * Automatic moves (only for users who turned "price notifications" on):
 //   top-10 coins at |move| >= 1% over the last hour, the rest at >= 3%,
@@ -108,7 +109,14 @@ async function sendPush(userId: string, title: string, body: string) {
 //   (sparkline_24h): latest point vs the previous hourly close.
 const DAILY_CAP = 8;
 const SYMBOL_COOLDOWN_MS = 4 * 60 * 60 * 1000;
-const TOP10 = new Set(["BTC", "PAXG", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "TRX", "LINK"]);
+// Importance order (owner, 2026-12-31): Bitcoin, gold, Ethereum, Solana
+// and the other popular coins first; the rest by move size.
+const IMPORTANT = ["BTC", "PAXG", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "TRX", "LINK"];
+const TOP10 = new Set(IMPORTANT);
+const rank = (symbol: string) => {
+  const i = IMPORTANT.indexOf(symbol);
+  return i === -1 ? IMPORTANT.length : i;
+};
 const TZ = "Asia/Damascus";
 
 function tzParts(d: Date) {
@@ -211,7 +219,7 @@ Deno.serve(async (req) => {
     if (eligible(a.user_id)) { deferred++; continue; }
     const overshoot = a.direction === "below" ? target / price - 1 : price / target - 1;
     candidates.push({
-      userId: a.user_id, kind: "user", symbol: a.symbol, score: 100 + overshoot,
+      userId: a.user_id, kind: "user", symbol: a.symbol, score: 10000 + overshoot,
       title: `${a.symbol} وصل إلى ${target} USDT`,
       body: `السعر الحالي: ${price} USDT`,
       alertId: a.id, price,
@@ -236,7 +244,7 @@ Deno.serve(async (req) => {
       if (Math.abs(change) < threshold) continue;
       moves.push({ symbol: m.symbol, price, change, ratio: Math.abs(change) / threshold });
     }
-    moves.sort((x, y) => y.ratio - x.ratio);
+    moves.sort((x, y) => rank(x.symbol) - rank(y.symbol) || y.ratio - x.ratio);
     for (const userId of autoUsers) {
       if (eligible(userId)) continue;
       const st = state.get(userId);
@@ -246,7 +254,8 @@ Deno.serve(async (req) => {
       autoCandidates++;
       const dir = move.change >= 0 ? "ارتفع" : "انخفض";
       candidates.push({
-        userId, kind: "auto", symbol: move.symbol, score: move.ratio,
+        userId, kind: "auto", symbol: move.symbol,
+        score: (IMPORTANT.length - rank(move.symbol)) * 10 + Math.min(move.ratio, 9),
         title: `${move.symbol} ${dir} ${Math.abs(move.change).toFixed(1)}% خلال ساعة`,
         body: `السعر الحالي: ${move.price} USDT`,
         price: move.price,
