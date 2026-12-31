@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u11";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u12";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -1884,7 +1884,7 @@ body:not(:has(#screen-home.active)):not(:has(#screen-wallet.active)) #bottomNav 
 /* Madar personal v12 — presentation only; existing account behaviour preserved. */
 body:has(#app .screen#screen-account.active){background:#000}
 #app:has(#screen-account.active){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-#app .screen#screen-account{--card:#050505;--card2:#0A0A0A;--muted:#9A9996;--border-soft:rgba(255,255,255,.08);--personal-gold:#F0B90B;color:#F4F0E8}
+#app .screen#screen-account{padding-top:calc(env(safe-area-inset-top,0px) + 18px);--card:#050505;--card2:#0A0A0A;--muted:#9A9996;--border-soft:rgba(255,255,255,.08);--personal-gold:#F0B90B;color:#F4F0E8}
 #app .screen#screen-account .page-head{padding-top:max(22px,calc(env(safe-area-inset-top,0px) + 14px));margin-bottom:6px}
 #app .screen#screen-account .page-head h1{font-size:25px;font-weight:750;letter-spacing:-.5px;line-height:1.6}
 #app .screen#screen-account .page-head h1::after{content:"";display:block;width:28px;height:3px;margin-top:6px;background:var(--personal-gold);border-radius:3px}
