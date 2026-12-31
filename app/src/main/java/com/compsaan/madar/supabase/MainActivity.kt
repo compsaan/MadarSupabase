@@ -999,12 +999,23 @@ class MainActivity : ComponentActivity() {
         // so it arrives under the splash instead of as a flash reload
         // over home. The one-time migration from the old server-stamp
         // check likewise starts from a fresh cache exactly once.
+        val appVersionCode = try {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionCode
+        } catch (e: Exception) { 0 }
+        val lastVersionCode = prefs.getInt("last_app_version_code", 0)
         if (prefs.getBoolean("platform_reload_pending", false) ||
-            !prefs.getBoolean("platform_hash_migrated", false)
+            !prefs.getBoolean("platform_hash_migrated", false) ||
+            (lastVersionCode != 0 && appVersionCode != 0 && lastVersionCode != appVersionCode)
         ) {
+            // Also after every app upgrade: a stale cached platform
+            // page must never survive into the new app version.
             webView.clearCache(true)
             prefs.edit().putBoolean("platform_reload_pending", false)
                 .putBoolean("platform_hash_migrated", true).apply()
+        }
+        if (appVersionCode != 0) {
+            prefs.edit().putInt("last_app_version_code", appVersionCode).apply()
         }
         // Offline: open the cached platform. Online: normal
         // revalidation. The content check starts in onPageFinished
@@ -1040,7 +1051,10 @@ class MainActivity : ComponentActivity() {
         Thread {
             try {
                 val conn = URL(PRIMARY_URL).openConnection() as HttpURLConnection
-                conn.connectTimeout = 4000; conn.readTimeout = 10000
+                // Weak networks need far longer than 10s to stream the
+                // platform file; a timed-out check kept serving the old
+                // cached page indefinitely.
+                conn.connectTimeout = 15000; conn.readTimeout = 120000
                 conn.setRequestProperty("Cache-Control", "no-cache")
                 conn.setRequestProperty("Accept-Encoding", "gzip")
                 if (conn.responseCode != 200) return@Thread
