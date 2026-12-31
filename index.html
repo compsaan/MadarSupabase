@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u12";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u13";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2274,6 +2274,23 @@ html[dir="ltr"] #app .screen#screen-notifications .notif-amt{text-align:left}
 #app .screen#screen-notifications .notif-down{color:#ff5a5a}
 #app .screen#screen-notifications .notif-empty{background:#0A0A0A;border:1px solid #242424;border-radius:22px;padding:26px 16px;text-align:center;color:#9A9996;font-size:13.5px}
 #app #screen-transactions .tx-row.tx-highlight{background:rgba(240,185,11,.09);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(240,185,11,.45);padding-inline:10px;margin-inline:-10px}
+
+/* Personal details: approved pure-black home/personal theme. Presentation only. */
+body:has(#screen-profile.active){background:#000}
+body:has(#screen-profile.active)::before{display:block;background:radial-gradient(ellipse 90% 42% at 50% -8%,rgba(255,184,0,.12),transparent 65%),radial-gradient(ellipse 55% 30% at 100% 108%,rgba(232,163,61,.18),transparent 70%),radial-gradient(ellipse 45% 26% at 0% 104%,rgba(255,184,0,.14),transparent 70%)}
+#app .screen#screen-profile{--card:#050505;--card2:#0A0A0A;--border-soft:rgba(255,255,255,.08);--muted:#9A9996;--text:#F4F0E8;color:#F4F0E8}
+#app .screen#screen-profile .page-head h1{color:#FFFFFF}
+#app .screen#screen-profile .back-btn{background:#141414;border:1px solid #242424;color:#F4F0E8;box-shadow:none}
+#app .screen#screen-profile .form-card{background:#050505;background-image:none;border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:none}
+#app .screen#screen-profile .field label{color:#F4F0E8}
+#app .screen#screen-profile .input{background:#090909;border:1px solid rgba(255,255,255,.08);color:#FFFFFF;box-shadow:none}
+#app .screen#screen-profile .input::placeholder{color:#77746C}
+#app .screen#screen-profile .input:focus{border-color:#F0B90B;box-shadow:0 0 0 2px rgba(240,185,11,.14)}
+#app .screen#screen-profile .input[disabled]{background:#090909;color:#CFC9BD;opacity:1;-webkit-text-fill-color:#CFC9BD}
+#app .screen#screen-profile .dep-copy{background:#141414;border:1px solid #242424;color:#F0B90B;box-shadow:none}
+#app .screen#screen-profile .kv{border-bottom:1px solid #242424;color:#EDE9E0}
+#app .screen#screen-profile .kv span{color:#9A9996}
+#app .screen#screen-profile .kv b{color:#F4F0E8}
 
 </style>
 <script>/* boot gate (runs before first paint): if a session is saved, mark the
