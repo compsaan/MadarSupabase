@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u3";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u4";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2211,6 +2211,40 @@ body:has(#screen-transactions.active){background:#000}
 #app #screen-transactions .tx-empty b{display:block;color:#E6E3DC;font-size:13.5px;font-weight:600}
 #app #screen-transactions .tx-empty p{margin:2px 0 0}
 @media(max-width:360px){#app:has(#screen-transactions.active){padding-inline:13px}#app #screen-transactions .tx-total{font-size:31px}#app #screen-transactions .tx-types{gap:16px}#app #screen-transactions .tx-states{gap:18px}#app #screen-transactions .tx-state{font-size:15px}#app #screen-transactions .tx-stats{min-width:104px}}
+
+/* Notifications: exact home visual theme (black + gold glow, home cards, home font/sizes) */
+body:has(#screen-notifications.active){background:#000}
+body:has(#screen-notifications.active)::before{display:block;background:radial-gradient(ellipse 90% 42% at 50% -8%,rgba(255,184,0,.12),transparent 65%),radial-gradient(ellipse 55% 30% at 100% 108%,rgba(232,163,61,.18),transparent 70%),radial-gradient(ellipse 45% 26% at 0% 104%,rgba(255,184,0,.14),transparent 70%)}
+#app:has(#screen-notifications.active){width:100%;max-width:480px;padding:0 16.32px calc(104px + env(safe-area-inset-bottom))}
+#app .screen#screen-notifications{--card:#0A0A0A;--card2:#141414;--border-soft:#242424;--muted:#9A9996;--text:#F4F0E8;color:#F4F0E8;font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+#app .screen#screen-notifications .page-head{display:flex;align-items:center;gap:10px;min-height:36.48px;padding-top:calc(17.28px + env(safe-area-inset-top));margin-bottom:4px}
+#app .screen#screen-notifications .page-head h1{flex:1;min-width:0;font-size:17px;font-weight:700;letter-spacing:0;line-height:1.5;color:#FFFFFF}
+#app .screen#screen-notifications .back-btn{width:36px;height:36px;background:#141414;border:1px solid #242424;color:#F4F0E8}
+#app .screen#screen-notifications .back-btn .icon{width:20px;height:20px}
+#app .screen#screen-notifications .link-btn{color:#F0B90B;font-size:12.5px;font-weight:600;padding:6px 0;min-height:34px;background:none;border:0;white-space:nowrap}
+#app .screen#screen-notifications .page-sub{color:#9A9996;font-size:12px;line-height:1.6;margin:2px 0 0}
+#app .screen#screen-notifications .card{background:#0A0A0A;background-image:none;border:1px solid #242424;border-radius:22px;box-shadow:none;padding:16px 17px 15px;margin-top:16.32px}
+#app .screen#screen-notifications .card-head{margin-bottom:6px}
+#app .screen#screen-notifications .card-head h2{font-size:15px;font-weight:600;color:#F4F0E8}
+#app .screen#screen-notifications .menu-item{padding:13px 0;gap:12px;min-height:0;font-size:13.5px;line-height:1.6;color:#EDE9E0;border-bottom:1px solid #242424}
+#app .screen#screen-notifications .menu-item .grow{font-weight:500}
+#app .screen#screen-notifications .menu-item small{display:block;font-size:11px;font-weight:400;line-height:1.6;color:#9A9996;margin-top:2px}
+#app .screen#screen-notifications .card>p{font-size:11px;line-height:1.7;color:#9A9996!important}
+#app .screen#screen-notifications .switch{width:46px;height:28px}
+#app .screen#screen-notifications .switch i{background:#262626;border:1px solid rgba(255,255,255,.1)}
+#app .screen#screen-notifications .switch i::after{width:20px;height:20px;top:3px;inset-inline-start:3px;background:#9A9996}
+#app .screen#screen-notifications .switch input:checked+i{background:#F0B90B;border-color:#F0B90B}
+#app .screen#screen-notifications .switch input:checked+i::after{background:#19130C;transform:translateX(-18px)}
+html[dir="ltr"] #app .screen#screen-notifications .switch input:checked+i::after{transform:translateX(18px)}
+#app .screen#screen-notifications .empty{padding:24px 8px;color:#9A9996}
+#app .screen#screen-notifications .empty>.icon{width:40px;height:40px;padding:10px;box-sizing:border-box;background:#141414;border-radius:13px;margin-bottom:12px;color:#F0B90B}
+#app .screen#screen-notifications .empty b{display:block;font-size:13.5px;font-weight:600;color:#EDE9E0}
+#app .screen#screen-notifications .empty p{font-size:12px;line-height:1.7;color:#9A9996;margin:4px 0 0}
+#app .screen#screen-notifications .kv{align-items:flex-start;padding:13px 0;gap:12px;border-bottom:1px solid #242424;font-size:13px;line-height:1.6;color:#EDE9E0}
+#app .screen#screen-notifications .kv:last-child{border-bottom:0}
+#app .screen#screen-notifications .kv small{font-size:11px;color:#9A9996}
+#app .screen#screen-notifications .status-pill{padding:3px 10px;font-size:11px;font-weight:600;background:rgba(240,185,11,.12);color:#F0B90B;border:1px solid rgba(240,185,11,.28)}
+@media(max-width:360px){#app:has(#screen-notifications.active){padding-inline:12.48px}}
 </style>
 <script>/* boot gate (runs before first paint): if a session is saved, mark the
    document so the welcome screen can never render while the session is
