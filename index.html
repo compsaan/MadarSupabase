@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u16";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20261231u17";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2212,21 +2212,21 @@ body:has(#screen-transactions.active){background:#000}
 #app #screen-transactions .tx-empty p{margin:2px 0 0}
 @media(max-width:360px){#app:has(#screen-transactions.active){padding-inline:13px}#app #screen-transactions .tx-total{font-size:31px}#app #screen-transactions .tx-types{gap:16px}#app #screen-transactions .tx-states{gap:18px}#app #screen-transactions .tx-state{font-size:15px}#app #screen-transactions .tx-stats{min-width:104px}}
 
-/* Notifications: exact home visual theme (black + gold glow, home cards, home font/sizes) */
+/* Notifications: approved pure-black flat rows, dividers only, value on the left. */
 body:has(#screen-notifications.active){background:#000}
-body:has(#screen-notifications.active)::before{display:block;background:radial-gradient(ellipse 90% 42% at 50% -8%,rgba(255,184,0,.12),transparent 65%),radial-gradient(ellipse 55% 30% at 100% 108%,rgba(232,163,61,.18),transparent 70%),radial-gradient(ellipse 45% 26% at 0% 104%,rgba(255,184,0,.14),transparent 70%)}
+body:has(#screen-notifications.active)::before{display:none}
 #app:has(#screen-notifications.active){width:100%;max-width:480px;padding:0 16.32px calc(104px + env(safe-area-inset-bottom))}
-#app .screen#screen-notifications{--card:#0A0A0A;--card2:#141414;--border-soft:#242424;--muted:#9A9996;--text:#F4F0E8;color:#F4F0E8;font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+#app .screen#screen-notifications{--card:#000;--card2:#0A0A0A;--border-soft:#1F1F1F;background:#000;--muted:#9A9996;--text:#F4F0E8;color:#F4F0E8;font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
 #app .screen#screen-notifications .page-head{display:flex;align-items:center;gap:10px;min-height:36.48px;padding-top:calc(17.28px + env(safe-area-inset-top));margin-bottom:4px}
 #app .screen#screen-notifications .page-head h1{flex:1;min-width:0;font-size:17px;font-weight:700;letter-spacing:0;line-height:1.5;color:#FFFFFF}
-#app .screen#screen-notifications .back-btn{width:36px;height:36px;background:#141414;border:1px solid #242424;color:#F4F0E8}
+#app .screen#screen-notifications .back-btn{width:36px;height:36px;background:#000;border:1px solid #262626;color:#F4F0E8}
 #app .screen#screen-notifications .back-btn .icon{width:20px;height:20px}
 #app .screen#screen-notifications .link-btn{color:#F0B90B;font-size:12.5px;font-weight:600;padding:6px 0;min-height:34px;background:none;border:0;white-space:nowrap}
 #app .screen#screen-notifications .page-sub{color:#9A9996;font-size:12px;line-height:1.6;margin:2px 0 0}
-#app .screen#screen-notifications .card{background:#0A0A0A;background-image:none;border:1px solid #242424;border-radius:22px;box-shadow:none;padding:16px 17px 15px;margin-top:16.32px}
+#app .screen#screen-notifications .card{background:#000;background-image:none;border:0;border-top:1px solid #1F1F1F;border-radius:0;box-shadow:none;padding:16px 2px 15px;margin-top:16.32px}
 #app .screen#screen-notifications .card-head{margin-bottom:6px}
 #app .screen#screen-notifications .card-head h2{font-size:15px;font-weight:600;color:#F4F0E8}
-#app .screen#screen-notifications .menu-item{padding:13px 0;gap:12px;min-height:0;font-size:13.5px;line-height:1.6;color:#EDE9E0;border-bottom:1px solid #242424}
+#app .screen#screen-notifications .menu-item{padding:13px 0;gap:12px;min-height:0;font-size:13.5px;line-height:1.6;color:#EDE9E0;border-bottom:1px solid #1F1F1F}
 #app .screen#screen-notifications .menu-item .grow{font-weight:500}
 #app .screen#screen-notifications .menu-item small{display:block;font-size:11px;font-weight:400;line-height:1.6;color:#9A9996;margin-top:2px}
 #app .screen#screen-notifications .card>p{font-size:11px;line-height:1.7;color:#9A9996!important}
@@ -2245,34 +2245,35 @@ html[dir="ltr"] #app .screen#screen-notifications .switch input:checked+i::after
 #app .screen#screen-notifications .kv small{font-size:11px;color:#9A9996}
 #app .screen#screen-notifications .status-pill{padding:3px 10px;font-size:11px;font-weight:600;background:rgba(240,185,11,.12);color:#F0B90B;border:1px solid rgba(240,185,11,.28)}
 @media(max-width:360px){#app:has(#screen-notifications.active){padding-inline:12.48px}}
-/* Notifications live cards (approved 2026-12-31): no money icons, coin icons for prices only */
+/* Notifications live flat rows (approved 2026-12-31): no cards, no money icons, coin icons for prices only, value left */
 #app .screen#screen-notifications .notif-filters{display:flex;gap:8px;margin:16px 0 14px;overflow-x:auto;scrollbar-width:none}
 #app .screen#screen-notifications .notif-filters::-webkit-scrollbar{display:none}
-#app .screen#screen-notifications .notif-chip{flex:none;padding:7px 13px;border-radius:999px;background:#101010;border:1px solid #262626;color:#cfc9bd;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+#app .screen#screen-notifications .notif-chip{flex:none;padding:7px 13px;border-radius:999px;background:#000;border:1px solid #262626;color:#cfc9bd;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
 #app .screen#screen-notifications .notif-chip.active{background:#FFB800;color:#000;border-color:#FFB800}
 #app .screen#screen-notifications .notif-unread-badge{display:inline-block}
 #app .screen#screen-notifications .notif-unread-badge[hidden]{display:none!important}
 #app .screen#screen-notifications .notif-unread-badge{background:#000;color:#FFB800;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:900;margin-inline-start:5px;vertical-align:1px}
 #app .screen#screen-notifications .notif-chip:not(.active) .notif-unread-badge{background:#FFB800;color:#000}
-#app .screen#screen-notifications .notif-list{display:block}
-#app .screen#screen-notifications .notif-card{width:100%;text-align:start;background:#0A0A0A;border:1px solid #242424;border-radius:22px;padding:13px 15px;margin:0 0 10px;display:flex;gap:13px;align-items:flex-start;color:#F4F0E8;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#app .screen#screen-notifications .notif-card.unread{border-color:rgba(255,184,0,.55);background:linear-gradient(180deg,rgba(255,184,0,.07),#0A0A0A 55%)}
-#app .screen#screen-notifications .notif-card:active{transform:scale(.995)}
+#app .screen#screen-notifications .notif-list{display:block;background:#000;border-top:1px solid #1F1F1F}
+#app .screen#screen-notifications .notif-card{width:100%;text-align:start;background:#000;border:0;border-bottom:1px solid #1F1F1F;border-radius:0;box-shadow:none;padding:14px 2px;margin:0;display:flex;gap:12px;align-items:flex-start;color:#F4F0E8;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#app .screen#screen-notifications .notif-card.unread{background:#000}
+#app .screen#screen-notifications .notif-card.unread .notif-title{color:#FFFFFF}
+#app .screen#screen-notifications .notif-card:not(.unread) .notif-title{color:#D8D3C8}
+#app .screen#screen-notifications .notif-card:active{background:#0A0A0A}
 #app .screen#screen-notifications .notif-main{flex:1;min-width:0}
 #app .screen#screen-notifications .notif-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #app .screen#screen-notifications .notif-title{font-size:16.5px;font-weight:900;line-height:1.45;display:flex;gap:8px;align-items:center;min-width:0}
-#app .screen#screen-notifications .notif-dot{width:9px;height:9px;border-radius:50%;background:#FFB800;box-shadow:0 0 0 4px rgba(255,184,0,.15);flex:none}
+#app .screen#screen-notifications .notif-dot{width:8px;height:8px;border-radius:50%;background:#FFB800;box-shadow:none;flex:none}
 #app .screen#screen-notifications .notif-time{color:#8f8a80;font-size:12px;white-space:nowrap;flex:none}
 #app .screen#screen-notifications .notif-body{color:#b7b1a5;font-size:13.5px;line-height:1.6;margin-top:3px;overflow-wrap:anywhere}
-#app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:end;font-variant-numeric:tabular-nums}
-html[dir="ltr"] #app .screen#screen-notifications .notif-amt{text-align:left}
+#app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
 #app .screen#screen-notifications .notif-amt small{color:#9a958c;font-weight:700}
 #app .screen#screen-notifications .notif-coin{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:transparent}
 #app .screen#screen-notifications .notif-coin .coin-ico,#app .screen#screen-notifications .notif-coin .coin-fallback{width:38px;height:38px}
 #app .screen#screen-notifications .notif-coin svg,#app .screen#screen-notifications .notif-coin img{width:38px;height:38px;display:block;object-fit:cover}
 #app .screen#screen-notifications .notif-up{color:#2ecc71}
 #app .screen#screen-notifications .notif-down{color:#ff5a5a}
-#app .screen#screen-notifications .notif-empty{background:#0A0A0A;border:1px solid #242424;border-radius:22px;padding:26px 16px;text-align:center;color:#9A9996;font-size:13.5px}
+#app .screen#screen-notifications .notif-empty{background:#000;border:0;border-bottom:1px solid #1F1F1F;border-radius:0;padding:26px 16px;text-align:center;color:#9A9996;font-size:13.5px}
 #app #screen-transactions .tx-row.tx-highlight{background:rgba(240,185,11,.09);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(240,185,11,.45);padding-inline:10px;margin-inline:-10px}
 
 /* Personal details: approved pure-black home/personal theme. Presentation only. */
