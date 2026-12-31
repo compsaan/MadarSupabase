@@ -194,6 +194,54 @@ drop policy if exists "own kyc read" on public.kyc_submissions;
 create policy "own kyc read" on public.kyc_submissions
   for select to authenticated using (user_id = auth.uid());
 
+create or replace function public.madar_username_base(p_full_name text)
+returns text
+language sql
+immutable
+as $$
+  select case
+    when length(base) >= 2 then left(base, 12)
+    else 'madar'
+  end
+  from (
+    select lower(regexp_replace(
+      coalesce((regexp_match(trim(coalesce(p_full_name, '')), '^\S+'))[1], ''),
+      '[^a-zA-Z]', '', 'g'
+    )) as base
+  ) s
+$$;
+revoke all on function public.madar_username_base(text) from public, anon, authenticated;
+
+create or replace function public.madar_generate_username(
+  p_full_name text,
+  p_exclude_id uuid default null,
+  p_exclude_username text default ''
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  base_username text := public.madar_username_base(p_full_name);
+  candidate text;
+begin
+  perform pg_advisory_xact_lock(hashtext('madar_username_generation'));
+  loop
+    candidate := base_username || floor(random() * 9000 + 1000)::int::text;
+    exit when candidate <> lower(coalesce(p_exclude_username, ''))
+      and not exists (
+        select 1
+        from public.profiles
+        where lower(username) = candidate
+          and (p_exclude_id is null or id <> p_exclude_id)
+      );
+  end loop;
+  return candidate;
+end;
+$$;
+revoke all on function public.madar_generate_username(text, uuid, text) from public, anon, authenticated;
+
 create or replace function public.handle_new_madar_user()
 returns trigger
 language plpgsql
@@ -201,29 +249,21 @@ security definer
 set search_path = public
 as $$
 declare
-  base_username text;
   final_username text;
   final_referral text;
   display_name text;
 begin
-  base_username := lower(regexp_replace(split_part(new.email, '@', 1), '[^a-z0-9_.]', '', 'g'));
-  if length(base_username) < 3 then base_username := 'madaruser'; end if;
-  base_username := left(base_username, 14);
-  final_username := base_username;
-  while exists (select 1 from public.profiles where username = final_username) loop
-    final_username := base_username || floor(random() * 9000 + 1000)::int::text;
-  end loop;
+  display_name := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    ''
+  );
+  final_username := public.madar_generate_username(display_name);
 
   loop
     final_referral := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
     exit when not exists (select 1 from public.profiles where referral_code = final_referral);
   end loop;
-
-  display_name := coalesce(
-    nullif(new.raw_user_meta_data->>'full_name', ''),
-    nullif(new.raw_user_meta_data->>'name', ''),
-    final_username
-  );
 
   insert into public.profiles (
     id, email, username, full_name, language, referral_code
@@ -630,7 +670,6 @@ security definer
 set search_path = public
 as $$
 declare
-  base_username text;
   final_username text;
   final_referral text;
   display_name text;
@@ -639,24 +678,17 @@ begin
     return new;
   end if;
 
-  base_username := lower(regexp_replace(split_part(new.email, '@', 1), '[^a-z0-9_.]', '', 'g'));
-  if length(base_username) < 3 then base_username := 'madaruser'; end if;
-  base_username := left(base_username, 14);
-  final_username := base_username;
-  while exists (select 1 from public.profiles where username = final_username) loop
-    final_username := base_username || floor(random() * 9000 + 1000)::int::text;
-  end loop;
+  display_name := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    ''
+  );
+  final_username := public.madar_generate_username(display_name);
 
   loop
     final_referral := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
     exit when not exists (select 1 from public.profiles where referral_code = final_referral);
   end loop;
-
-  display_name := coalesce(
-    nullif(new.raw_user_meta_data->>'full_name', ''),
-    nullif(new.raw_user_meta_data->>'name', ''),
-    final_username
-  );
 
   insert into public.profiles (
     id, email, username, full_name, language, referral_code
