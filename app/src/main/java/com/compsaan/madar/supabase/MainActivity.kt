@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
     private var splashHideRequested = false
     private var splashShownAt = 0L
     private var splashGeneration = 0
+    private var splashWatchdogRetries = 0
     private var visualStateRequestId = 0L
     private val splashHandler = Handler(Looper.getMainLooper())
     private var pageLoaded = false
@@ -141,7 +142,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         override fun onLost(network: Network) {
-            runOnUiThread { if (!hasConnection()) { hideSplash(); offlineView.visibility = View.VISIBLE } }
+            // A loaded platform stays open from cache; the offline
+            // screen is only for an actual disconnect before any
+            // platform could open.
+            runOnUiThread {
+                if (!pageLoaded && !hasConnection()) {
+                    hideSplash(); offlineView.visibility = View.VISIBLE
+                }
+            }
         }
     }
 
@@ -200,6 +208,11 @@ class MainActivity : ComponentActivity() {
                 override fun onPageFinished(view: WebView, url: String) {
                     pageLoaded = true
                     offlineView.visibility = View.GONE
+                    // Only now start the platform-content check: it
+                    // downloads the whole file, and running it beside
+                    // the first load starved weak connections and
+                    // pushed the open past the splash watchdog.
+                    checkPlatformUpdateInBackground()
                     view.evaluateJavascript(BACK_BRIDGE_JS, null)
                     injectPushToken()
                     if (openBellOnLoad) { openBellOnLoad = false; openBell() }
@@ -292,11 +305,11 @@ class MainActivity : ComponentActivity() {
             pageLoaded = true
             // Splash stays until the restored platform is painted again.
             waitForPlatformReady(webView, 0)
-        } else if (hasConnection()) {
-            loadPlatform()
         } else {
-            hideSplash()
-            offlineView.visibility = View.VISIBLE
+            // Even with no connection, try the cached platform first;
+            // the offline screen appears only if nothing cached can
+            // open (main-frame error / watchdog with no connection).
+            loadPlatform()
         }
         if (hasConnection()) checkForUpdate()
     }
@@ -417,6 +430,15 @@ class MainActivity : ComponentActivity() {
         splashHandler.postDelayed({
             if (generation != splashGeneration || splashHidden || splashHideRequested) return@postDelayed
             if (::updateView.isInitialized && updateView.visibility == View.VISIBLE) return@postDelayed
+            if (hasConnection() && splashWatchdogRetries < 8) {
+                // Slow is not offline: on a weak connection the
+                // platform file alone can take well over 25s after a
+                // cache clear. Keep the splash and keep waiting
+                // instead of falsely claiming no internet.
+                splashWatchdogRetries++
+                armSplashWatchdog()
+                return@postDelayed
+            }
             splashHidden = true
             splashView.visibility = View.GONE
             offlineView.visibility = View.VISIBLE
@@ -433,9 +455,11 @@ class MainActivity : ComponentActivity() {
     private fun waitForPlatformReady(view: WebView, attempt: Int) {
         if (splashHidden || splashHideRequested) return
         val generation = splashGeneration
-        if (attempt > 200) {
-            // 20s without a painted platform: a clear retry screen,
-            // never an endless splash and never silent black.
+        if (attempt > 1500 || (attempt > 200 && !hasConnection())) {
+            // No painted platform and no connection (or an extreme
+            // 150s ceiling): a clear retry screen, never an endless
+            // splash and never silent black. A slow connection keeps
+            // waiting behind the splash.
             splashHidden = true
             splashView.visibility = View.GONE
             offlineView.visibility = View.VISIBLE
@@ -511,6 +535,7 @@ class MainActivity : ComponentActivity() {
                 if (hasConnection()) {
                     offlineView.visibility = View.GONE
                     triedMirror = false
+                    showSplashCover()
                     loadPlatform()
                 } else {
                     Toast.makeText(this@MainActivity, "لا يوجد اتصال بعد", Toast.LENGTH_SHORT).show()
@@ -981,8 +1006,15 @@ class MainActivity : ComponentActivity() {
             prefs.edit().putBoolean("platform_reload_pending", false)
                 .putBoolean("platform_hash_migrated", true).apply()
         }
+        // Offline: open the cached platform. Online: normal
+        // revalidation. The content check starts in onPageFinished
+        // so it never competes with the first load for bandwidth.
+        webView.settings.cacheMode = if (hasConnection()) {
+            WebSettings.LOAD_DEFAULT
+        } else {
+            WebSettings.LOAD_CACHE_ELSE_NETWORK
+        }
         webView.loadUrl(PRIMARY_URL)
-        checkPlatformUpdateInBackground()
         refreshMirrorPinInBackground()
     }
 
