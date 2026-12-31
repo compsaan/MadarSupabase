@@ -52,14 +52,6 @@ const TITLES: Record<string, Record<string, string>> = {
     ru: "Перевод не удался", pt: "Falha na transferência", zh: "转账失败",
     hi: "ट्रांसफ़र विफल", ur: "منتقلی ناکام",
   },
-  transfer_pending_in: {
-    ar: "تحويل قيد المعالجة", en: "Transfer processing",
-    es: "Transferencia en proceso", fr: "Transfert en cours",
-    de: "Überweisung wird bearbeitet", tr: "Transfer işleniyor",
-    ru: "Перевод обрабатывается", pt: "Transferência em processamento",
-    zh: "转账处理中", hi: "ट्रांसफ़र प्रक्रिया में है",
-    ur: "منتقلی زیرِ کارروائی ہے",
-  },
   transfer_rejected_in: {
     ar: "فشل التحويل", en: "Transfer failed", es: "Transferencia fallida",
     fr: "Échec du transfert", de: "Überweisung fehlgeschlagen",
@@ -204,7 +196,9 @@ async function deliver(n: Record<string, string>): Promise<string> {
 Deno.serve(async (req) => {
   let body: Record<string, string> = {};
   try { body = await req.json(); } catch { /* sweep */ }
-  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_approved,transfer_rejected,transfer_pending_in,transfer_rejected_in,admin_message";
+  // transfer_pending_in is internal-only: the recipient's external
+  // push fires when that same row transforms into the decision result.
+  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
         `&select=id,user_id,type,title_ar,body_ar,link,push_attempts`)
