@@ -58,6 +58,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -134,6 +135,8 @@ class MainActivity : ComponentActivity() {
     @Volatile private var localPlatformHtml: String? = null
     private var lastBackPress = 0L
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCameraUri: Uri? = null
+    private var pendingCameraFile: File? = null
     private var openBellOnLoad = false
     private var pendingDeepLink: Array<String>? = null
     private var pendingReferralCode: String? = null
@@ -150,7 +153,22 @@ class MainActivity : ComponentActivity() {
     private val filePicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+        val cameraUri = pendingCameraUri
+        val cameraFile = pendingCameraFile
+        pendingCameraUri = null
+        pendingCameraFile = null
+        val uris = if (cameraUri != null) {
+            // Camera capture writes to the FileProvider URI we supplied;
+            // the result intent itself normally carries no data URI.
+            if (result.resultCode == RESULT_OK && cameraFile != null &&
+                cameraFile.exists() && cameraFile.length() > 0L
+            ) arrayOf(cameraUri) else {
+                cameraFile?.delete()
+                null
+            }
+        } else {
+            WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+        }
         fileCallback?.onReceiveValue(uris)
         fileCallback = null
     }
@@ -315,9 +333,44 @@ class MainActivity : ComponentActivity() {
                 ): Boolean {
                     fileCallback?.onReceiveValue(null)
                     fileCallback = callback
+                    pendingCameraUri = null
+                    pendingCameraFile = null
                     return try {
-                        filePicker.launch(params.createIntent()); true
+                        if (params.isCaptureEnabled()) {
+                            // params.createIntent() ignores the web
+                            // capture attribute on Android and opens the
+                            // gallery/file picker. Launch the real camera
+                            // and let it write the original photo to our
+                            // private cache through FileProvider.
+                            val dir = File(cacheDir, "kyc-camera").apply { mkdirs() }
+                            val photo = File(dir, "kyc-" + System.currentTimeMillis() + ".jpg")
+                            val uri = FileProvider.getUriForFile(
+                                this@MainActivity,
+                                packageName + ".fileprovider",
+                                photo
+                            )
+                            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                                putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                clipData = android.content.ClipData.newUri(
+                                    contentResolver, "Madar KYC photo", uri
+                                )
+                            }
+                            if (intent.resolveActivity(packageManager) == null) {
+                                throw IllegalStateException("No camera app available")
+                            }
+                            pendingCameraUri = uri
+                            pendingCameraFile = photo
+                            filePicker.launch(intent)
+                        } else {
+                            filePicker.launch(params.createIntent())
+                        }
+                        true
                     } catch (e: Exception) {
+                        pendingCameraFile?.delete()
+                        pendingCameraUri = null
+                        pendingCameraFile = null
                         fileCallback = null; false
                     }
                 }
