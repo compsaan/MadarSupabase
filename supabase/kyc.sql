@@ -66,13 +66,13 @@ begin
   if p_doc_type not in ('id_card', 'passport', 'driving_licence', 'residence_permit') then
     raise exception 'INVALID_DOC_TYPE';
   end if;
-  if p_front is null or p_front !~ '^data:image/(jpeg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$'
+  if p_front is null or p_front !~ '^data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'
      or length(p_front) > 7100000 then
     raise exception 'INVALID_IMAGE';
   end if;
   if p_doc_type = 'passport' then
     p_back := '';
-  elsif p_back is null or p_back !~ '^data:image/(jpeg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$'
+  elsif p_back is null or p_back !~ '^data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'
      or length(p_back) > 7100000 then
     raise exception 'INVALID_IMAGE';
   end if;

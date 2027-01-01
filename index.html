@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u30";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u31";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -4091,7 +4091,7 @@ async function sbRest(path, session, options) {
     method: (options && options.method) || 'GET',
     headers,
     body: options && options.body != null ? JSON.stringify(options.body) : undefined
-  });
+  }, options && options.timeoutMs);
   if (res.status === 401 || res.status === 403) {
     const msg = String((data && data.message) || '');
     if (/INVALID_REFERRAL/.test(msg)) throw sbError('INVALID_REFERRAL', 'رمز الإحالة غير صحيح.');
@@ -4113,6 +4113,11 @@ async function sbRest(path, session, options) {
     if (/DEPOSIT_REQUIRED/.test(msg)) throw sbError('DEPOSIT_REQUIRED', 'يجب أن تكون مودعًا أولًا لتقديم طلب الهدية.');
     if (/NOT_ENOUGH_POINTS/.test(msg)) throw sbError('NOT_ENOUGH_POINTS', 'نقاطك لم تصل إلى 100 بعد.');
     if (/GIFT_ALREADY_PENDING/.test(msg)) throw sbError('GIFT_ALREADY_PENDING', 'لديك طلب هدية قيد المعالجة.');
+    if (/KYC_ALREADY_PENDING/.test(msg)) throw sbError('KYC_ALREADY_PENDING');
+    if (/ALREADY_VERIFIED/.test(msg)) throw sbError('ALREADY_VERIFIED');
+    if (/INVALID_IMAGE/.test(msg)) throw sbError('INVALID_IMAGE');
+    if (/INVALID_DOC_TYPE/.test(msg)) throw sbError('INVALID_DOC_TYPE');
+    if (/SESSION_EXPIRED/.test(msg)) throw sbError('SESSION_EXPIRED', 'انتهت الجلسة، سجّل الدخول مجددًا.');
     throw sbError('SERVER_ERROR');
   }
   return data;
@@ -10017,22 +10022,60 @@ document.addEventListener('click',function(e){
     btn.classList.add('is-loading');
     btn.innerHTML = '<span class="madar-loading-lines" aria-hidden="true"><i></i><i></i><i></i></span>';
     try {
-      var session = await sbValidSession(state.sessionToken);
-      var data = await sbRest('rpc/madar_submit_kyc', session, {
-        method: 'POST',
-        body: { p_doc_type: docType, p_front: images.front,
-                p_back: docType === 'passport' ? '' : images.back }
-      });
-      if (state.profile) state.profile.kyc_status = 'pending';
-      renderKycStatus('pending', '', (data && data.submission) || null);
-      toast(tr('تم استلام طلب التحقق'), 'success');
-      if (typeof fetchNotifications === 'function') fetchNotifications().catch(function () {});
-    } catch (err) {
-      var msg = String((err && err.message) || '');
-      toast(tr(/KYC_ALREADY_PENDING/.test(msg) ? 'طلب التحقق قيد المراجعة بالفعل.'
-        : /ALREADY_VERIFIED/.test(msg) ? 'حسابك موثّق بالفعل.'
-        : 'تعذر إرسال طلب التحقق، حاول مجدداً.'), 'error');
-      loadKycStatus().catch(function () {});
+      /* Two original-quality photos can reach 10 MB (about 13 MB as
+         base64): on a weak connection that upload needs far longer
+         than the default 20s request timeout, which used to abort it
+         before it ever reached the server. Give the upload ten
+         minutes and retry automatically on network/server/session
+         failures, checking first whether an earlier attempt already
+         landed, so the user never has to resend or redo anything. */
+      var done = false;
+      for (var attempt = 0; attempt < 4 && !done; attempt++) {
+        try {
+          var session = await sbValidSession(state.sessionToken);
+          var data = await sbRest('rpc/madar_submit_kyc', session, {
+            method: 'POST',
+            timeoutMs: 600000,
+            body: { p_doc_type: docType, p_front: images.front,
+                    p_back: docType === 'passport' ? '' : images.back }
+          });
+          if (state.profile) state.profile.kyc_status = 'pending';
+          renderKycStatus('pending', '', (data && data.submission) || null);
+          toast(tr('تم استلام طلب التحقق'), 'success');
+          if (typeof fetchNotifications === 'function') fetchNotifications().catch(function () {});
+          done = true;
+        } catch (err) {
+          var msg = String((err && err.message) || '');
+          if (/KYC_ALREADY_PENDING|ALREADY_VERIFIED/.test(msg)) {
+            await loadKycStatus().catch(function () {});
+            toast(tr(/ALREADY_VERIFIED/.test(msg) ? 'حسابك موثّق بالفعل.'
+              : 'طلب التحقق قيد المراجعة بالفعل.'), 'success');
+            done = true;
+            break;
+          }
+          if (/INVALID_IMAGE|INVALID_DOC_TYPE/.test(msg)) break;
+          try {
+            var s2 = await sbValidSession(state.sessionToken);
+            var st = await sbRest('rpc/madar_kyc_status', s2,
+              { method: 'POST', body: {}, timeoutMs: 30000 });
+            if (st && (st.kyc_status === 'pending' || st.kyc_status === 'verified')) {
+              if (state.profile) state.profile.kyc_status = st.kyc_status;
+              renderKycStatus(st.kyc_status, '', st.submission || null);
+              toast(tr('تم استلام طلب التحقق'), 'success');
+              if (typeof fetchNotifications === 'function') fetchNotifications().catch(function () {});
+              done = true;
+              break;
+            }
+          } catch (e2) { /* status check failed too; retry the upload */ }
+          if (attempt < 3) {
+            await new Promise(function (r) { setTimeout(r, 2000 * (attempt + 1)); });
+          }
+        }
+      }
+      if (!done) {
+        toast(tr('تعذر إرسال طلب التحقق، حاول مجدداً.'), 'error');
+        loadKycStatus().catch(function () {});
+      }
     } finally {
       btn.disabled = false;
       btn.classList.remove('is-loading');
