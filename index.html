@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u20";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u21";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2425,6 +2425,19 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-timeline-dot{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#1C1C1C;color:#9A9996;display:grid;place-items:center;font-size:13px;font-weight:900}
 #app .screen#screen-kyc .kyc-timeline-dot.done,#app .screen#screen-kyc .kyc-timeline-dot.current{background:#FFB800;color:#000}
 #app .screen#screen-kyc .kyc-back-personal{background:#0A0A0A;border:1px solid #262626;color:#FFFFFF;box-shadow:none}
+/* KYC approved preview: short one-line message + pure-black camera/gallery sheet. */
+body:has(#screen-kyc.active) #toast{top:calc(88px + env(safe-area-inset-top));min-height:0;padding:8px 16px;border-radius:99px;background:#000;font-size:13.5px;line-height:1.35;white-space:nowrap}
+body:has(#screen-kyc.active) #toast.is-error{border-color:#FF5C6C;color:#FFFFFF}
+.kyc-photo-backdrop{position:fixed;inset:0;z-index:110;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.72);padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.kyc-photo-backdrop.show{display:flex}
+.kyc-photo-sheet{width:100%;max-width:536px;background:#000;border:1px solid #242424;border-radius:24px;padding:12px 20px 18px;color:#FFFFFF;box-shadow:none;animation:slideUp .28s ease}
+.kyc-photo-grab{width:46px;height:5px;border-radius:99px;background:#333333;margin:0 auto 14px}
+.kyc-photo-title{margin:0 0 8px;text-align:center;font-size:17px;font-weight:800;color:#FFFFFF}
+.kyc-photo-option{display:flex;align-items:center;gap:14px;width:100%;padding:16px 2px;background:#000;border:0;border-top:1px solid #1E1E1E;color:#FFFFFF;font-family:inherit;font-size:15.5px;font-weight:700;text-align:start;cursor:pointer}
+.kyc-photo-option:active{color:#FFB800}
+.kyc-photo-icon{flex:0 0 44px;width:44px;height:44px;border-radius:13px;background:#000;border:1px solid #242424;display:grid;place-items:center;color:#FFB800}
+.kyc-photo-icon svg{width:24px;height:24px}
+.kyc-photo-cancel{width:100%;margin-top:12px;padding:15px;background:#000;border:1px solid #242424;border-radius:16px;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 
 /* Personal details: approved pure-black home/personal theme. Presentation only. */
 body:has(#screen-profile.active){background:#000}
@@ -3410,7 +3423,7 @@ try{
   <!-- Stage 2: upload photos -->
   <div class="kyc-stage" data-kyc-stage="2" hidden>
     <p class="kyc-sub" id="kycUploadSub">ارفع صور بطاقة الهوية، وجهاً أمامياً وخلفياً.</p>
-    <label class="kyc-upload" id="kycFrontSlot">
+    <label class="kyc-upload" id="kycFrontSlot" data-kyc-photo="front" role="button" tabindex="0" aria-haspopup="dialog">
       <input type="file" id="kycFrontInput" accept="image/*" hidden>
       <span class="kyc-upload-empty">
         <svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3424,7 +3437,7 @@ try{
       </span>
       <img id="kycFrontPreview" alt="" hidden>
     </label>
-    <label class="kyc-upload" id="kycBackSlot">
+    <label class="kyc-upload" id="kycBackSlot" data-kyc-photo="back" role="button" tabindex="0" aria-haspopup="dialog">
       <input type="file" id="kycBackInput" accept="image/*" hidden>
       <span class="kyc-upload-empty">
         <svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3479,6 +3492,23 @@ try{
     <button class="btn kyc-back-personal kyc-cta" type="button" data-nav="account">العودة إلى شخصي</button>
   </div>
 </section>
+
+<!-- KYC photo source: camera or gallery, pure-black sheet -->
+<div class="kyc-photo-backdrop" id="kycPhotoSheet" role="dialog" aria-modal="true" aria-labelledby="kycPhotoTitle">
+  <div class="kyc-photo-sheet">
+    <div class="kyc-photo-grab" aria-hidden="true"></div>
+    <h2 class="kyc-photo-title" id="kycPhotoTitle">الوجه الأمامي</h2>
+    <button type="button" class="kyc-photo-option" id="kycPhotoCamera">
+      <span class="kyc-photo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span>
+      <span>التقاط بالكاميرا</span>
+    </button>
+    <button type="button" class="kyc-photo-option" id="kycPhotoGallery">
+      <span class="kyc-photo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg></span>
+      <span>اختيار من المعرض</span>
+    </button>
+    <button type="button" class="kyc-photo-cancel" id="kycPhotoCancel">إلغاء</button>
+  </div>
+</div>
 
 <!-- ============ ACCOUNT ============ -->
 <section class="screen" id="screen-account">
@@ -9036,6 +9066,7 @@ MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"الأمس": ["Yesterday", "Ayer", "Hier", "Gestern", "Dün", "Вчера", "Ontem", "昨天", "कल", "کل"], "آخر 7 أيام": ["Last 7 days", "Últimos 7 días", "7 derniers jours", "Letzte 7 Tage", "Son 7 gün", "Последние 7 дней", "Últimos 7 dias", "最近7天", "पिछले 7 दिन", "پچھلے 7 دن"], "آخر 15 يومًا": ["Last 15 days", "Últimos 15 días", "15 derniers jours", "Letzte 15 Tage", "Son 15 gün", "Последние 15 дней", "Últimos 15 dias", "最近15天", "पिछले 15 दिन", "پچھلے 15 دن"], "آخر 30 يومًا": ["Last 30 days", "Últimos 30 días", "30 derniers jours", "Letzte 30 Tage", "Son 30 gün", "Последние 30 дней", "Últimos 30 dias", "最近30天", "पिछले 30 दिन", "پچھلے 30 دن"], "آخر 90 يومًا": ["Last 90 days", "Últimos 90 días", "90 derniers jours", "Letzte 90 Tage", "Son 90 gün", "Последние 90 дней", "Últimos 90 dias", "最近90天", "पिछले 90 दिन", "پچھلے 90 دن"], "يدعم فلتر بيانات السجلات لمدة تصل الى 90 الأيام الأخيرة": ["The history filter supports up to the last 90 days", "El filtro del historial admite hasta los últimos 90 días", "Le filtre de l'historique couvre jusqu'aux 90 derniers jours", "Der Verlaufsfilter unterstützt bis zu den letzten 90 Tagen", "Geçmiş filtresi son 90 güne kadar destekler", "Фильтр истории поддерживает до последних 90 дней", "O filtro do histórico suporta até os últimos 90 dias", "记录筛选最多支持最近90天", "इतिहास फ़िल्टर पिछले 90 दिनों तक का समर्थन करता है", "ہسٹری فلٹر پچھلے 90 دنوں تک کی سہولت دیتا ہے"], "تصفية السجل حسب الفترة": ["Filter history by period", "Filtrar historial por período", "Filtrer l'historique par période", "Verlauf nach Zeitraum filtern", "Geçmişi döneme göre filtrele", "Фильтр истории по периоду", "Filtrar histórico por período", "按时间段筛选记录", "अवधि के अनुसार इतिहास फ़िल्टर करें", "مدت کے لحاظ سے ہسٹری فلٹر کریں"], "فترة السجل": ["History period", "Período del historial", "Période de l'historique", "Verlaufszeitraum", "Geçmiş dönemi", "Период истории", "Período do histórico", "记录时间段", "इतिहास अवधि", "ہسٹری کی مدت"], "تحويل قيد المعالجة": ["Transfer processing", "Transferencia en proceso", "Transfert en cours", "Überweisung wird bearbeitet", "Transfer işleniyor", "Перевод обрабатывается", "Transferência em processamento", "转账处理中", "ट्रांसफ़र प्रक्रिया में है", "منتقلی زیرِ کارروائی ہے"], "قيد المعالجة": ["Processing", "En proceso", "En cours", "Wird bearbeitet", "İşleniyor", "Обрабатывается", "Em processamento", "处理中", "प्रक्रिया में", "زیرِ کارروائی"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"تعذر النسخ": ["Copy failed", "No se pudo copiar", "Échec de la copie", "Kopieren fehlgeschlagen", "Kopyalama başarısız", "Не удалось скопировать", "Falha ao copiar", "复制失败", "कॉपी विफل", "کاپی ناکام"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"رمز التحقق من البريد": ["Email verification code", "Código de verificación por correo", "Code de vérification par e-mail", "E-Mail-Bestätigungscode", "E-posta doğrulama kodu", "Код подтверждения по электронной почте", "Código de verificação por e-mail", "邮箱验证码", "ईमेल सत्यापन कोड", "ای میل تصدیقی کوڈ"], "سنرسل رمزًا إلى بريدك الإلكتروني للتأكد قبل تغيير كلمة المرور": ["We will send a code to your email to verify before changing your password.", "Te enviaremos un código a tu correo para verificarlo antes de cambiar tu contraseña.", "Nous enverrons un code à votre e-mail pour vérification avant de changer votre mot de passe.", "Wir senden einen Code an deine E-Mail, um dich vor dem Ändern deines Passworts zu verifizieren.", "Şifreni değiştirmeden önce doğrulama için e-postana bir kod göndereceğiz.", "Мы отправим код на вашу электронную почту для подтверждения перед сменой пароля.", "Enviaremos um código para seu e-mail para verificar antes de alterar sua senha.", "更改密码前，我们会向您的邮箱发送验证码。", "पासवर्ड बदलने से पहले सत्यापन के लिए हम आपके ईमेल पर एक कोड भेजेंगे।", "پاس ورڈ تبدیل کرنے سے پہلے تصدیق کے لیے ہم آپ کے ای میل پر کوڈ بھیجیں گے۔"], "تم إرسال رمز التحقق إلى بريدك الإلكتروني.": ["The verification code has been sent to your email.", "El código de verificación se envió a tu correo.", "Le code de vérification a été envoyé à votre e-mail.", "Der Bestätigungscode wurde an deine E-Mail gesendet.", "Doğrulama kodu e-postana gönderildi.", "Код подтверждения отправлен на вашу электронную почту.", "O código de verificação foi enviado para seu e-mail.", "验证码已发送到您的邮箱。", "सत्यापन कोड आपके ईमेल पर भेज दिया गया है।", "تصدیقی کوڈ آپ کے ای میل پر بھیج دیا گیا ہے۔"], "لحماية حسابك،": ["To protect your account,", "Para proteger tu cuenta,", "Pour protéger votre compte,", "Zum Schutz deines Kontos", "Hesabını korumak için,", "Для защиты вашего аккаунта", "Para proteger sua conta,", "为保护您的账户，", "आपके खाते की सुरक्षा के लिए,", "آپ کے اکاؤنٹ کی حفاظت کے لیے،"], "سيتم تسجيل خروجك": ["you will be signed out", "se cerrará tu sesión", "vous serez déconnecté", "wirst du abgemeldet", "oturumun kapatılacak", "вы будете выведены из аккаунта", "você será desconectado", "您将被退出登录", "आपको लॉग आउट कर दिया जाएगा", "آپ کو لاگ آؤٹ کر دیا جائے گا"], "بعد تغيير كلمة المرور، وستحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.": ["after changing your password, and you will need to sign in with your new password.", "después de cambiar tu contraseña y deberás iniciar sesión con la nueva contraseña.", "après le changement de mot de passe et vous devrez vous reconnecter avec le nouveau mot de passe.", "nachdem du dein Passwort geändert hast, und du musst dich mit dem neuen Passwort anmelden.", "şifre değişikliğinden sonra ve yeni şifrenle tekrar giriş yapman gerekecek.", "после смены пароля, и вам нужно будет войти с новым паролем.", "após alterar sua senha, e você precisará entrar com a nova senha.", "，之后请使用新密码重新登录。", "। कृपया नए पासवर्ड से फिर लॉग इन करें।", "۔ براہ کرم نئے پاس ورڈ سے دوبارہ لاگ ان کریں۔"], "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.": ["Password changed. Sign in with your new password.", "Contraseña cambiada. Inicia sesión con tu nueva contraseña.", "Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.", "Passwort geändert. Melde dich mit deinem neuen Passwort an.", "Şifre değiştirildi. Yeni şifrenle giriş yap.", "Пароль изменён. Войдите с новым паролем.", "Senha alterada. Entre com sua nova senha.", "密码已更改。请使用新密码登录。", "पासवर्ड बदल दिया गया है। नए पासवर्ड से लॉग इन करें।", "پاس ورڈ تبدیل ہو گیا ہے۔ نئے پاس ورڈ سے لاگ ان کریں۔"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"أضف الوجه الأمامي أولاً": ["Add the front side first", "Añade primero el frente", "Ajoutez d'abord le recto", "Füge zuerst die Vorderseite hinzu", "Önce ön yüzü ekle", "Сначала добавьте лицевую сторону", "Adicione primeiro a frente", "请先添加正面", "पहले सामने वाला भाग जोड़ें", "پہلے سامنے والا رخ شامل کریں"], "أضف الوجه الخلفي أولاً": ["Add the back side first", "Añade primero el reverso", "Ajoutez d'abord le verso", "Füge zuerst die Rückseite hinzu", "Önce arka yüzü ekle", "Сначала добавьте обратную сторону", "Adicione primeiro o verso", "请先添加背面", "पहले पीछे वाला भाग जोड़ें", "پہلے پچھلا رخ شامل کریں"], "أضف صفحة البيانات أولاً": ["Add the data page first", "Añade primero la página de datos", "Ajoutez d'abord la page des données", "Füge zuerst die Datenseite hinzu", "Önce veri sayfasını ekle", "Сначала добавьте страницу с данными", "Adicione primeiro a página de dados", "请先添加数据页", "पहले डेटा पेज जोड़ें", "پہلے ڈیٹا صفحہ شامل کریں"], "أضف صور الوثيقة أولاً": ["Add the document photos first", "Añade primero las fotos del documento", "Ajoutez d'abord les photos du document", "Füge zuerst die Dokumentfotos hinzu", "Önce belge fotoğraflarını ekle", "Сначала добавьте фото документа", "Adicione primeiro as fotos do documento", "请先添加证件照片", "पहले दस्तावेज़ की तस्वीरें जोड़ें", "پہلے دستاویز کی تصاویر شامل کریں"], "التقاط بالكاميرا": ["Take with camera", "Tomar con la cámara", "Prendre avec l'appareil photo", "Mit Kamera aufnehmen", "Kamerayla çek", "Сфотографировать камерой", "Tirar com a câmera", "用相机拍摄", "कैमरे से फोटो लें", "کیمرے سے تصویر لیں"], "اختيار من المعرض": ["Choose from gallery", "Elegir de la galería", "Choisir dans la galerie", "Aus Galerie auswählen", "Galeriden seç", "Выбрать из галереи", "Escolher da galeria", "从相册选择", "गैलरी से चुनें", "گیلری سے منتخب کریں"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 var cur='ar';
 function tr(s){ if(cur==='ar'||s==null) return s; var i=MAP[s]; return i==null?s:(DATA.t[cur][i]||s); }
@@ -9602,6 +9633,8 @@ document.addEventListener('click',function(e){
     if (screen) screen.scrollTop = 0;
   }
   window.__madarKycBack = function () {
+    var sheet = document.getElementById('kycPhotoSheet');
+    if (sheet && sheet.classList.contains('show')) { closePhotoSheet(); return true; }
     if (stage > 1 && stage < 4) { showStage(stage - 1); return true; }
     return false;
   };
@@ -9720,6 +9753,49 @@ document.addEventListener('click',function(e){
   }
   bindSlot('kycFrontInput', 'kycFrontSlot', 'kycFrontPreview', 'front');
   bindSlot('kycBackInput', 'kycBackSlot', 'kycBackPreview', 'back');
+  var photoTarget = 'front';
+  function closePhotoSheet() {
+    var sheet = document.getElementById('kycPhotoSheet');
+    if (sheet) sheet.classList.remove('show');
+  }
+  function openPhotoSheet(key) {
+    photoTarget = key;
+    var title = document.getElementById('kycPhotoTitle');
+    if (title) title.textContent = tr(key === 'back' ? 'الوجه الخلفي'
+      : docType === 'passport' ? 'صفحة البيانات' : 'الوجه الأمامي');
+    var sheet = document.getElementById('kycPhotoSheet');
+    if (sheet) sheet.classList.add('show');
+  }
+  function choosePhotoSource(source) {
+    var input = document.getElementById(photoTarget === 'back' ? 'kycBackInput' : 'kycFrontInput');
+    closePhotoSheet();
+    if (!input) return;
+    if (source === 'camera') input.setAttribute('capture', 'environment');
+    else input.removeAttribute('capture');
+    setTimeout(function () { input.click(); }, 30);
+  }
+  document.querySelectorAll('[data-kyc-photo]').forEach(function (slot) {
+    slot.addEventListener('click', function (e) {
+      e.preventDefault();
+      openPhotoSheet(slot.dataset.kycPhoto);
+    });
+    slot.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPhotoSheet(slot.dataset.kycPhoto);
+      }
+    });
+  });
+  var photoCamera = document.getElementById('kycPhotoCamera');
+  if (photoCamera) photoCamera.addEventListener('click', function () { choosePhotoSource('camera'); });
+  var photoGallery = document.getElementById('kycPhotoGallery');
+  if (photoGallery) photoGallery.addEventListener('click', function () { choosePhotoSource('gallery'); });
+  var photoCancel = document.getElementById('kycPhotoCancel');
+  if (photoCancel) photoCancel.addEventListener('click', closePhotoSheet);
+  var photoSheet = document.getElementById('kycPhotoSheet');
+  if (photoSheet) photoSheet.addEventListener('click', function (e) {
+    if (e.target === photoSheet) closePhotoSheet();
+  });
   var toUpload = document.getElementById('kycToUpload');
   if (toUpload) toUpload.addEventListener('click', function () { showStage(2); });
   function fillReview() {
@@ -9737,12 +9813,12 @@ document.addEventListener('click',function(e){
   var toReview = document.getElementById('kycToReview');
   if (toReview) toReview.addEventListener('click', function () {
     if (!images.front) {
-      toast(tr(docType === 'passport' ? 'أضف صورة صفحة البيانات أولاً.'
-        : 'أضف صورة الوجه الأمامي أولاً.'), 'error');
+      toast(tr(docType === 'passport' ? 'أضف صفحة البيانات أولاً'
+        : 'أضف الوجه الأمامي أولاً'), 'error');
       return;
     }
     if (docType !== 'passport' && !images.back) {
-      toast(tr('أضف صورة الوجه الخلفي أولاً.'), 'error');
+      toast(tr('أضف الوجه الخلفي أولاً'), 'error');
       return;
     }
     fillReview();
@@ -9753,7 +9829,7 @@ document.addEventListener('click',function(e){
   var submitBtn = document.getElementById('kycSubmit');
   if (submitBtn) submitBtn.addEventListener('click', async function () {
     if (!images.front || (docType !== 'passport' && !images.back)) {
-      toast(tr('أضف صور الوثيقة المطلوبة أولاً.'), 'error');
+      toast(tr('أضف صور الوثيقة أولاً'), 'error');
       showStage(2);
       return;
     }
