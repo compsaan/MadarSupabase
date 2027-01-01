@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u27";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u28";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2405,7 +2405,7 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-radio{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid #3A3A3A;display:grid;place-items:center;color:#000;font-size:14px;font-weight:900}
 #app .screen#screen-kyc .kyc-doc-option.active .kyc-radio{background:#FFB800;border-color:#FFB800}
 #app .screen#screen-kyc .kyc-doc-option.active .kyc-radio::after{content:"✓"}
-#app .screen#screen-kyc .kyc-note{display:flex;align-items:flex-start;gap:10px;margin-top:6px;padding:14px 16px;background:#000;border:1px solid rgba(240,185,11,.45);border-radius:16px;color:#F4F0E8}
+#app .screen#screen-kyc .kyc-note{display:flex;align-items:flex-start;gap:10px;margin-top:6px;padding:18px 0 4px;background:#000;border:none;border-top:1px solid #1E1E1E;border-radius:0;color:#F4F0E8}
 #app .screen#screen-kyc .kyc-note-icon{flex:0 0 22px;width:22px;height:22px;border:1.5px solid #F0B90B;border-radius:50%;color:#F0B90B;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1}
 #app .screen#screen-kyc .kyc-note p{margin:0;font-size:13.5px;line-height:1.65}
 #app .screen#screen-kyc .kyc-cta{margin-top:auto;width:100%;background:#FFB800;color:#000;box-shadow:none}
@@ -2423,15 +2423,15 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-guidelines b{color:#FFFFFF}
 #app .screen#screen-kyc .kyc-guidelines span{display:flex;gap:8px;align-items:center}
 #app .screen#screen-kyc .kyc-guidelines i{color:#FFB800;font-style:normal;font-weight:900}
-#app .screen#screen-kyc .kyc-summary{background:#0A0A0A;border:1px solid #262626;border-radius:20px;padding:6px 16px}
-#app .screen#screen-kyc .kyc-summary-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid #1E1E1E;font-size:14.5px}
-#app .screen#screen-kyc .kyc-summary-row:last-child{border-bottom:none}
+#app .screen#screen-kyc .kyc-summary{background:#000;border:none;border-radius:0;padding:0}
+#app .screen#screen-kyc .kyc-summary-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0;border-bottom:1px solid #1E1E1E;font-size:15px}
 #app .screen#screen-kyc .kyc-summary-row span{color:#9A9996}
 #app .screen#screen-kyc .kyc-summary-row b{color:#FFFFFF}
-#app .screen#screen-kyc .kyc-edit-photos{background:none;border:none;color:#FFB800;font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:0}
-#app .screen#screen-kyc .kyc-review-imgs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+#app .screen#screen-kyc .kyc-review-imgs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 16px}
+#app .screen#screen-kyc .kyc-review-imgs.single{grid-template-columns:minmax(0,62%);justify-content:center}
 #app .screen#screen-kyc .kyc-review-imgs figure{margin:0;text-align:center}
-#app .screen#screen-kyc .kyc-review-thumb{display:grid;place-items:center;height:92px;background:#141414;border:1px solid #262626;border-radius:16px;overflow:hidden;color:#FFB800}
+#app .screen#screen-kyc .kyc-review-thumb{display:grid;place-items:center;height:92px;background:#000;border:1px solid #262626;border-radius:16px;overflow:hidden;color:#FFB800}
+#app .screen#screen-kyc .kyc-review-imgs.single .kyc-review-thumb{height:150px}
 #app .screen#screen-kyc .kyc-review-thumb img{width:100%;height:100%;object-fit:cover}
 #app .screen#screen-kyc .kyc-review-imgs figcaption{margin-top:8px;color:#CFC9BD;font-size:13px}
 #app .screen#screen-kyc .kyc-pending-icon{width:92px;height:92px;margin:14px auto 0;border-radius:50%;border:1.5px solid rgba(240,185,11,.55);background:#171204;display:grid;place-items:center;color:#FFB800}
@@ -3480,13 +3480,11 @@ try{
 
   <!-- Stage 3: review and send -->
   <div class="kyc-stage" data-kyc-stage="3" hidden>
-    <p class="kyc-sub">راجع طلبك قبل الإرسال إلى الإدارة.</p>
     <div class="kyc-summary">
       <div class="kyc-summary-row"><span>نوع الوثيقة</span><b id="kycReviewDoc">بطاقة هوية</b></div>
       <div class="kyc-summary-row"><span>الصور المرفقة</span><b id="kycReviewCount">صورتان</b></div>
-      <div class="kyc-summary-row"><span>الصور</span><button type="button" class="kyc-edit-photos" id="kycEditPhotos">تعديل الصور</button></div>
     </div>
-    <div class="kyc-review-imgs">
+    <div class="kyc-review-imgs" id="kycReviewImgs">
       <figure><span class="kyc-review-thumb"><img id="kycReviewFront" alt=""></span><figcaption id="kycReviewFrontLabel">الوجه الأمامي</figcaption></figure>
       <figure id="kycReviewBackWrap"><span class="kyc-review-thumb"><img id="kycReviewBack" alt=""></span><figcaption>الوجه الخلفي</figcaption></figure>
     </div>
@@ -9837,6 +9835,8 @@ document.addEventListener('click',function(e){
     if (front) front.src = images.front;
     var backWrap = document.getElementById('kycReviewBackWrap');
     if (backWrap) backWrap.hidden = docType === 'passport';
+    var reviewImgs = document.getElementById('kycReviewImgs');
+    if (reviewImgs) reviewImgs.classList.toggle('single', docType === 'passport');
     var back = document.getElementById('kycReviewBack');
     if (back) back.src = images.back;
   }
@@ -9853,8 +9853,6 @@ document.addEventListener('click',function(e){
     }
     kycContinueWithLoading(toReview, function () { fillReview(); showStage(3); });
   });
-  var editPhotos = document.getElementById('kycEditPhotos');
-  if (editPhotos) editPhotos.addEventListener('click', function () { showStage(2); });
   var submitBtn = document.getElementById('kycSubmit');
   if (submitBtn) submitBtn.addEventListener('click', async function () {
     if (!images.front || (docType !== 'passport' && !images.back)) {
