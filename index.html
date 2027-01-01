@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u3";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u4";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2212,6 +2212,33 @@ body:has(#screen-transactions.active){background:#000}
 #app #screen-transactions .tx-empty p{margin:2px 0 0}
 @media(max-width:360px){#app:has(#screen-transactions.active){padding-inline:13px}#app #screen-transactions .tx-total{font-size:31px}#app #screen-transactions .tx-types{gap:16px}#app #screen-transactions .tx-states{gap:18px}#app #screen-transactions .tx-state{font-size:15px}#app #screen-transactions .tx-stats{min-width:104px}}
 
+
+/* profit analysis: pure black, same wallet formatting */
+body:has(#screen-profit.active){background:#000}
+body:has(#screen-profit.active)::before{display:none}
+#app:has(#screen-profit.active){max-width:480px;width:100%;padding:0 17px calc(108px + env(safe-area-inset-bottom))}
+#screen-profit{background:#000;color:#F4F0E8;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+#screen-profit .pf-top{display:flex;align-items:center;gap:8px;padding:max(18px,calc(env(safe-area-inset-top,0px) + 12px)) 0 4px}
+#screen-profit .pf-back{width:34px;height:34px;display:grid;place-items:center;color:#fff;flex:none;background:none;border:0;margin-inline-start:-7px}
+#screen-profit .pf-back svg{width:24px;height:24px}
+[dir="ltr"] #screen-profit .pf-back svg{transform:scaleX(-1)}
+#screen-profit .pf-title{flex:1;margin:0;font-size:15px;font-weight:700;color:#fff}
+#screen-profit .pf-hero{padding:22px 2px 6px}
+#screen-profit .pf-label{font-size:12.5px;color:#9A9996}
+#screen-profit .pf-amount{font-size:36px;font-weight:800;color:#fff;line-height:1.25}
+#screen-profit .pf-amount small{font-size:15px;color:#9A9996;font-weight:600}
+#screen-profit .pf-pct{font-size:13px;font-weight:700;color:#F0B90B}
+#screen-profit .pf-pct.neg{color:#ff5a5a}
+#screen-profit .pf-chart{width:100%;height:120px;display:block;margin-top:14px}
+#screen-profit .pf-periods{display:flex;gap:8px;margin:16px 0 4px}
+#screen-profit .pf-period{flex:1;padding:8px 0;border-radius:999px;background:#0A0A0A;border:1px solid rgba(255,255,255,.08);color:#9A9996;font-size:12.5px;font-weight:600}
+#screen-profit .pf-period.active{background:#F0B90B;border-color:#F0B90B;color:#000}
+#screen-profit .pf-rows{margin-top:10px}
+#screen-profit .pf-row{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;border-bottom:1px solid #1F1F1F;font-size:13.5px;color:#D8D4CB}
+#screen-profit .pf-row b{color:#fff;font-weight:700}
+#screen-profit .pf-note{margin-top:16px;font-size:12px;line-height:1.7;color:#9A9996}
+#screen-profit .pf-empty{padding:40px 16px;text-align:center;color:#9A9996;font-size:13.5px}
+
 /* Notifications: approved pure-black flat rows, dividers only, value on the left. */
 body:has(#screen-notifications.active){background:#000}
 body:has(#screen-notifications.active)::before{display:none}
@@ -2717,9 +2744,9 @@ try{
       <div class="wx-total"><b id="wxTotal">0</b><span>USDT</span><i class="wx-caret" aria-hidden="true"></i></div>
       <div class="wx-usd"><span>≈</span><span id="wxUsd">0.00</span><span>USD</span><i class="wx-caret" aria-hidden="true"></i></div>
     </div>
-    <button type="button" class="wx-profit" data-unavailable="تحليل الأرباح غير متاح حاليًا.">
+    <button type="button" class="wx-profit" id="wxProfitBtn" data-nav="profit" aria-label="تحليل الأرباح">
       <span class="wx-profit-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9" fill="currentColor"/><path d="M11 8v10M13.4 10.4c-.5-.8-1.3-1.1-2.4-1.1-1.4 0-2.3.7-2.3 1.8 0 2.6 4.9 1.2 4.9 3.9 0 1.1-1 1.8-2.5 1.8-1.2 0-2.2-.5-2.7-1.4" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><path d="M20 2.500v5M17.5 5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>أرباح</span><svg class="wx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
-      <svg class="wx-spark" viewBox="0 0 120 34" fill="none" aria-hidden="true"><path d="M2 31C10 22 16 12 26 11s20 4 32 3 22-2 32-5 12-2 18 3 6 12 8 19" stroke="#F0B90B" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <svg class="wx-spark" viewBox="0 0 120 34" fill="none" aria-hidden="true"><path id="wxProfitLine" d="M2 17H118" stroke="#F0B90B" stroke-width="1.6" stroke-linecap="round"/></svg><span id="wxProfitVal" dir="ltr" style="font-size:12px;font-weight:700;color:#F0B90B;text-align:end">—</span>
     </button>
   </div>
 
@@ -3083,6 +3110,16 @@ try{
     <button class="btn btn-primary" disabled style="margin-top:18px">التبديل غير متاح حاليًا</button>
     <p style="color:var(--muted);font-size:13.5px;margin-top:12px;text-align:center">عند التفعيل: يُحدَّث عرض السعر عند انتهاء صلاحيته، ولا يُعرض نجاح قبل تأكيد خدمة التنفيذ.</p>
   </form>
+</section>
+
+
+<!-- ============ PROFIT ANALYSIS ============ -->
+<section class="screen" id="screen-profit" aria-labelledby="pfTitle">
+  <div class="pf-top">
+    <button class="pf-back" data-back aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
+    <h1 class="pf-title" id="pfTitle" data-pf="title">تحليل الأرباح</h1>
+  </div>
+  <div id="pfBody"></div>
 </section>
 
 <!-- ============ TRANSACTIONS & ORDERS ============ -->
@@ -3464,9 +3501,9 @@ const state = {
 Object.defineProperty(state,'hideBalances',{get:function(){return false;},set:function(){},enumerable:true});
 
 const APP_SCREENS = ['home','wallet','markets','asset-details','investments','deposit','withdraw','transfer','swap',
-  'transactions','kyc','account','notifications','profile','change-password','help','legal'];
+  'transactions','profit','kyc','account','notifications','profile','change-password','help','legal'];
 const TAB_OF = { home:'home', markets:'markets', 'asset-details':'markets', investments:'investments',
-  wallet:'wallet', deposit:'wallet', withdraw:'wallet', transfer:'wallet', swap:'swap', transactions:'wallet',
+  wallet:'wallet', deposit:'wallet', withdraw:'wallet', transfer:'wallet', swap:'swap', transactions:'wallet', profit:'wallet',
   account:'account', notifications:'account', profile:'account', 'change-password':'account', kyc:'account', help:'account', legal:'account' };
 
 const $ = (s, r) => (r || document).querySelector(s);
@@ -8907,6 +8944,115 @@ document.addEventListener('click',function(e){
   var row=document.querySelector('.ref-legacy-home [data-home-coin="BTC"]');
   function syncMarket(){var change=row.querySelector('.c-price small'),target=document.getElementById('refBtcChange');var text=change?change.textContent:'';target.textContent=/%/.test(text)?text:'—';if(change)target.style.color=change.classList.contains('mkt-up')?'#49C98B':change.classList.contains('mkt-down')?'#EF536B':'';}
   syncMarket();new MutationObserver(syncMarket).observe(row,{childList:true,subtree:true,characterData:true,attributes:true});
+})();
+</script>
+
+
+<script>
+/* Profit analysis: real balance + real completed history only.
+   Profit = (current balance - pending outgoing reserved) - net completed flow.
+   Pending/rejected operations never count as profit. */
+(function(){
+  var period='all';
+  var L={
+   ar:{title:'تحليل الأرباح',total:'إجمالي الأرباح',balance:'الرصيد الحالي',net:'صافي الإيداع والسحب والتحويل',dep:'إيداعات مكتملة',wd:'سحوبات مكتملة',tin:'تحويلات واردة مكتملة',tout:'تحويلات صادرة مكتملة',ops:'عمليات مكتملة',today:'اليوم',d7:'7 أيام',d30:'30 يومًا',all:'الكل',empty:'لا توجد عمليات مكتملة بعد، ستظهر الأرباح هنا من رصيدك وسجلك الحقيقيين.',note:'يُحسب الربح من الفرق بين رصيدك الحالي وصافي عملياتك المكتملة فقط. العمليات المعلّقة أو المرفوضة لا تُحتسب، ولا توجد أرقام تقديرية.',chart:'تطور الرصيد من العمليات المكتملة'},
+   en:{title:'Profit analysis',total:'Total profit',balance:'Current balance',net:'Net deposits, withdrawals and transfers',dep:'Completed deposits',wd:'Completed withdrawals',tin:'Completed incoming transfers',tout:'Completed outgoing transfers',ops:'Completed operations',today:'Today',d7:'7 days',d30:'30 days',all:'All',empty:'No completed operations yet. Profit will appear here from your real balance and history.',note:'Profit is the difference between your current balance and the net of completed operations only. Pending or rejected operations never count, and nothing is estimated.',chart:'Balance growth from completed operations'},
+   es:{title:'Análisis de beneficios',total:'Beneficio total',balance:'Saldo actual',net:'Neto de depósitos, retiros y transferencias',dep:'Depósitos completados',wd:'Retiros completados',tin:'Transferencias entrantes completadas',tout:'Transferencias salientes completadas',ops:'Operaciones completadas',today:'Hoy',d7:'7 días',d30:'30 días',all:'Todo',empty:'Aún no hay operaciones completadas.',note:'El beneficio es la diferencia entre tu saldo actual y el neto de operaciones completadas. Las pendientes o rechazadas no cuentan.',chart:'Evolución del saldo'},
+   fr:{title:'Analyse des profits',total:'Profit total',balance:'Solde actuel',net:'Net dépôts, retraits et transferts',dep:'Dépôts terminés',wd:'Retraits terminés',tin:'Transferts entrants terminés',tout:'Transferts sortants terminés',ops:'Opérations terminées',today:"Aujourd'hui",d7:'7 jours',d30:'30 jours',all:'Tout',empty:'Aucune opération terminée pour le moment.',note:'Le profit est la différence entre votre solde actuel et le net des opérations terminées. Les opérations en attente ou rejetées ne comptent pas.',chart:'Évolution du solde'},
+   de:{title:'Gewinnanalyse',total:'Gesamtgewinn',balance:'Aktuelles Guthaben',net:'Netto Einzahlungen, Auszahlungen und Überweisungen',dep:'Abgeschlossene Einzahlungen',wd:'Abgeschlossene Auszahlungen',tin:'Abgeschlossene eingehende Überweisungen',tout:'Abgeschlossene ausgehende Überweisungen',ops:'Abgeschlossene Vorgänge',today:'Heute',d7:'7 Tage',d30:'30 Tage',all:'Alle',empty:'Noch keine abgeschlossenen Vorgänge.',note:'Gewinn ist die Differenz zwischen aktuellem Guthaben und dem Netto abgeschlossener Vorgänge. Ausstehende oder abgelehnte Vorgänge zählen nicht.',chart:'Guthabenentwicklung'},
+   tr:{title:'Kâr analizi',total:'Toplam kâr',balance:'Güncel bakiye',net:'Net yatırma, çekme ve transferler',dep:'Tamamlanan yatırmalar',wd:'Tamamlanan çekmeler',tin:'Tamamlanan gelen transferler',tout:'Tamamlanan giden transferler',ops:'Tamamlanan işlemler',today:'Bugün',d7:'7 gün',d30:'30 gün',all:'Tümü',empty:'Henüz tamamlanan işlem yok.',note:'Kâr, güncel bakiyeniz ile tamamlanan işlemlerin neti arasındaki farktır. Bekleyen veya reddedilen işlemler sayılmaz.',chart:'Bakiye gelişimi'},
+   ru:{title:'Анализ прибыли',total:'Общая прибыль',balance:'Текущий баланс',net:'Чистые пополнения, выводы и переводы',dep:'Завершённые пополнения',wd:'Завершённые выводы',tin:'Завершённые входящие переводы',tout:'Завершённые исходящие переводы',ops:'Завершённые операции',today:'Сегодня',d7:'7 дней',d30:'30 дней',all:'Все',empty:'Завершённых операций пока нет.',note:'Прибыль — разница между текущим балансом и чистым итогом завершённых операций. Ожидающие и отклонённые не учитываются.',chart:'Динамика баланса'},
+   pt:{title:'Análise de lucros',total:'Lucro total',balance:'Saldo atual',net:'Líquido de depósitos, saques e transferências',dep:'Depósitos concluídos',wd:'Saques concluídos',tin:'Transferências recebidas concluídas',tout:'Transferências enviadas concluídas',ops:'Operações concluídas',today:'Hoje',d7:'7 dias',d30:'30 dias',all:'Tudo',empty:'Ainda não há operações concluídas.',note:'O lucro é a diferença entre o saldo atual e o líquido das operações concluídas. Pendentes ou rejeitadas não contam.',chart:'Evolução do saldo'},
+   zh:{title:'利润分析',total:'总利润',balance:'当前余额',net:'存款、取款和转账净额',dep:'已完成存款',wd:'已完成取款',tin:'已完成转入',tout:'已完成转出',ops:'已完成操作',today:'今天',d7:'7天',d30:'30天',all:'全部',empty:'暂无已完成操作。',note:'利润为当前余额与已完成操作净额之差。待处理或已拒绝的操作不计入。',chart:'余额变化'},
+   hi:{title:'लाभ विश्लेषण',total:'कुल लाभ',balance:'वर्तमान बैलेंस',net:'जमा, निकासी और ट्रांसफ़र का शुद्ध',dep:'पूर्ण जमा',wd:'पूर्ण निकासी',tin:'पूर्ण आने वाले ट्रांसफ़र',tout:'पूर्ण जाने वाले ट्रांसफ़र',ops:'पूर्ण लेनदेन',today:'आज',d7:'7 दिन',d30:'30 दिन',all:'सभी',empty:'अभी कोई पूर्ण लेनदेन नहीं।',note:'लाभ वर्तमान बैलेंस और पूर्ण लेनदेन के शुद्ध के बीच का अंतर है। लंबित या अस्वीकृत नहीं गिने जाते।',chart:'बैलेंस वृद्धि'},
+   ur:{title:'منافع کا تجزیہ',total:'کل منافع',balance:'موجودہ بیلنس',net:'جمع، نکاسی اور منتقلی کا خالص',dep:'مکمل جمع',wd:'مکمل نکاسی',tin:'مکمل آنے والی منتقلیاں',tout:'مکمل جانے والی منتقلیاں',ops:'مکمل لین دین',today:'آج',d7:'7 دن',d30:'30 دن',all:'تمام',empty:'ابھی کوئی مکمل لین دین نہیں۔',note:'منافع موجودہ بیلنس اور مکمل لین دین کے خالص کا فرق ہے۔ زیر التوا یا مسترد شمار نہیں ہوتے۔',chart:'بیلنس کی تبدیلی'}
+  };
+  function t(k){var lang=(window.__madarLang?window.__madarLang():'ar');return (L[lang]||L.ar)[k]||L.ar[k]||k;}
+  function fmt(v){var sign=v>0?'+':(v<0?'−':'');return sign+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function plain(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function compute(){
+    var myId=(typeof accountCacheOwner==='function')?accountCacheOwner():'';
+    var rows=(typeof madarTransactions!=='undefined'?madarTransactions:[]).slice();
+    var normT=function(x){return ({deposit:'deposit',withdraw:'withdraw',withdrawal:'withdraw',transfer:'transfer',internal_transfer:'transfer',internal:'transfer'})[String(x||'').toLowerCase()]||'';};
+    var normS=function(x){return ({pending:'pending',processing:'pending',completed:'completed',approved:'completed',success:'completed',successful:'completed',rejected:'failed',failed:'failed',failure:'failed'})[String(x||'').toLowerCase()]||'';};
+    var done=[],pendingOut=0;
+    rows.forEach(function(r){
+      var type=normT(r.type),st=normS(r.status),amt=Number(r.amount)||0;
+      if(!type||!amt)return;
+      var incoming=type==='deposit'||(type==='transfer'&&myId&&String(r.counterparty_user_id||'')===myId);
+      var outgoing=type==='withdraw'||(type==='transfer'&&myId&&String(r.user_id||'')===myId);
+      if(type==='transfer'&&!incoming&&!outgoing)return;
+      var signed=incoming?amt:-amt;
+      var at=Date.parse(r.decided_at||r.created_at)||0;
+      if(st==='completed')done.push({type:type,incoming:incoming,amt:amt,signed:signed,at:at});
+      else if(st==='pending'&&outgoing)pendingOut+=amt;
+    });
+    done.sort(function(a,b){return a.at-b.at;});
+    var bal=(typeof state!=='undefined'&&state.balance&&state.balance.available)?Number(state.balance.total_usd)||0:null;
+    var net=done.reduce(function(a,r){return a+r.signed;},0);
+    var profit=bal===null?null:(bal-pendingOut)-net;
+    return {done:done,bal:bal,net:net,profit:profit,pendingOut:pendingOut};
+  }
+  function sparkPath(values,w,h){
+    if(!values.length)return 'M2 '+(h/2)+'H'+(w-2);
+    var min=Math.min.apply(null,values),max=Math.max.apply(null,values);
+    if(max-min<0.005){var y=h/2;return 'M2 '+y+'H'+(w-2);}
+    return values.map(function(v,i){
+      var x=2+(w-4)*(values.length===1?1:i/(values.length-1));
+      var y=4+(h-8)*(1-(v-min)/(max-min));
+      return (i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
+    }).join('');
+  }
+  function balanceSeries(c){
+    var start=c.profit||0,run=start,vals=[run];
+    c.done.forEach(function(r){run+=r.signed;vals.push(run);});
+    return vals;
+  }
+  function render(){
+    var title=document.getElementById('pfTitle'); if(title)title.textContent=t('title');
+    var c=compute();
+    var line=document.getElementById('wxProfitLine'),val=document.getElementById('wxProfitVal');
+    if(line)line.setAttribute('d',sparkPath(balanceSeries(c),120,34));
+    if(val){val.textContent=c.profit===null?'—':fmt(c.profit)+' USDT';val.style.color=(c.profit!==null&&c.profit<0)?'#ff5a5a':'#F0B90B';}
+    var body=document.getElementById('pfBody'); if(!body)return;
+    if(c.bal===null){body.innerHTML='<div class="pf-empty">'+t('empty')+'</div>';return;}
+    var now=Date.now(),cut=period==='today'?new Date().setHours(0,0,0,0):period==='7'?now-7*864e5:period==='30'?now-30*864e5:0;
+    var inP=c.done.filter(function(r){return r.at>=cut;});
+    var sum=function(f){return inP.filter(f).reduce(function(a,r){return a+r.amt;},0);};
+    var dep=sum(function(r){return r.type==='deposit';}),wd=sum(function(r){return r.type==='withdraw';});
+    var tin=sum(function(r){return r.type==='transfer'&&r.incoming;}),tout=sum(function(r){return r.type==='transfer'&&!r.incoming;});
+    var pct=c.net>0?(c.profit/c.net*100):null;
+    var row=function(k,v){return '<div class="pf-row"><span>'+t(k)+'</span><b dir="ltr">'+v+'</b></div>';};
+    var per=function(k,v){return '<button type="button" class="pf-period'+(period===v?' active':'')+'" data-pf-period="'+v+'">'+t(k)+'</button>';};
+    body.innerHTML=
+      '<div class="pf-hero"><div class="pf-label">'+t('total')+'</div>'+
+      '<div class="pf-amount" dir="ltr">'+fmt(c.profit)+' <small>USDT</small></div>'+
+      (pct===null?'':'<div class="pf-pct'+(pct<0?' neg':'')+'" dir="ltr">'+(pct>0?'+':pct<0?'−':'')+Math.abs(pct).toFixed(2)+'%</div>')+
+      '<svg class="pf-chart" viewBox="0 0 340 120" preserveAspectRatio="none" role="img" aria-label="'+t('chart')+'"><path d="'+sparkPath(balanceSeries(c),340,120)+'" fill="none" stroke="#F0B90B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'+
+      '<div class="pf-periods">'+per('today','today')+per('d7','7')+per('d30','30')+per('all','all')+'</div>'+
+      '<div class="pf-rows">'+
+      row('balance',plain(c.bal)+' USDT')+
+      row('net',fmt(dep+tin-wd-tout)+' USDT')+
+      row('dep','+'+plain(dep)+' USDT')+row('wd','−'+plain(wd)+' USDT')+
+      row('tin','+'+plain(tin)+' USDT')+row('tout','−'+plain(tout)+' USDT')+
+      row('ops',String(inP.length))+
+      '</div><p class="pf-note">'+t('note')+'</p>';
+    body.querySelectorAll('[data-pf-period]').forEach(function(b){
+      b.addEventListener('click',function(){period=b.getAttribute('data-pf-period');render();});
+    });
+  }
+  document.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('#wxProfitBtn')){
+      render();
+      if(typeof fetchTransactions==='function')fetchTransactions().then(render).catch(function(){});
+      if(typeof refreshDashboard==='function')refreshDashboard().then(render).catch(function(){});
+    }
+  });
+  setInterval(function(){
+    var w=document.getElementById('screen-wallet'),p=document.getElementById('screen-profit');
+    if((w&&w.classList.contains('active'))||(p&&p.classList.contains('active')))render();
+  },4000);
+  render();
 })();
 </script>
 
