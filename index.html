@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20261231u19";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u1";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -7720,7 +7720,13 @@ async function madarOpenNotification(n) {
     }
     madarHighlightTxId = txId;
     const search = $('#txSearch'); if (search) search.value = '';
-    const typeFilter = $('#txTypeFilter'); if (typeFilter) typeFilter.value = '';
+    const histType = String(n.type || '').startsWith('deposit') ? 'deposit'
+      : String(n.type || '').startsWith('transfer') ? 'transfer' : 'withdraw';
+    const typeFilter = $('#txTypeFilter'); if (typeFilter) typeFilter.value = histType;
+    $$('.tx-typebtn').forEach(b => {
+      const on = b.dataset.txType === histType;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
+    });
     const statusFilter = $('#txStatusFilter'); if (statusFilter) statusFilter.value = '';
     const dateFilter = $('#txDateFilter'); if (dateFilter) dateFilter.value = '90';
     showScreen('transactions');
@@ -8018,6 +8024,22 @@ window.__madarPushToken = function (token) {
 };
 window.__madarOpenBell = function () {
   if (state.sessionToken) showScreen('notifications');
+};
+/* External-notification tap: land on the exact destination — deposit /
+   withdrawal / transfer history tab, or that coin's chart — whether the
+   app was closed, backgrounded, or open. Retries until the session and
+   platform are ready, so a cold start never drops the destination. */
+window.__madarOpenDeepLink = function (link, type, title, body) {
+  link = String(link || ''); type = String(type || '');
+  const attempt = (tries) => {
+    if (state.sessionToken && typeof madarOpenNotification === 'function') {
+      madarOpenNotification({ type, link, title_ar: title || '', body_ar: body || '',
+        is_read: true, created_at: new Date().toISOString() });
+      return;
+    }
+    if (tries < 40) setTimeout(() => attempt(tries + 1), 500);
+  };
+  attempt(0);
 };
 async function registerPushTokenApi(pushToken, platform) {
   return api('registerPushToken', {

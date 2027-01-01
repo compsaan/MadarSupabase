@@ -548,6 +548,7 @@ async function enter() {
   $('panel').hidden = false;
   $('bottomNav').hidden = false;
   $('topActions').hidden = false;
+  if (window.__madarPendingRequests) { window.__madarPendingRequests = false; showPage('requests'); }
   try { await load(); }
   catch (e) {
     if (/NOT_ADMIN/.test(e.message)) showMsg($('panelMsg'), 'انتهت الجلسة. ادخل بكلمة السر مجدداً.', true);
@@ -859,6 +860,13 @@ function showPage(page) {
 }
 document.querySelectorAll('[data-nav]').forEach(el =>
   el.addEventListener('click', () => showPage(el.dataset.nav)));
+/* External admin-notification tap lands on the requests page; if the
+   panel is not entered yet (password/fingerprint first), it opens there
+   right after entry. */
+window.__madarOpenRequests = function () {
+  if (!$('panel').hidden) showPage('requests');
+  else window.__madarPendingRequests = true;
+};
 $('refreshBtn').addEventListener('click', () => load().catch(() =>
   showMsg($('panelMsg'), 'تعذر التحديث.', true)));
 $('logoutBtn').addEventListener('click', async () => {

@@ -157,7 +157,14 @@ async function sendToTokens(
             token: row.push_token,
             notification: { title, body },
             data: {
-              link: n.link || "wallet",
+              // Tap destination: exact history tab for money, admin
+              // requests for admin alerts, bell for admin messages.
+              link: isAdminAlert ? "admin-requests"
+                : n.type.startsWith("deposit") ? "history:deposit"
+                : n.type.startsWith("withdrawal") ? "history:withdraw"
+                : n.type.startsWith("transfer") ? "history:transfer"
+                : n.type === "admin_message" ? "notifications"
+                : (n.link || "wallet"),
               // Per-event id: the same bell row pushes twice over its
               // life (pending, then result) and the app dedupes
               // externally by this id, so each event needs its own.

@@ -61,7 +61,7 @@ async function fcmAccessToken(sa: Record<string, string>): Promise<string> {
   return data.access_token;
 }
 
-async function sendPush(userId: string, title: string, body: string) {
+async function sendPush(userId: string, title: string, body: string, symbol = "") {
   const raw = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
   if (!raw) return { sent: 0, skipped: "FCM secret not set" };
   const sa = JSON.parse(raw);
@@ -79,7 +79,8 @@ async function sendPush(userId: string, title: string, body: string) {
         body: JSON.stringify({ message: {
           token: row.push_token,
           notification: { title: title.slice(0, 30), body: body.slice(0, 35) },
-          data: { link: "markets" },
+          data: { link: symbol ? `markets:${symbol}` : "markets", type: "price_alert", title, body },
+          android: { priority: "HIGH", ttl: "3600s", notification: { channel_id: "madar_notifications", icon: "ic_stat_madar", notification_priority: "PRIORITY_MAX", visibility: "PUBLIC", default_sound: true, default_vibrate_timings: true } },
         } }),
       });
     if (r.ok) sent++;
@@ -249,10 +250,10 @@ Deno.serve(async (req) => {
           method: "POST",
           body: JSON.stringify({
             user_id: q.user_id, type: "price_alert",
-            title_ar: title, body_ar: body, link: "markets",
+            title_ar: title, body_ar: body, link: `markets:${q.symbol}`,
           }),
         });
-        try { await sendPush(q.user_id, title, body); } catch { /* in-app copy saved */ }
+        try { await sendPush(q.user_id, title, body, q.symbol); } catch { /* in-app copy saved */ }
         queueSent++;
         let s2 = state.get(q.user_id);
         if (!s2) { s2 = { today: 0, lastAt: 0, symbolAt: new Map() }; state.set(q.user_id, s2); }
@@ -429,10 +430,10 @@ Deno.serve(async (req) => {
     await rest("notifications", {
       method: "POST",
       body: JSON.stringify({
-        user_id: c.userId, type: "price_alert", title_ar: c.title, body_ar: c.body, link: "markets",
+        user_id: c.userId, type: "price_alert", title_ar: c.title, body_ar: c.body, link: `markets:${c.symbol}`,
       }),
     });
-    try { await sendPush(c.userId, c.title, c.body); } catch { /* in-app copy already saved */ }
+    try { await sendPush(c.userId, c.title, c.body, c.symbol); } catch { /* in-app copy already saved */ }
     triggered++;
   }
   return Response.json({
