@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u36";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u37";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -9900,6 +9900,8 @@ document.addEventListener('click',function(e){
     });
     var progress = document.getElementById('kycUploadProgress');
     if (progress) progress.hidden = true;
+    kycUploadPeakRatio = 0;
+    kycUploadConfirmed = false;
   }
   var resubmitBtn = document.getElementById('kycResubmit');
   if (resubmitBtn) resubmitBtn.addEventListener('click', function () {
@@ -10086,7 +10088,27 @@ document.addEventListener('click',function(e){
     var padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
     return Math.max(0, Math.floor(b64.length * 3 / 4) - padding);
   }
+  /* One submission, one monotonic bar. The percentage comes only from
+     real uploaded bytes (XHR upload events) and from the server's
+     confirmation — never from a timer. It must never move backwards:
+     a silent automatic retry re-sends bytes, but the bar keeps the
+     highest real progress already reached in this submission and only
+     resumes moving when the retry passes it, so reaching the end can
+     never visibly restart from zero. 100% is shown only after the
+     server confirms acceptance. */
+  var kycUploadPeakRatio = 0;
+  var kycUploadConfirmed = false;
+  var kycSubmitting = false;
+  function resetKycUploadProgress(totalBytes) {
+    kycUploadPeakRatio = 0;
+    kycUploadConfirmed = false;
+    setKycUploadProgress(0, totalBytes);
+  }
   function setKycUploadProgress(ratio, totalBytes) {
+    if (kycUploadConfirmed) ratio = 1;
+    ratio = Math.max(kycUploadPeakRatio,
+      Math.max(0, Math.min(1, Number(ratio) || 0)));
+    kycUploadPeakRatio = ratio;
     var pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
     var wrap = document.getElementById('kycUploadProgress');
     var fill = document.getElementById('kycUploadFill');
@@ -10119,15 +10141,19 @@ document.addEventListener('click',function(e){
       xhr.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.upload.onprogress = function (event) {
-        var total = event.lengthComputable && event.total ? event.total : bodyBytes;
-        /* Real bytes sent by the browser/app. Cap at 99% until the
-           server confirms, so 100% never appears before acceptance. */
-        setKycUploadProgress(Math.min(0.99, event.loaded / total), totalBytes);
+        /* Real bytes sent by the browser/app against the fixed real
+           body size (event.total can change between events in a
+           WebView, which made the ratio jump backwards). Cap at 99%
+           until the server confirms, so 100% never appears before
+           acceptance and can never be followed by a restart. */
+        var loaded = Math.max(0, Math.min(bodyBytes, Number(event.loaded) || 0));
+        setKycUploadProgress(Math.min(0.99, loaded / bodyBytes), totalBytes);
       };
       xhr.onload = function () {
         var data = null;
         try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) {}
         if (xhr.status >= 200 && xhr.status < 300) {
+          kycUploadConfirmed = true;
           setKycUploadProgress(1, totalBytes);
           resolve(data);
           return;
@@ -10142,12 +10168,15 @@ document.addEventListener('click',function(e){
       xhr.onerror = function () { reject(sbError('NETWORK_ERROR')); };
       xhr.ontimeout = function () { reject(sbError('NETWORK_ERROR')); };
       xhr.onabort = function () { reject(sbError('NETWORK_ERROR')); };
-      setKycUploadProgress(0, totalBytes);
+      /* No reset here: this runs again on every automatic retry, and
+         resetting is exactly what made a finished-looking bar start
+         over. The bar is reset once, when the user presses send. */
       xhr.send(body);
     });
   }
   var submitBtn = document.getElementById('kycSubmit');
   if (submitBtn) submitBtn.addEventListener('click', async function () {
+    if (kycSubmitting) return;
     if (!images.front || (docType !== 'passport' && !images.back)) {
       toast(tr('أضف صور الوثيقة أولاً'), 'error');
       showStage(2);
@@ -10155,13 +10184,14 @@ document.addEventListener('click',function(e){
     }
     var btn = submitBtn;
     var original = btn.innerHTML;
+    kycSubmitting = true;
     btn.disabled = true;
     btn.classList.add('is-loading');
     btn.innerHTML = '<span class="kyc-submit-sending"><span>' + tr('جارٍ الإرسال') +
       '</span><span class="madar-loading-lines" aria-hidden="true"><i></i><i></i><i></i></span></span>';
     var totalBytes = kycImageBytes(images.front) +
       (docType === 'passport' ? 0 : kycImageBytes(images.back));
-    setKycUploadProgress(0, totalBytes);
+    resetKycUploadProgress(totalBytes);
     try {
       /* Two original-quality photos can reach 10 MB (about 13 MB as
          base64): on a weak connection that upload needs far longer
@@ -10175,14 +10205,23 @@ document.addEventListener('click',function(e){
         try {
           var session = await sbValidSession(state.sessionToken);
           var data = await submitKycWithProgress(session, totalBytes);
-          if (state.profile) state.profile.kyc_status = 'pending';
-          renderKycStatus('pending', '', (data && data.submission) || null);
-          toast(tr('تم استلام طلب التحقق'), 'success');
-          if (typeof fetchNotifications === 'function') fetchNotifications().catch(function () {});
+          /* The server accepted: this submission is finished for good.
+             Mark it done before touching the UI, so a rendering hiccup
+             can never fall into the retry path and send it again. */
           done = true;
+          kycUploadConfirmed = true;
+          setKycUploadProgress(1, totalBytes);
+          if (state.profile) state.profile.kyc_status = 'pending';
+          try {
+            renderKycStatus('pending', '', (data && data.submission) || null);
+            toast(tr('تم استلام طلب التحقق'), 'success');
+          } catch (uiErr) { loadKycStatus().catch(function () {}); }
+          if (typeof fetchNotifications === 'function') fetchNotifications().catch(function () {});
         } catch (err) {
           var msg = String((err && err.message) || '');
           if (/KYC_ALREADY_PENDING|ALREADY_VERIFIED/.test(msg)) {
+            kycUploadConfirmed = true;
+            setKycUploadProgress(1, totalBytes);
             await loadKycStatus().catch(function () {});
             toast(tr(/ALREADY_VERIFIED/.test(msg) ? 'حسابك موثّق بالفعل.'
               : 'طلب التحقق قيد المراجعة بالفعل.'), 'success');
@@ -10195,6 +10234,8 @@ document.addEventListener('click',function(e){
             var st = await sbRest('rpc/madar_kyc_status', s2,
               { method: 'POST', body: {}, timeoutMs: 30000 });
             if (st && (st.kyc_status === 'pending' || st.kyc_status === 'verified')) {
+              kycUploadConfirmed = true;
+              setKycUploadProgress(1, totalBytes);
               if (state.profile) state.profile.kyc_status = st.kyc_status;
               renderKycStatus(st.kyc_status, '', st.submission || null);
               toast(tr('تم استلام طلب التحقق'), 'success');
@@ -10214,6 +10255,7 @@ document.addEventListener('click',function(e){
       }
     } finally {
       hideKycUploadProgress();
+      kycSubmitting = false;
       btn.disabled = false;
       btn.classList.remove('is-loading');
       btn.innerHTML = original;
