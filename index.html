@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u13";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u14";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2296,7 +2296,7 @@ body:has(#screen-notifications.active)::before{display:none}
 #app .screen#screen-notifications .page-head h1{flex:1;min-width:0;font-size:17px;font-weight:700;letter-spacing:0;line-height:1.5;color:#FFFFFF}
 #app .screen#screen-notifications .back-btn{width:36px;height:36px;background:#000;border:1px solid #262626;color:#F4F0E8}
 #app .screen#screen-notifications .back-btn .icon{width:20px;height:20px}
-#app .screen#screen-notifications .link-btn{color:#F0B90B;font-size:12.5px;font-weight:600;padding:6px 0;min-height:34px;background:none;border:0;white-space:nowrap}
+#app .screen#screen-notifications .link-btn{text-decoration:none;color:#F0B90B;font-size:12.5px;font-weight:600;padding:6px 8px;margin-inline:-8px;min-height:34px;background:none;border:0;white-space:nowrap;cursor:pointer;touch-action:manipulation} #app .screen#screen-notifications .link-btn:active{opacity:.6} #app .screen#screen-notifications .link-btn:disabled{cursor:default}
 #app .screen#screen-notifications .page-sub{color:#9A9996;font-size:12px;line-height:1.6;margin:2px 0 0}
 #app .screen#screen-notifications .card{background:#000;background-image:none;border:0;border-top:1px solid #1F1F1F;border-radius:0;box-shadow:none;padding:16px 2px 15px;margin-top:16.32px}
 #app .screen#screen-notifications .card-head{margin-bottom:6px}
@@ -3327,7 +3327,7 @@ try{
   <div class="page-head">
     <button class="back-btn" data-back aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
     <h1 id="notifTitle" tabindex="-1">الإشعارات</h1>
-    <button class="link-btn" id="markAllReadBtn" disabled style="opacity:.45">قراءة الكل</button>
+    <button type="button" class="link-btn" id="markAllReadBtn" disabled style="opacity:.45">قراءة الكل</button>
   </div>
   <div class="notif-filters" role="tablist" aria-label="الإشعارات">
     <button type="button" class="notif-chip active" data-notif-filter="all" role="tab" aria-selected="true">الكل<span class="notif-unread-badge" id="notifUnreadBadge" hidden>0</span></button>
@@ -7608,13 +7608,28 @@ window.addEventListener('offline',()=>{markLiveStale();startLivePolling();});
 connectLivePrices();
 
 /* transactions search/filters are wired in renderTransactions */
+let madarMarkAllReadAt = 0;
 $('#markAllReadBtn').addEventListener('click', async () => {
+  const btn = $('#markAllReadBtn');
+  if (!btn || btn.disabled) return;
+  const current = (typeof madarNotifications !== 'undefined' && Array.isArray(madarNotifications) && madarNotifications.length)
+    ? madarNotifications : (readAccountCache('notifications') || []);
+  if (!current.some(n => !n.is_read)) { btn.disabled = true; btn.style.opacity = '.45'; return; }
+  const previous = current.map(n => n.is_read);
+  madarMarkAllReadAt = Date.now();
+  current.forEach(n => { n.is_read = true; });
+  saveAccountCache('notifications', current);
+  renderNotifications(current);
   if (!state.sessionToken) return;
-  try { await api('markNotificationsRead', { session_token: state.sessionToken });
-    const cachedNt = readAccountCache('notifications');
-    if (cachedNt) { cachedNt.forEach(n => { n.is_read = true; }); saveAccountCache('notifications', cachedNt); renderNotifications(cachedNt); }
-    fetchNotifications(); }
-  catch (err) { toast(apiErrorAr(err)); }
+  try {
+    await api('markNotificationsRead', { session_token: state.sessionToken });
+  } catch (err) {
+    madarMarkAllReadAt = 0;
+    current.forEach((n, i) => { n.is_read = previous[i]; });
+    saveAccountCache('notifications', current);
+    renderNotifications(current);
+    toast(apiErrorAr(err));
+  }
 });
 
 /* FAQ accordion */
@@ -7692,8 +7707,8 @@ function renderNotifications(items) {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
   });
-  $('#markAllReadBtn').disabled = !madarNotifications.length;
-  $('#markAllReadBtn').style.opacity = madarNotifications.length ? '1' : '.45';
+  const markAllBtn = $('#markAllReadBtn');
+  if (markAllBtn) { markAllBtn.disabled = !unread; markAllBtn.style.opacity = unread ? '1' : '.45'; }
   const moneyNote = {
     deposit_pending: ['طلب إيداع', 'قيد المراجعة'],
     deposit_new: ['طلب إيداع جديد', 'قيد المراجعة'],
@@ -7888,6 +7903,7 @@ async function fetchNotifications() {
   const cached = readAccountCache('notifications');
   if (cached) renderNotifications(cached);
   if (notificationsInFlight) return notificationsInFlight;
+  const fetchStartedAt = Date.now();
   notificationsInFlight = (async () => {
     let items = null;
     const boot = window.__madarBootData;
@@ -7904,6 +7920,9 @@ async function fetchNotifications() {
     if (!items) {
     const data = await api('getNotifications', { session_token: state.sessionToken });
       items = data.notifications || [];
+    }
+    if (typeof madarMarkAllReadAt !== 'undefined' && madarMarkAllReadAt > fetchStartedAt) {
+      (items || []).forEach(n => { n.is_read = true; });
     }
     saveAccountCache('notifications', items);
     renderNotifications(items);
