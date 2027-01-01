@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u37";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u38";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -8735,18 +8735,38 @@ window.__madarOpenBell = function () {
    withdrawal / transfer history tab, or that coin's chart — whether the
    app was closed, backgrounded, or open. Retries until the session and
    platform are ready, so a cold start never drops the destination. */
-window.__madarOpenDeepLink = function (link, type, title, body) {
+window.__madarOpenDeepLink = function (link, type, title, body, tappedAt) {
   link = String(link || ''); type = String(type || '');
+  const at = Number(tappedAt) || Date.now();
+  window.__madarDeepLinkAt = at;
+  /* Keep the tap destination across a platform-update reload: the app
+     may reload the page moments after the tap, and the destination
+     must be re-applied instead of landing on home. Expires in 60s. */
+  try {
+    sessionStorage.setItem('madar_pending_deep_link', JSON.stringify(
+      { link, type, title: title || '', body: body || '', at }));
+  } catch (e) { /* storage unavailable: in-page routing still works */ }
   const attempt = (tries) => {
     if (state.sessionToken && typeof madarOpenNotification === 'function') {
       madarOpenNotification({ type, link, title_ar: title || '', body_ar: body || '',
         is_read: true, created_at: new Date().toISOString() });
       return;
     }
-    if (tries < 40) setTimeout(() => attempt(tries + 1), 500);
+    if (tries < 240) setTimeout(() => attempt(tries + 1), 500);
   };
   attempt(0);
 };
+/* Re-apply a fresh notification destination after a reload (for
+   example the in-app platform update applying right after the tap). */
+try {
+  const savedDeep = JSON.parse(sessionStorage.getItem('madar_pending_deep_link') || 'null');
+  if (savedDeep && savedDeep.link && Date.now() - Number(savedDeep.at || 0) < 60000) {
+    window.__madarOpenDeepLink(savedDeep.link, savedDeep.type,
+      savedDeep.title, savedDeep.body, savedDeep.at);
+  } else if (savedDeep) {
+    sessionStorage.removeItem('madar_pending_deep_link');
+  }
+} catch (e) { /* ignore */ }
 async function registerPushTokenApi(pushToken, platform) {
   return api('registerPushToken', {
     session_token: state.sessionToken, push_token: pushToken,
@@ -8815,7 +8835,13 @@ window.addEventListener('offline', renderOnline);
       if (data.preferences) applyAccountPreferences(data.preferences, data.profile);
       if (data.portfolio) applyPortfolio(data.portfolio);
       else refreshDashboard();
-      showScreen('home', false);
+      /* A notification tap may already have routed to its destination
+         (e.g. KYC rejection details) while the session was restoring;
+         never yank the user back to home over it. */
+      if (!(window.__madarDeepLinkAt && Date.now() - window.__madarDeepLinkAt < 120000) &&
+          (state.screen === 'home' || state.screen === 'welcome')) {
+        showScreen('home', false);
+      }
       finishBoot();
     }).catch(e => {
       /* keep the saved account on network failure; clear only if the server says the session is truly invalid/expired */
@@ -8830,8 +8856,12 @@ window.addEventListener('offline', renderOnline);
         finishBoot();
       } else {
         /* network failure is not proof the session is gone: open the
-           saved account from cache instead of showing welcome */
-        showScreen('home', false);
+           saved account from cache instead of showing welcome, without
+           overriding a notification destination already opened */
+        if (!(window.__madarDeepLinkAt && Date.now() - window.__madarDeepLinkAt < 120000) &&
+            (state.screen === 'home' || state.screen === 'welcome')) {
+          showScreen('home', false);
+        }
         finishBoot();
         setTimeout(() => refreshDashboard(), 3000);
       }
