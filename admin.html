@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2027-01-01.5">
+<meta name="madar-admin-version" content="2027-01-01.6">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -83,8 +83,8 @@
   textarea:focus{outline:none;border-color:#FFB800}
   .audience{color:#FFD35C;font-size:13.5px;margin-top:12px}
   .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(5,5,5,.97);border-top:1px solid #262626;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-  .bottom-nav-inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-  .bottom-nav button{position:relative;border:0;background:transparent;color:#9a9a9a;border-radius:13px;padding:7px 2px 6px;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}
+  .bottom-nav-inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+  .bottom-nav button{position:relative;border:0;background:transparent;color:#9a9a9a;border-radius:13px;padding:7px 1px 6px;font-size:12px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}
   .bottom-nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .bottom-nav button.active{color:#FFB800;background:#1a1402}
   .nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;border-radius:999px;background:#FFB800;color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
@@ -103,6 +103,14 @@
   .kyc-details-grid .field{margin-top:10px}
   .kyc-details-grid input{background:#000;padding:12px;font-size:14.5px}
   .kyc-save-details{width:100%;margin-top:12px;border:1px solid #4a3a08;background:#000;color:#FFD35C;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
+  .kyc-filters{margin-top:12px;flex-wrap:nowrap}
+  .kyc-filters .chip{padding:9px 11px;font-size:13px;white-space:nowrap}
+  .kyc-log-head{font-size:16px;font-weight:800;margin:26px 0 2px}
+  .kyc-log-row{display:flex;align-items:center;gap:12px;padding:15px 2px;border-bottom:1px solid #1e1e1e}
+  .kyc-log-main{flex:1;min-width:0}
+  .kyc-log-title{font-weight:800;font-size:15px;word-break:break-all}
+  .kyc-log-sub{color:#9a9a9a;font-size:12.5px;line-height:1.7;margin-top:3px}
+  .kyc-log-row .pill{flex:none}
 
 </style>
 </head>
@@ -372,12 +380,18 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       <div class="note">السحب والتحويل مفعّلان بالمنصة: المبلغ بينحجز عند الطلب، والاعتماد أو الرفض من هون بينعكس فوراً على رصيد المستخدم وجرسه.</div>
       <div class="msg" id="panelMsg" hidden></div>
       <section id="pendingList"></section>
-      <h2 class="section-title" style="margin-top:26px">طلبات التحقق من الهوية</h2>
-      <p class="section-sub">وثائق الهوية المرفوعة، والقبول يوثّق الحساب فوراً ويصل المستخدم إشعار.</p>
-      <section id="kycList"></section>
       <h2 class="section-title" style="margin-top:26px">طلبات هدايا المكافآت</h2>
       <p class="section-sub">100 نقطة = هدية 10 USDT، ولا تُضاف قبل اعتمادك. الرفض يعيد النقاط.</p>
       <section id="giftList"></section>
+    </section>
+
+    <section class="section page" data-page="kyc" hidden>
+      <h2 class="section-title">التوثيق</h2>
+      <p class="section-sub">طلبات التحقق من الهوية وتفاصيلها وسجلها.</p>
+      <div class="msg" id="kycMsg" hidden></div>
+      <div class="chips kyc-filters" id="kycFilters"></div>
+      <section id="kycList"></section>
+      <section id="kycLog"></section>
     </section>
 
     <section class="section page" data-page="history" hidden>
@@ -391,6 +405,7 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
   <div class="bottom-nav-inner">
     <button type="button" data-nav="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>الرئيسية</button>
     <button type="button" data-nav="requests"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>الطلبات<span class="nav-badge" id="pendingCount" hidden>0</span></button>
+    <button type="button" data-nav="kyc"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg>التوثيق<span class="nav-badge" id="kycCount" hidden>0</span></button>
     <button type="button" data-nav="history"><svg viewBox="0 0 24 24"><path d="M4 5a8 8 0 1 1-1 6"/><path d="M3 4v5h5M12 8v5l3.5 2"/></svg>السجل</button>
     <button type="button" data-nav="messages"><svg viewBox="0 0 24 24"><path d="M4 6h16v11H9l-5 4z"/></svg>الرسائل</button>
   </div>
@@ -460,6 +475,7 @@ function registerPush() {
 }
 window.__madarAdminPushToken = function () { registerPush(); };
 let kycRequests = [];
+let kycFilter = 'all';
 const kycDocs = {};
 const kycOpen = new Set();
 const kycLoading = new Set();
@@ -489,8 +505,7 @@ function kycDetailsHtml(k) {
     '<div class="field"><label class="f">تاريخ الميلاد</label><input data-kyc-detail="birth" data-kyc-id="' + k.id + '" value="' + esc(kycDetailVal(k, 'birth')) + '" placeholder="' + birthPh + '" inputmode="numeric"></div>' +
     '<div class="field"><label class="f">الرقم الوطني</label><input data-kyc-detail="national" data-kyc-id="' + k.id + '" value="' + esc(kycDetailVal(k, 'national')) + '" placeholder="' + natPh + '" inputmode="numeric"></div>' +
     '</div>' +
-    (k.status === 'approved'
-      ? '<button class="kyc-save-details" data-kyc-save-details="' + k.id + '">حفظ تفاصيل الوثيقة</button>' : '') +
+    '<button class="kyc-save-details" data-kyc-save-details="' + k.id + '">حفظ تفاصيل الوثيقة</button>' +
     '</div>';
 }
 function kycNoteHtml(k) {
@@ -537,6 +552,13 @@ function showMsg(el, text, isErr) {
   el.textContent = text || '';
   el.className = 'msg' + (isErr ? ' err' : '');
   el.hidden = !text;
+  const twin = el.id === 'panelMsg' ? $('kycMsg')
+    : el.id === 'kycMsg' ? $('panelMsg') : null;
+  if (twin) {
+    twin.textContent = text || '';
+    twin.className = 'msg' + (isErr ? ' err' : '');
+    twin.hidden = !text;
+  }
 }
 
 const TYPE_LABEL = { deposit: 'إيداع', withdraw: 'سحب', withdrawal: 'سحب', transfer: 'تحويل' };
@@ -596,7 +618,7 @@ function kycImgsHtml(id, doc) {
 }
 function kycCardHtml(k, decided) {
   const status = k.status === 'pending'
-    ? '<span class="pill pending">الحالة قيد المعالجة</span>'
+    ? '<span class="pill pending">قيد المراجعة</span>'
     : k.status === 'approved'
       ? '<span class="pill done">موثّق</span>'
       : '<span class="pill rej">مرفوض</span>';
@@ -624,29 +646,80 @@ function kycCardHtml(k, decided) {
       '<button class="reject" data-kyc-reject="' + k.id + '">رفض</button></div>') +
     '</article>';
 }
+function kycLogRowHtml(k) {
+  const approved = k.status === 'approved';
+  const sub = approved
+    ? ((k.has_front || k.has_back)
+        ? 'موثّق، وصورة الوثيقة ما زالت محفوظة.'
+        : 'حُذفت صورة التوثيق من قاعدة البيانات، والمستخدم موثّق.')
+    : (k.rejection_reason ? 'ملاحظة الرفض: ' + k.rejection_reason : 'رُفض بدون ملاحظة.');
+  return '<div class="kyc-log-row"><div class="kyc-log-main">' +
+    '<div class="kyc-log-title">' + esc(k.username) + ' · ' +
+    esc(KYC_DOC_LABEL[k.doc_type] || k.doc_type) + '</div>' +
+    '<div class="kyc-log-sub">' + esc(sub) + '</div>' +
+    '<div class="kyc-log-sub">' + esc(fmtTime(k.decided_at || k.created_at)) + '</div></div>' +
+    '<span class="pill ' + (approved ? 'done' : 'rej') + '">' +
+    (approved ? 'موثّق' : 'مرفوض') + '</span></div>';
+}
 function render() {
   const pending = deposits.filter(d => d.status === 'pending');
   const history = deposits.filter(d => d.status !== 'pending');
   const giftPending = giftRequests.filter(g => g.status === 'pending');
   const kycPending = kycRequests.filter(k => k.status === 'pending');
+  const kycApproved = kycRequests.filter(k => k.status === 'approved');
+  const kycRejected = kycRequests.filter(k => k.status === 'rejected');
   const kycHistory = kycRequests.filter(k => k.status !== 'pending');
   const giftHistory = giftRequests.filter(g => g.status !== 'pending');
-  $('pendingCount').textContent = pending.length + giftPending.length + kycPending.length;
-  $('pendingCount').hidden = !(pending.length + giftPending.length + kycPending.length);
+  $('pendingCount').textContent = pending.length + giftPending.length;
+  $('pendingCount').hidden = !(pending.length + giftPending.length);
+  const kc = $('kycCount');
+  if (kc) { kc.textContent = kycPending.length; kc.hidden = !kycPending.length; }
   const gl = $('giftList');
   if (gl) gl.innerHTML = giftPending.length
     ? giftPending.map(g => giftCardHtml(g, false)).join('')
     : '<div class="empty">لا طلبات هدايا معلّقة</div>';
+  const kf = $('kycFilters');
+  if (kf) kf.innerHTML = [
+    ['all', 'الكل'],
+    ['pending', 'قيد المراجعة' + (kycPending.length ? ' ' + kycPending.length : '')],
+    ['approved', 'موثّق'],
+    ['rejected', 'مرفوض']
+  ].map(([v, label]) => '<button type="button" class="chip' +
+    (kycFilter === v ? ' active' : '') + '" data-kyc-filter="' + v + '">' +
+    label + '</button>').join('');
   const kl = $('kycList');
-  if (kl) kl.innerHTML = kycPending.length
-    ? kycPending.map(k => kycCardHtml(k, false)).join('')
-    : '<div class="empty">لا طلبات تحقق معلّقة</div>';
+  const klog = $('kycLog');
+  if (kl && klog) {
+    if (kycFilter === 'pending') {
+      kl.innerHTML = kycPending.length
+        ? kycPending.map(k => kycCardHtml(k, false)).join('')
+        : '<div class="empty">لا طلبات توثيق قيد المراجعة</div>';
+      klog.innerHTML = '';
+    } else if (kycFilter === 'approved') {
+      kl.innerHTML = kycApproved.length
+        ? kycApproved.map(k => kycCardHtml(k, true)).join('')
+        : '<div class="empty">لا حسابات موثّقة بعد</div>';
+      klog.innerHTML = '';
+    } else if (kycFilter === 'rejected') {
+      kl.innerHTML = kycRejected.length
+        ? kycRejected.map(k => kycCardHtml(k, true)).join('')
+        : '<div class="empty">لا طلبات توثيق مرفوضة</div>';
+      klog.innerHTML = '';
+    } else {
+      kl.innerHTML = kycPending.length
+        ? kycPending.map(k => kycCardHtml(k, false)).join('')
+        : '<div class="empty">لا طلبات توثيق قيد المراجعة</div>';
+      klog.innerHTML = '<h2 class="kyc-log-head">سجل التوثيق</h2>' +
+        (kycHistory.length
+          ? kycHistory.map(kycLogRowHtml).join('')
+          : '<div class="empty">لا سجل توثيق بعد</div>');
+    }
+  }
   $('pendingList').innerHTML = pending.length
     ? pending.map(d => cardHtml(d, false)).join('')
     : '<div class="empty">لا طلبات مال معلّقة</div>';
-  $('historyList').innerHTML = ((history.length || giftHistory.length || kycHistory.length)
+  $('historyList').innerHTML = ((history.length || giftHistory.length)
     ? history.map(d => cardHtml(d, true)).join('') +
-      kycHistory.map(k => kycCardHtml(k, true)).join('') +
       giftHistory.map(g => giftCardHtml(g, true)).join('')
     : '<div class="empty">لا طلبات محسومة بعد</div>');
 }
@@ -691,11 +764,14 @@ async function enter() {
   $('panel').hidden = false;
   $('bottomNav').hidden = false;
   $('topActions').hidden = false;
-  if (window.__madarPendingRequests) { window.__madarPendingRequests = false; showPage('requests'); }
   try { await load(); }
   catch (e) {
     if (/NOT_ADMIN/.test(e.message)) showMsg($('panelMsg'), 'انتهت الجلسة. ادخل بكلمة السر مجدداً.', true);
     else showMsg($('panelMsg'), 'تعذر تحميل الطلبات. حدّث الصفحة.', true);
+  }
+  if (window.__madarPendingRequests) {
+    window.__madarPendingRequests = false;
+    window.__madarOpenRequests();
   }
 }
 
@@ -828,6 +904,8 @@ document.addEventListener('input', e => {
 document.addEventListener('click', async e => {
   const target = e.target && e.target.closest ? e.target : null;
   if (!target) return;
+  const kycFilterBtn = target.closest('[data-kyc-filter]');
+  if (kycFilterBtn) { kycFilter = kycFilterBtn.dataset.kycFilter; render(); return; }
   const copy = target.closest('[data-copy]');
   if (copy) {
     try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = 'نُسخ'; }
@@ -1136,6 +1214,7 @@ renderChips();
 const PAGE_SUBS = {
   home: 'إحصائيات سريعة وحجم قاعدة البيانات',
   requests: 'طلبات الإيداع والسحب والتحويل المعلّقة',
+  kyc: 'طلبات التحقق من الهوية وتفاصيلها وسجلها',
   history: 'سجل الطلبات المحسومة',
   messages: 'إرسال رسائل مختصرة لفئات المستخدمين'
 };
@@ -1152,8 +1231,11 @@ document.querySelectorAll('[data-nav]').forEach(el =>
    panel is not entered yet (password/fingerprint first), it opens there
    right after entry. */
 window.__madarOpenRequests = function () {
-  if (!$('panel').hidden) showPage('requests');
-  else window.__madarPendingRequests = true;
+  if ($('panel').hidden) { window.__madarPendingRequests = true; return; }
+  const moneyPending = deposits.some(d => d.status === 'pending') ||
+    giftRequests.some(g => g.status === 'pending');
+  const kycPending = kycRequests.some(k => k.status === 'pending');
+  showPage(kycPending && !moneyPending ? 'kyc' : 'requests');
 };
 $('refreshBtn').addEventListener('click', () => load().catch(() =>
   showMsg($('panelMsg'), 'تعذر التحديث.', true)));
