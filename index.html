@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u15";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u16";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2368,6 +2368,38 @@ body:has(#screen-profile.active)::before{display:block;background:radial-gradien
 #app .screen#screen-profile .kv span{color:#9A9996}
 #app .screen#screen-profile .kv b{color:#F4F0E8}
 
+/* Change password: approved pure-black theme, email code, no current password. */
+body:has(#screen-change-password.active){background:#000}
+body:has(#screen-change-password.active)::before{display:none}
+body:has(#screen-change-password.active) #bottomNav .bar{background:#000;border-color:#242424;box-shadow:none}
+#app .screen#screen-change-password{--card:#000;--card2:#000;--surface:#000;--border-soft:rgba(255,255,255,.1);--muted:#9A9996;--text:#FFFFFF;color:#FFFFFF;background:#000}
+#app .screen#screen-change-password .page-head h1{color:#FFFFFF}
+#app .screen#screen-change-password .page-head h1:focus{outline:none}
+#app .screen#screen-change-password .back-btn{background:#000;border:1px solid #242424;color:#FFFFFF;box-shadow:none}
+#app .screen#screen-change-password .form-card{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:none;padding:22px}
+#app .screen#screen-change-password .field label{color:#FFFFFF}
+#app .screen#screen-change-password .input{background:#000;border:1px solid rgba(255,255,255,.12);color:#FFFFFF;box-shadow:none}
+#app .screen#screen-change-password .input::placeholder{color:#77746C}
+#app .screen#screen-change-password .input:focus{border-color:#F0B90B;box-shadow:0 0 0 2px rgba(240,185,11,.14)}
+#app .screen#screen-change-password .change-pw-code-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#app .screen#screen-change-password .change-pw-code-head label{margin:0}
+#app .screen#screen-change-password .change-pw-send{flex:0 0 auto;min-width:106px;min-height:46px;padding:9px 16px;border:0;border-radius:14px;background:#FFB800;color:#000;font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:none}
+#app .screen#screen-change-password .change-pw-send:disabled{background:#2A2A2A;color:#9A9996;cursor:default}
+#app .screen#screen-change-password .change-pw-send.is-countdown{width:106px;padding-inline:4px;font-size:11px;letter-spacing:-.2px}
+#app .screen#screen-change-password .change-pw-send.is-loading{background:#FFB800;color:#000;opacity:1;cursor:wait}
+#app .screen#screen-change-password .change-pw-code-boxes{display:flex;gap:8px;justify-content:center;direction:ltr;margin:0}
+#app .screen#screen-change-password .change-pw-code-box{flex:1 1 0;min-width:0;width:auto;height:58px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#000;color:#fff;font-size:24px;font-weight:700;text-align:center;-webkit-tap-highlight-color:transparent;padding:0}
+#app .screen#screen-change-password .change-pw-code-box:focus{outline:none;border:2px solid #F0B90B;background:#000;box-shadow:none}
+#app .screen#screen-change-password .change-pw-code-box.invalid{border-color:#E36B7B}
+#app .screen#screen-change-password .field.invalid .change-pw-code-box{border-color:#E36B7B}
+#app .screen#screen-change-password .change-pw-code-help{color:#9A9996;font-size:13.5px;line-height:1.65;margin-top:10px}
+#app .screen#screen-change-password #changePwSubmit{background:#FFB800;color:#000;box-shadow:none}
+#app .screen#screen-change-password .change-pw-warning{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:14px 16px;background:#000;border:1px solid rgba(240,185,11,.45);border-radius:16px;color:#F4F0E8}
+#app .screen#screen-change-password .change-pw-warning-icon{flex:0 0 22px;width:22px;height:22px;border:1.5px solid #F0B90B;border-radius:50%;color:#F0B90B;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1}
+#app .screen#screen-change-password .change-pw-warning p{margin:0;font-size:13.5px;line-height:1.65}
+#app .screen#screen-change-password .change-pw-warning strong{color:#FFFFFF}
+@media(max-width:360px){#app .screen#screen-change-password .change-pw-code-box{height:52px;font-size:21px}#app .screen#screen-change-password .change-pw-send{min-width:96px;padding-inline:12px}}
+
 </style>
 <script>/* boot gate (runs before first paint): if a session is saved, mark the
    document so the welcome screen can never render while the session is
@@ -3388,13 +3420,22 @@ try{
   </div>
   <form class="form-card" id="changePwForm" novalidate>
     <div class="form-msg" id="changePwMsg" role="alert"></div>
-    <div class="field" data-field="current">
-      <label for="currentPassword">كلمة المرور الحالية</label>
-      <div class="input-wrap has-eye">
-        <input class="input" id="currentPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية">
-        <button type="button" class="eye-btn" data-eye="currentPassword" aria-label="إظهار أو إخفاء كلمة المرور الحالية"><svg class="icon"><use href="#i-eye"/></svg></button>
+    <div class="field" data-field="code">
+      <div class="change-pw-code-head">
+        <label for="changePwCodeBox0">رمز التحقق من البريد</label>
+        <button type="button" class="change-pw-send" id="changePwSendCode">إرسال الرمز</button>
       </div>
-      <p class="field-error">أدخل كلمة المرور الحالية</p>
+      <input type="hidden" id="changePwCode" value="">
+      <div class="code-boxes change-pw-code-boxes" id="changePwCodeBoxes">
+        <input class="code-box change-pw-code-box" id="changePwCodeBox0" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق">
+        <input class="code-box change-pw-code-box" type="text" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق">
+        <input class="code-box change-pw-code-box" type="text" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق">
+        <input class="code-box change-pw-code-box" type="text" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق">
+        <input class="code-box change-pw-code-box" type="text" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق">
+        <input class="code-box change-pw-code-box" type="text" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق">
+      </div>
+      <p class="change-pw-code-help">سنرسل رمزًا إلى بريدك الإلكتروني للتأكد قبل تغيير كلمة المرور</p>
+      <p class="field-error">أدخل الرمز المكوّن من 6 أرقام</p>
     </div>
     <div class="field" data-field="password">
       <label for="newPassword">كلمة المرور الجديدة</label>
@@ -3413,6 +3454,10 @@ try{
       <p class="field-error">كلمتا المرور غير متطابقتين</p>
     </div>
     <button class="btn btn-primary" type="submit" id="changePwSubmit">تغيير كلمة المرور</button>
+    <div class="change-pw-warning">
+      <span class="change-pw-warning-icon" aria-hidden="true">!</span>
+      <p>لحماية حسابك، <strong>سيتم تسجيل خروجك</strong> بعد تغيير كلمة المرور، وستحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.</p>
+    </div>
   </form>
 </section>
 
@@ -4244,21 +4289,44 @@ async function api(action, payload) {
         });
         return { ok: true, profile: sbProfile(rows && rows[0]) };
       }
+      case 'requestChangePasswordCode': {
+        const session = await sbValidSession(payload.session_token);
+        const row = await sbOwnProfile(session);
+        await sbAuth('/recover', { email: String(row.email || '').trim().toLowerCase() });
+        return { ok: true };
+      }
       case 'changePassword': {
         const session = await sbValidSession(payload.session_token);
         const row = await sbOwnProfile(session);
-        await sbAuth('/token?grant_type=password', {
-          email: row.email, password: payload.current_password
-        }).catch(() => { throw sbError('INVALID_CREDENTIALS', 'كلمة المرور الحالية غير صحيحة.'); });
         if (String(payload.new_password || '').length < 8) {
           throw sbError('WEAK_PASSWORD', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
         }
+        if (!/^\d{6}$/.test(String(payload.code || ''))) {
+          throw sbError('INVALID_CODE', 'الرمز غير صحيح أو منتهٍ. اطلب رمزًا جديدًا.');
+        }
+        const recovery = await sbAuth('/verify', {
+          type: 'recovery',
+          email: String(row.email || '').trim().toLowerCase(),
+          token: String(payload.code || '')
+        });
+        const recoverySession = sbParseSession(sbSessionString(recovery));
+        if (!recoverySession || !recoverySession.user_id
+            || String(recoverySession.user_id) !== String(session.user_id)) {
+          throw sbError('INVALID_CODE', 'الرمز غير صحيح أو منتهٍ. اطلب رمزًا جديدًا.');
+        }
         const { res, data } = await sbFetch('/auth/v1/user', {
           method: 'PUT',
-          headers: { Authorization: 'Bearer ' + session.access_token },
+          headers: { Authorization: 'Bearer ' + recoverySession.access_token },
           body: JSON.stringify({ password: payload.new_password })
         });
         if (!res.ok) throw sbAuthError(data);
+        try {
+          await sbFetch('/auth/v1/logout?scope=global', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + recoverySession.access_token },
+            body: '{}'
+          });
+        } catch (e) { /* password already changed; local sign-out still applies */ }
         return { ok: true };
       }
       case 'logout': {
@@ -6189,45 +6257,142 @@ $('#profileForm').addEventListener('submit', async e => {
   } catch (err) { setMsg('profileMsg', 'error', apiErrorAr(err)); }
   finally { setLoading(btn, false); }
 });
-$('#changePwForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const form = e.target;
+/* change-password email code: same six-box behaviour as verification */
+const changePwCodeBoxes = $$('#changePwCodeBoxes .change-pw-code-box');
+function syncChangePwCode() {
+  const h = $('#changePwCode');
+  if (h) h.value = changePwCodeBoxes.map(b => normalizeCodeDigits(b.value).slice(0, 1)).join('');
+}
+function clearChangePwCode() {
+  changePwCodeBoxes.forEach(b => { b.value = ''; b.classList.remove('invalid'); });
+  syncChangePwCode();
+}
+function focusChangePwCodeBox(box) {
+  if (!box) return;
+  box.focus({ preventScroll: true });
+  try { const e = box.value.length; box.setSelectionRange(e, e); } catch (err) {}
+}
+function fillChangePwCode(value, startIndex) {
+  let digits = normalizeCodeDigits(value);
+  if (!digits) return false;
+  let start = Number.isInteger(startIndex) ? startIndex : 0;
+  if (digits.length >= changePwCodeBoxes.length) {
+    digits = digits.slice(0, 6); start = 0;
+    changePwCodeBoxes.forEach(b => b.value = '');
+  } else {
+    digits = digits.slice(0, changePwCodeBoxes.length - start);
+  }
+  digits.split('').forEach((d, j) => {
+    const b = changePwCodeBoxes[start + j];
+    if (b) { b.value = d; b.classList.remove('invalid'); }
+  });
+  syncChangePwCode();
+  const form = $('#changePwForm');
+  if (form) markField(form, 'code', true);
+  if ($('#changePwCode').value.length === 6) {
+    const pw = $('#newPassword');
+    if (pw) setTimeout(() => pw.focus({ preventScroll: true }), 40);
+  } else {
+    focusChangePwCodeBox(changePwCodeBoxes[Math.min(start + digits.length, 5)]);
+  }
+  return true;
+}
+changePwCodeBoxes.forEach((box, i) => {
+  box.addEventListener('focus', () => {
+    try { const e = box.value.length; box.setSelectionRange(e, e); } catch (err) {}
+  });
+  box.addEventListener('beforeinput', e => {
+    if ((e.inputType === 'insertFromPaste' || e.inputType === 'insertReplacementText') && e.data) {
+      const d = normalizeCodeDigits(e.data);
+      if (d) { e.preventDefault(); fillChangePwCode(d, i); }
+    }
+  });
+  box.addEventListener('paste', e => {
+    const t = e.clipboardData || window.clipboardData;
+    const d = t ? normalizeCodeDigits(t.getData('text')) : '';
+    if (d) { e.preventDefault(); fillChangePwCode(d, i); }
+  });
+  box.addEventListener('input', e => {
+    const inserted = e && e.data != null ? normalizeCodeDigits(e.data) : '';
+    const raw = normalizeCodeDigits(box.value);
+    if (inserted.length > 1 || (raw.length > 1 && !inserted)) {
+      fillChangePwCode(inserted.length > 1 ? inserted : raw, i);
+      return;
+    }
+    box.value = inserted ? inserted.slice(-1) : raw.slice(-1);
+    box.classList.remove('invalid');
+    syncChangePwCode();
+    const form = $('#changePwForm');
+    if (form) markField(form, 'code', true);
+    if (inserted && box.value && i < 5) focusChangePwCodeBox(changePwCodeBoxes[i + 1]);
+    else if (inserted && box.value && i === 5 && $('#changePwCode').value.length === 6) {
+      const pw = $('#newPassword');
+      if (pw) setTimeout(() => pw.focus({ preventScroll: true }), 40);
+    }
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !box.value && i > 0) {
+      e.preventDefault(); focusChangePwCodeBox(changePwCodeBoxes[i - 1]);
+    } else if (e.key === 'ArrowLeft' && i > 0) {
+      e.preventDefault(); focusChangePwCodeBox(changePwCodeBoxes[i - 1]);
+    } else if (e.key === 'ArrowRight' && i < 5) {
+      e.preventDefault(); focusChangePwCodeBox(changePwCodeBoxes[i + 1]);
+    }
+  });
+});
+let changePwCountdown = null;
+function startChangePwCountdown(seconds) {
+  const btn = $('#changePwSendCode');
+  if (!btn) return;
+  let left = Math.max(0, Math.ceil(Number(seconds) || 60));
+  clearInterval(changePwCountdown);
+  const tick = () => {
+    if (left <= 0) {
+      clearInterval(changePwCountdown);
+      btn.disabled = false;
+      btn.classList.remove('is-countdown');
+      btn.textContent = 'إرسال الرمز';
+      return;
+    }
+    btn.disabled = true;
+    btn.classList.add('is-countdown');
+    btn.innerHTML = 'إعادة الإرسال <span dir="ltr">' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</span>';
+    left--;
+  };
+  tick();
+  if (btn.disabled) changePwCountdown = setInterval(tick, 1000);
+}
+$('#changePwSendCode').addEventListener('click', async () => {
+  const btn = $('#changePwSendCode');
+  if (btn.disabled) return;
   clearMsg('changePwMsg');
-  const current = $('#currentPassword').value;
-  const next = $('#newPassword').value;
-  const confirm = $('#newPasswordConfirm').value;
-  let ok = true;
-  ok = markField(form, 'current', current.length > 0) && ok;
-  ok = markField(form, 'password', next.length >= 8) && ok;
-  ok = markField(form, 'confirm', confirm === next && confirm.length > 0) && ok;
-  if (!ok) return;
   if (!state.sessionToken) {
     setMsg('changePwMsg', 'error', 'تغيير كلمة المرور يتطلب تسجيل الدخول.');
     return;
   }
-  const btn = $('#changePwSubmit');
   setLoading(btn, true);
   try {
-    await api('changePassword', { session_token: state.sessionToken, current_password: current, new_password: next });
-    form.reset();
-    setMsg('changePwMsg', 'success', 'تم تغيير كلمة المرور بنجاح.');
-  } catch (err) { setMsg('changePwMsg', 'error', apiErrorAr(err, 'كلمة المرور الحالية غير صحيحة.')); }
-  finally { setLoading(btn, false); }
-});
-
-/* logout */
-$('#logoutBtn').addEventListener('click', async () => {
-  try{ await flushAccountPrefs(); }catch(e){}
-  if (state.sessionToken) {
-    try { await api('logout', { session_token: state.sessionToken }); } catch (e) { /* local exit still applies */ }
+    await api('requestChangePasswordCode', { session_token: state.sessionToken });
+    clearChangePwCode();
+    setMsg('changePwMsg', 'info', 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.');
+    setLoading(btn, false);
+    startChangePwCountdown(60);
+    setTimeout(() => focusChangePwCodeBox(changePwCodeBoxes[0]), 60);
+  } catch (err) {
+    setMsg('changePwMsg', 'error', authError(err));
+    setLoading(btn, false);
+    if (err && err.code === 'CODE_RESEND_TOO_SOON') startChangePwCountdown(err.retryAfterSeconds || 60);
+    else if (err && err.code === 'TOO_MANY_CODE_REQUESTS') btn.disabled = true;
   }
+});
+function finishLocalLogout(destination, email, message) {
   state.sessionToken = null;
   state.profile = null;
-  accountPreferences={}; accountPrefsOwner=''; prefsSyncPending={};
-  recentCoinsAccount=null;
-  if(typeof setWatchlistFromServer==='function') setWatchlistFromServer([]);
-  try{localStorage.removeItem('madar_sb_recent_coins');}catch(e){}
-  if(typeof renderRecentCoins==='function') renderRecentCoins();
+  accountPreferences = {}; accountPrefsOwner = ''; prefsSyncPending = {};
+  recentCoinsAccount = null;
+  if (typeof setWatchlistFromServer === 'function') setWatchlistFromServer([]);
+  try { localStorage.removeItem('madar_sb_recent_coins'); } catch (e) {}
+  if (typeof renderRecentCoins === 'function') renderRecentCoins();
   state.balance = null;
   state.balanceAvailable = false;
   clearBalanceCache();
@@ -6236,7 +6401,52 @@ $('#logoutBtn').addEventListener('click', async () => {
   state.history = [];
   clearSessionToken();
   renderProfile();
-  showScreen('welcome', false);
+  if (destination === 'login') {
+    if (email) $('#loginEmail').value = email;
+    $('#loginPassword').value = '';
+    clearMsg('loginMsg');
+    if (message) setMsg('loginMsg', 'success', message);
+  }
+  showScreen(destination || 'welcome', false);
+}
+$('#changePwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  clearMsg('changePwMsg');
+  syncChangePwCode();
+  const code = $('#changePwCode').value.trim();
+  const next = $('#newPassword').value;
+  const confirm = $('#newPasswordConfirm').value;
+  let ok = true;
+  ok = markField(form, 'code', validCode(code)) && ok;
+  ok = markField(form, 'password', next.length >= 8) && ok;
+  ok = markField(form, 'confirm', confirm === next && confirm.length > 0) && ok;
+  if (!ok) return;
+  if (!state.sessionToken) {
+    setMsg('changePwMsg', 'error', 'تغيير كلمة المرور يتطلب تسجيل الدخول.');
+    return;
+  }
+  const email = state.profile && state.profile.email ? state.profile.email : '';
+  const btn = $('#changePwSubmit');
+  setLoading(btn, true);
+  try {
+    await api('changePassword', { session_token: state.sessionToken, code, new_password: next });
+    clearInterval(changePwCountdown);
+    form.reset();
+    clearChangePwCode();
+    finishLocalLogout('login', email, 'تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.');
+  } catch (err) {
+    setMsg('changePwMsg', 'error', authError(err, 'الرمز غير صحيح أو منتهٍ. اطلب رمزًا جديدًا.'));
+  } finally { setLoading(btn, false); }
+});
+
+/* logout */
+$('#logoutBtn').addEventListener('click', async () => {
+  try{ await flushAccountPrefs(); }catch(e){}
+  if (state.sessionToken) {
+    try { await api('logout', { session_token: state.sessionToken }); } catch (e) { /* local exit still applies */ }
+  }
+  finishLocalLogout('welcome');
   toast('تم تسجيل الخروج.');
 });
 
@@ -8638,6 +8848,7 @@ MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"اليوم": ["Today", "Hoy", "Aujourd'hui", "Heute", "Bugün", "Сегодня", "Hoje", "今天", "आज", "آج"], "أمس": ["Yesterday", "Ayer", "Hier", "Gestern", "Dün", "Вчера", "Ontem", "昨天", "कल", "کل"], "ناجح": ["Successful", "Exitoso", "Réussi", "Erfolgreich", "Başarılı", "Успешно", "Concluído", "成功", "सफल", "کامیاب"], "فشل": ["Failed", "Fallido", "Échoué", "Fehlgeschlagen", "Başarısız", "Ошибка", "Falhou", "失败", "विफल", "ناکام"], "قيد المراجعة": ["Under review", "En revisión", "En cours d'examen", "In Prüfung", "İnceleniyor", "На проверке", "Em análise", "审核中", "समीक्षा में", "زیرِ جائزہ"], "تحويل داخلي": ["Internal transfer", "Transferencia interna", "Transfert interne", "Interne Überweisung", "Dahili transfer", "Внутренний перевод", "Transferência interna", "内部转账", "आंतरिक ट्रांसफ़र", "اندرونی منتقلی"], "إجمالي العمليات": ["Total transactions", "Total de operaciones", "Total des opérations", "Transaktionen gesamt", "Toplam işlem", "Всего операций", "Total de operações", "交易总数", "कुल लेन-देन", "کل لین دین"], "حالة العمليات": ["Transaction status", "Estado de las operaciones", "Statut des opérations", "Transaktionsstatus", "İşlem durumu", "Статус операций", "Status das operações", "交易状态", "लेन-देन की स्थिति", "لین دین کی حالت"], "تصفية حسب النوع": ["Filter by type", "Filtrar por tipo", "Filtrer par type", "Nach Typ filtern", "Türe göre filtrele", "Фильтр по типу", "Filtrar por tipo", "按类型筛选", "प्रकार के अनुसार फ़िल्टर", "قسم کے لحاظ سے فلٹر"], "تصفية حسب الحالة": ["Filter by status", "Filtrar por estado", "Filtrer par statut", "Nach Status filtern", "Duruma göre filtrele", "Фильтр по статусу", "Filtrar por status", "按状态筛选", "स्थिति के अनुसार फ़िल्टर", "حالت کے لحاظ سے فلٹر"], "لا نتائج مطابقة": ["No matching results", "Sin resultados", "Aucun résultat", "Keine Treffer", "Eşleşen sonuç yok", "Ничего не найдено", "Nenhum resultado", "没有匹配结果", "कोई मिलता परिणाम नहीं", "کوئی نتیجہ نہیں ملا"], "جرّب تغيير التصفية أو كلمة البحث.": ["Try changing the filter or search term.", "Prueba a cambiar el filtro o la búsqueda.", "Essayez de modifier le filtre ou la recherche.", "Ändere den Filter oder den Suchbegriff.", "Filtreyi veya arama terimini değiştirmeyi deneyin.", "Измените фильтр или поисковый запрос.", "Tente alterar o filtro ou a busca.", "请尝试更改筛选条件或搜索词。", "फ़िल्टर या खोज शब्द बदलकर देखें।", "فلٹر یا تلاش کا لفظ بدل کر دیکھیں۔"]});MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"الأمس": ["Yesterday", "Ayer", "Hier", "Gestern", "Dün", "Вчера", "Ontem", "昨天", "कल", "کل"], "آخر 7 أيام": ["Last 7 days", "Últimos 7 días", "7 derniers jours", "Letzte 7 Tage", "Son 7 gün", "Последние 7 дней", "Últimos 7 dias", "最近7天", "पिछले 7 दिन", "پچھلے 7 دن"], "آخر 15 يومًا": ["Last 15 days", "Últimos 15 días", "15 derniers jours", "Letzte 15 Tage", "Son 15 gün", "Последние 15 дней", "Últimos 15 dias", "最近15天", "पिछले 15 दिन", "پچھلے 15 دن"], "آخر 30 يومًا": ["Last 30 days", "Últimos 30 días", "30 derniers jours", "Letzte 30 Tage", "Son 30 gün", "Последние 30 дней", "Últimos 30 dias", "最近30天", "पिछले 30 दिन", "پچھلے 30 دن"], "آخر 90 يومًا": ["Last 90 days", "Últimos 90 días", "90 derniers jours", "Letzte 90 Tage", "Son 90 gün", "Последние 90 дней", "Últimos 90 dias", "最近90天", "पिछले 90 दिन", "پچھلے 90 دن"], "يدعم فلتر بيانات السجلات لمدة تصل الى 90 الأيام الأخيرة": ["The history filter supports up to the last 90 days", "El filtro del historial admite hasta los últimos 90 días", "Le filtre de l'historique couvre jusqu'aux 90 derniers jours", "Der Verlaufsfilter unterstützt bis zu den letzten 90 Tagen", "Geçmiş filtresi son 90 güne kadar destekler", "Фильтр истории поддерживает до последних 90 дней", "O filtro do histórico suporta até os últimos 90 dias", "记录筛选最多支持最近90天", "इतिहास फ़िल्टर पिछले 90 दिनों तक का समर्थन करता है", "ہسٹری فلٹر پچھلے 90 دنوں تک کی سہولت دیتا ہے"], "تصفية السجل حسب الفترة": ["Filter history by period", "Filtrar historial por período", "Filtrer l'historique par période", "Verlauf nach Zeitraum filtern", "Geçmişi döneme göre filtrele", "Фильтр истории по периоду", "Filtrar histórico por período", "按时间段筛选记录", "अवधि के अनुसार इतिहास फ़िल्टर करें", "مدت کے لحاظ سے ہسٹری فلٹر کریں"], "فترة السجل": ["History period", "Período del historial", "Période de l'historique", "Verlaufszeitraum", "Geçmiş dönemi", "Период истории", "Período do histórico", "记录时间段", "इतिहास अवधि", "ہسٹری کی مدت"], "تحويل قيد المعالجة": ["Transfer processing", "Transferencia en proceso", "Transfert en cours", "Überweisung wird bearbeitet", "Transfer işleniyor", "Перевод обрабатывается", "Transferência em processamento", "转账处理中", "ट्रांसफ़र प्रक्रिया में है", "منتقلی زیرِ کارروائی ہے"], "قيد المعالجة": ["Processing", "En proceso", "En cours", "Wird bearbeitet", "İşleniyor", "Обрабатывается", "Em processamento", "处理中", "प्रक्रिया में", "زیرِ کارروائی"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"تعذر النسخ": ["Copy failed", "No se pudo copiar", "Échec de la copie", "Kopieren fehlgeschlagen", "Kopyalama başarısız", "Не удалось скопировать", "Falha ao copiar", "复制失败", "कॉपी विफل", "کاپی ناکام"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"رمز التحقق من البريد": ["Email verification code", "Código de verificación por correo", "Code de vérification par e-mail", "E-Mail-Bestätigungscode", "E-posta doğrulama kodu", "Код подтверждения по электронной почте", "Código de verificação por e-mail", "邮箱验证码", "ईमेल सत्यापन कोड", "ای میل تصدیقی کوڈ"], "سنرسل رمزًا إلى بريدك الإلكتروني للتأكد قبل تغيير كلمة المرور": ["We will send a code to your email to verify before changing your password.", "Te enviaremos un código a tu correo para verificarlo antes de cambiar tu contraseña.", "Nous enverrons un code à votre e-mail pour vérification avant de changer votre mot de passe.", "Wir senden einen Code an deine E-Mail, um dich vor dem Ändern deines Passworts zu verifizieren.", "Şifreni değiştirmeden önce doğrulama için e-postana bir kod göndereceğiz.", "Мы отправим код на вашу электронную почту для подтверждения перед сменой пароля.", "Enviaremos um código para seu e-mail para verificar antes de alterar sua senha.", "更改密码前，我们会向您的邮箱发送验证码。", "पासवर्ड बदलने से पहले सत्यापन के लिए हम आपके ईमेल पर एक कोड भेजेंगे।", "پاس ورڈ تبدیل کرنے سے پہلے تصدیق کے لیے ہم آپ کے ای میل پر کوڈ بھیجیں گے۔"], "تم إرسال رمز التحقق إلى بريدك الإلكتروني.": ["The verification code has been sent to your email.", "El código de verificación se envió a tu correo.", "Le code de vérification a été envoyé à votre e-mail.", "Der Bestätigungscode wurde an deine E-Mail gesendet.", "Doğrulama kodu e-postana gönderildi.", "Код подтверждения отправлен на вашу электронную почту.", "O código de verificação foi enviado para seu e-mail.", "验证码已发送到您的邮箱。", "सत्यापन कोड आपके ईमेल पर भेज दिया गया है।", "تصدیقی کوڈ آپ کے ای میل پر بھیج دیا گیا ہے۔"], "لحماية حسابك،": ["To protect your account,", "Para proteger tu cuenta,", "Pour protéger votre compte,", "Zum Schutz deines Kontos", "Hesabını korumak için,", "Для защиты вашего аккаунта", "Para proteger sua conta,", "为保护您的账户，", "आपके खाते की सुरक्षा के लिए,", "آپ کے اکاؤنٹ کی حفاظت کے لیے،"], "سيتم تسجيل خروجك": ["you will be signed out", "se cerrará tu sesión", "vous serez déconnecté", "wirst du abgemeldet", "oturumun kapatılacak", "вы будете выведены из аккаунта", "você será desconectado", "您将被退出登录", "आपको लॉग आउट कर दिया जाएगा", "آپ کو لاگ آؤٹ کر دیا جائے گا"], "بعد تغيير كلمة المرور، وستحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.": ["after changing your password, and you will need to sign in with your new password.", "después de cambiar tu contraseña y deberás iniciar sesión con la nueva contraseña.", "après le changement de mot de passe et vous devrez vous reconnecter avec le nouveau mot de passe.", "nachdem du dein Passwort geändert hast, und du musst dich mit dem neuen Passwort anmelden.", "şifre değişikliğinden sonra ve yeni şifrenle tekrar giriş yapman gerekecek.", "после смены пароля, и вам нужно будет войти с новым паролем.", "após alterar sua senha, e você precisará entrar com a nova senha.", "，之后请使用新密码重新登录。", "। कृपया नए पासवर्ड से फिर लॉग इन करें।", "۔ براہ کرم نئے پاس ورڈ سے دوبارہ لاگ ان کریں۔"], "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.": ["Password changed. Sign in with your new password.", "Contraseña cambiada. Inicia sesión con tu nueva contraseña.", "Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.", "Passwort geändert. Melde dich mit deinem neuen Passwort an.", "Şifre değiştirildi. Yeni şifrenle giriş yap.", "Пароль изменён. Войдите с новым паролем.", "Senha alterada. Entre com sua nova senha.", "密码已更改。请使用新密码登录。", "पासवर्ड बदल दिया गया है। नए पासवर्ड से लॉग इन करें।", "پاس ورڈ تبدیل ہو گیا ہے۔ نئے پاس ورڈ سے لاگ ان کریں۔"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 var cur='ar';
 function tr(s){ if(cur==='ar'||s==null) return s; var i=MAP[s]; return i==null?s:(DATA.t[cur][i]||s); }
