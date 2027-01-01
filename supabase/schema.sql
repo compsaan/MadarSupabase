@@ -2435,7 +2435,7 @@ create trigger on_money_notification_result_push
           'transfer_rejected_in'))
   execute function public.madar_fire_deposit_push();
 -- Madar identity verification (KYC), activated 2027-01-01 at owner's order.
--- Documents are compressed client-side (JPEG data URLs, capped below) and
+-- Documents arrive at original quality (data URLs, capped below) and
 -- stored in kyc_submissions. RLS exposes a submission only to its owner;
 -- the admin reads images only through the token-checked RPCs below, on
 -- demand per request, never in the list. Nothing is verified before the
@@ -2484,7 +2484,8 @@ grant execute on function public.madar_kyc_status() to authenticated;
 
 -- Submit identity documents. Passport needs one image; ID card and
 -- driving licence need front and back. Images are JPEG/PNG data URLs,
--- each capped at ~900 KB of base64 after client compression.
+-- Original quality, no client compression: each photo up to
+-- 5 MB (about 7.1M base64 characters), 10 MB for both.
 create or replace function public.madar_submit_kyc(
   p_doc_type text, p_front text, p_back text default '')
 returns jsonb
@@ -2501,14 +2502,14 @@ begin
   if p_doc_type not in ('id_card', 'passport', 'driving_licence') then
     raise exception 'INVALID_DOC_TYPE';
   end if;
-  if p_front is null or p_front !~ '^data:image/(jpeg|png);base64,[A-Za-z0-9+/=]+$'
-     or length(p_front) > 900000 then
+  if p_front is null or p_front !~ '^data:image/(jpeg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$'
+     or length(p_front) > 7100000 then
     raise exception 'INVALID_IMAGE';
   end if;
   if p_doc_type = 'passport' then
     p_back := '';
-  elsif p_back is null or p_back !~ '^data:image/(jpeg|png);base64,[A-Za-z0-9+/=]+$'
-     or length(p_back) > 900000 then
+  elsif p_back is null or p_back !~ '^data:image/(jpeg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$'
+     or length(p_back) > 7100000 then
     raise exception 'INVALID_IMAGE';
   end if;
 
@@ -2677,3 +2678,64 @@ create trigger on_money_notification_result_push
       'reward_gift_approved','reward_gift_rejected',
       'kyc_approved','kyc_rejected'])))
   execute function public.madar_fire_deposit_push();
+
+-- Admin: delete KYC document images after download + approval, so
+-- images do not accumulate in the database. Only the image data is
+-- cleared; the submission stays 'approved' and the profile stays
+-- 'verified' — deleting the image never changes the user's status.
+alter table public.kyc_submissions
+  add column if not exists images_deleted_at timestamptz;
+
+create or replace function public.madar_admin_kyc_requests(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+stable
+as $$
+declare result jsonb;
+begin
+  perform public.madar_require_admin_token(p_token);
+  select coalesce(jsonb_agg(row_to_json(d) order by d.created_at desc), '[]'::jsonb)
+  into result from (
+    select k.id, k.user_id, p.username, p.email, p.full_name,
+           k.doc_type, k.status, k.rejection_reason,
+           (k.front_image <> '') as has_front,
+           (k.back_image <> '') as has_back,
+           k.images_deleted_at,
+           k.created_at, k.decided_at
+    from public.kyc_submissions k
+    join public.profiles p on p.id = k.user_id
+    order by (k.status = 'pending') desc, k.created_at desc
+    limit 100) d;
+  return jsonb_build_object('ok', true, 'requests', result);
+end $$;
+revoke all on function public.madar_admin_kyc_requests(text) from public;
+grant execute on function public.madar_admin_kyc_requests(text) to anon, authenticated;
+
+create or replace function public.madar_admin_delete_kyc_images(p_token text, p_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare sub public.kyc_submissions%rowtype;
+begin
+  perform public.madar_require_admin_token(p_token);
+  select * into sub from public.kyc_submissions where id = p_id for update;
+  if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if sub.status <> 'approved' then raise exception 'KYC_NOT_APPROVED'; end if;
+  update public.kyc_submissions
+     set front_image = '', back_image = '',
+         images_deleted_at = coalesce(images_deleted_at, now()),
+         updated_at = now()
+   where id = sub.id
+   returning * into sub;
+  -- Deliberately no change to profiles.kyc_status or submission
+  -- status: the user remains verified after image deletion.
+  return jsonb_build_object('ok', true, 'id', sub.id, 'status', sub.status,
+    'images_deleted_at', sub.images_deleted_at);
+end $$;
+revoke all on function public.madar_admin_delete_kyc_images(text, uuid) from public;
+grant execute on function public.madar_admin_delete_kyc_images(text, uuid)
+  to anon, authenticated;

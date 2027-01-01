@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u22";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u23";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -9706,26 +9706,15 @@ document.addEventListener('click',function(e){
   document.querySelectorAll('[data-kyc-doc]').forEach(function (b) {
     b.addEventListener('click', function () { setDocType(b.dataset.kycDoc); });
   });
-  function compressImage(file) {
+  function readOriginalImage(file) {
+    // Original quality, no compression or resizing (owner order):
+    // the file is stored exactly as chosen, up to 5 MB per photo.
     return new Promise(function (resolve, reject) {
       if (!file || !/^image\//.test(file.type || '')) { reject(new Error('type')); return; }
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        var max = 1280;
-        var scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-        var canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        var out = canvas.toDataURL('image/jpeg', 0.82);
-        if (out.length > 880000) out = canvas.toDataURL('image/jpeg', 0.62);
-        if (out.length > 880000) { reject(new Error('size')); return; }
-        resolve(out);
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('load')); };
-      img.src = url;
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('load')); };
+      reader.readAsDataURL(file);
     });
   }
   function bindSlot(inputId, slotId, previewId, key) {
@@ -9740,7 +9729,7 @@ document.addEventListener('click',function(e){
         return;
       }
       try {
-        images[key] = await compressImage(file);
+        images[key] = await readOriginalImage(file);
         var slot = document.getElementById(slotId);
         var preview = document.getElementById(previewId);
         if (preview) { preview.src = images[key]; preview.hidden = true; }
