@@ -764,18 +764,61 @@ class MainActivity : ComponentActivity() {
         updateChecked = true
         updateCheckStartedAt = System.currentTimeMillis()
         Thread {
-            var info: JSONObject? = null
-            for (url in VERSION_URLS) {
-                try {
-                    val conn = URL(url + "?t=" + System.currentTimeMillis())
-                        .openConnection() as HttpURLConnection
-                    conn.connectTimeout = 4000; conn.readTimeout = 4000
-                    conn.setRequestProperty("Cache-Control", "no-cache")
-                    if (conn.responseCode == 200) {
-                        info = JSONObject(conn.inputStream.bufferedReader().readText())
-                        break
+            // Direct sources first, newest answer wins: Pages can
+            // lag a minute behind a publish while raw GitHub is
+            // already fresh, and first-answer-wins hid the update.
+            // The mirror is backup only, when no direct source
+            // answers at all.
+            fun fetchGroup(urls: List<String>, deadlineMs: Long): JSONObject? {
+                val results =
+                    java.util.concurrent.LinkedBlockingQueue<JSONObject>()
+                val threads = urls.map { url ->
+                    Thread {
+                        try {
+                            val conn = URL(
+                                url + "?t=" + System.currentTimeMillis()
+                            ).openConnection() as HttpURLConnection
+                            conn.connectTimeout = 3500
+                            conn.readTimeout = 3500
+                            conn.setRequestProperty(
+                                "Cache-Control", "no-cache")
+                            if (conn.responseCode == 200) {
+                                results.offer(JSONObject(
+                                    conn.inputStream.bufferedReader()
+                                        .readText()))
+                            }
+                        } catch (e: Exception) { /* other source */ }
+                    }.apply { isDaemon = true; start() }
+                }
+                var best: JSONObject? = null
+                val deadline = System.currentTimeMillis() + deadlineMs
+                var graceDeadline = Long.MAX_VALUE
+                while (System.currentTimeMillis() < deadline &&
+                    System.currentTimeMillis() < graceDeadline) {
+                    val j = results.poll(
+                        200, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    if (j != null) {
+                        val v = j.optString("version")
+                        if (v.isNotEmpty() && (best == null ||
+                                compareVersions(
+                                    v, best!!.optString("version")) > 0)
+                        ) best = j
+                        if (best != null && compareVersions(
+                                best!!.optString("version"),
+                                BuildConfig.VERSION_NAME) > 0 &&
+                            graceDeadline == Long.MAX_VALUE) {
+                            graceDeadline =
+                                System.currentTimeMillis() + 500L
+                        }
                     }
-                } catch (e: Exception) { /* try next source */ }
+                    if (threads.none { it.isAlive } &&
+                        results.isEmpty()) break
+                }
+                return best
+            }
+            var info = fetchGroup(DIRECT_VERSION_URLS, 3000L)
+            if (info == null) {
+                info = fetchGroup(listOf(MIRROR_VERSION_URL), 4000L)
             }
             updateCheckDone = true
             val json = info ?: return@Thread
@@ -1782,11 +1825,12 @@ class MainActivity : ComponentActivity() {
         // Built and published from the MadarInvest repo (its signing
         // secrets live there), under SB-specific names that never clash
         // with the current Madar app's app-version.json / downloads.
-        private val VERSION_URLS = listOf(
+        private val DIRECT_VERSION_URLS = listOf(
             "https://compsaan.github.io/MadarInvest/app-version-sb.json",
-            "https://cdn.jsdelivr.net/gh/compsaan/MadarInvest@main/app-version-sb.json",
             "https://raw.githubusercontent.com/compsaan/MadarInvest/main/app-version-sb.json"
         )
+        private const val MIRROR_VERSION_URL =
+            "https://cdn.jsdelivr.net/gh/compsaan/MadarInvest@main/app-version-sb.json"
 
         // Safe-to-apply probe: home/welcome only, no sheet open,
         // not typing in a field.
