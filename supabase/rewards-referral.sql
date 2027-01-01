@@ -224,7 +224,7 @@ begin
         set available_amount = public.balances.available_amount + excluded.available_amount,
             updated_at = now();
       insert into public.notifications (user_id, type, title_ar, body_ar, link, dedupe_key)
-      values (referrer, 'referral_reward', 'حصل على مكافأة إحالة',
+      values (referrer, 'referral_reward', 'مكافأة إحالة',
               trim(to_char(reward, 'FM999999999990.00')) || ' USDT',
               'referral', 'referral-reward:' || new.id)
       on conflict (dedupe_key) where dedupe_key is not null do nothing;
