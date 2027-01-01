@@ -119,21 +119,22 @@ const KYC_BODIES: Record<string, Record<string, string>> = {
     zh: "您的账户已验证", hi: "आपका खाता सत्यापित है",
     ur: "آپ کا اکاؤنٹ تصدیق شدہ ہے",
   },
+  // Owner-approved (2027-01-01): the external rejection push shows
+  // only "Tap for details" under the title; the rejection reason
+  // itself stays inside the platform (bell + KYC screen).
   kyc_rejected: {
-    ar: "يرجى إعادة الإرسال بوثيقة واضحة",
-    en: "Please resend a clear document",
-    es: "Reenvía un documento claro", fr: "Renvoyez un document net",
-    de: "Bitte klares Dokument erneut senden",
-    tr: "Lütfen net bir belge tekrar gönder",
-    ru: "Отправьте чёткий документ повторно",
-    pt: "Reenvie um documento nítido", zh: "请重新提交清晰的证件",
-    hi: "कृपया स्पष्ट दस्तावेज़ पुनः भेजें",
-    ur: "براہ کرم واضح دستاویز دوبارہ بھیجیں",
+    ar: "انقر لمعرفة التفاصيل",
+    en: "Tap for details",
+    es: "Toca para ver detalles", fr: "Touchez pour les détails",
+    de: "Tippen für Details",
+    tr: "Ayrıntılar için dokun",
+    ru: "Нажмите, чтобы узнать подробности",
+    pt: "Toque para detalhes", zh: "点按查看详情",
+    hi: "विवरण के लिए टैप करें",
+    ur: "تفصیلات کے لیے تھپتھپائیں",
   },
 };
 function kycPushBody(type: string, lang: string, raw: string): string {
-  const m = raw.match(/^kyc:[a-z_]+(?:\|([\s\S]*))?$/);
-  if (type === "kyc_rejected" && m && m[1]) return m[1];
   return KYC_BODIES[type]?.[lang] || KYC_BODIES[type]?.ar || raw;
 }
 
