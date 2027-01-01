@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u39";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u40";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2398,7 +2398,7 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-doc-option.active .kyc-doc-check{opacity:1}
 #app .screen#screen-kyc .kyc-privacy{margin:4px 0 18px;color:#9A9996;font-size:11.5px;line-height:1.7;text-align:center}
 #app .screen#screen-kyc .kyc-stage[data-kyc-stage="1"] .kyc-cta{margin-top:0}
-#kycToReview:disabled{opacity:.45;box-shadow:none;cursor:default}
+#kycToReview:disabled,#kycToReview.kyc-continue-disabled{opacity:.45;box-shadow:none;cursor:default;pointer-events:none}
 #app .screen#screen-kyc .kyc-doc-icon{flex:0 0 52px;width:52px;height:52px;border-radius:14px;background:#1C1C1C;display:grid;place-items:center;color:#FFB800}
 #app .screen#screen-kyc .kyc-doc-icon .icon{width:26px;height:26px}
 #app .screen#screen-kyc .kyc-doc-text{flex:1;display:block;min-width:0}
@@ -9778,17 +9778,45 @@ document.addEventListener('click',function(e){
   var docType = 'id_card';
   var images = { front: '', back: '' };
   var imageLoading = { front: false, back: false };
+  var imageLoadUntil = { front: 0, back: 0 };
   var imageLoadToken = { front: 0, back: 0 };
+  function kycSlotPercentLoading(key) {
+    var pct = document.getElementById(key === 'back' ? 'kycBackPct' : 'kycFrontPct');
+    return !!(pct && !pct.hidden && pct.textContent && pct.textContent !== '100%');
+  }
   function kycImageLoading() {
-    return imageLoading.front || (docType !== 'passport' && imageLoading.back);
+    var now = Date.now();
+    var front = imageLoading.front || now < imageLoadUntil.front || kycSlotPercentLoading('front');
+    var back = imageLoading.back || now < imageLoadUntil.back || kycSlotPercentLoading('back');
+    return front || (docType !== 'passport' && back);
   }
   function updateKycContinueState() {
     var btn = document.getElementById('kycToReview');
     if (!btn) return;
     var loading = kycImageLoading();
     btn.disabled = loading;
+    btn.classList.toggle('kyc-continue-disabled', loading);
+    btn.style.pointerEvents = loading ? 'none' : '';
     btn.setAttribute('aria-disabled', loading ? 'true' : 'false');
   }
+  /* Watchdog: even if a percentage timer is throttled or the button
+     state is touched elsewhere, Continue stays blocked until every
+     visible percentage has actually completed, then re-enables. */
+  setInterval(function () {
+    var now = Date.now();
+    ['front', 'back'].forEach(function (key) {
+      if (imageLoading[key] && imageLoadUntil[key] && now >= imageLoadUntil[key]) {
+        imageLoading[key] = false;
+        var pct = document.getElementById(key === 'back' ? 'kycBackPct' : 'kycFrontPct');
+        if (pct) {
+          if (pct._kycTimer) { clearInterval(pct._kycTimer); pct._kycTimer = null; }
+          pct.hidden = true;
+          pct.textContent = '';
+        }
+      }
+    });
+    updateKycContinueState();
+  }, 100);
   var currentStatus = 'not_started';
   var stage = 1;
   /* True while a rejected user is redoing the stages: background
@@ -9806,6 +9834,7 @@ document.addEventListener('click',function(e){
     residence_permit: 'ارفع صور تصريح الإقامة، وجهاً أمامياً وخلفياً.' };
   function tr(x) { return window.__madarTr ? window.__madarTr(x) : x; }
   function showStage(n) {
+    if (n === 3 && kycImageLoading()) n = 2;
     stage = n;
     document.querySelectorAll('[data-kyc-stage]').forEach(function (el) {
       el.hidden = Number(el.dataset.kycStage) !== n;
@@ -9920,6 +9949,8 @@ document.addEventListener('click',function(e){
     images.back = '';
     imageLoading.front = false;
     imageLoading.back = false;
+    imageLoadUntil.front = 0;
+    imageLoadUntil.back = 0;
     imageLoadToken.front++;
     imageLoadToken.back++;
     updateKycContinueState();
@@ -10005,6 +10036,9 @@ document.addEventListener('click',function(e){
         return;
       }
       var loadToken = ++imageLoadToken[key];
+      imageLoading[key] = true;
+      imageLoadUntil[key] = Date.now() + 30000;
+      updateKycContinueState();
       try {
         var loadedImage = await readOriginalImage(file);
         if (loadToken !== imageLoadToken[key]) return;
@@ -10025,8 +10059,9 @@ document.addEventListener('click',function(e){
             pct.hidden = false;
             if (pct._kycTimer) clearInterval(pct._kycTimer);
             imageLoading[key] = true;
-            updateKycContinueState();
             var startedAt = Date.now();
+            imageLoadUntil[key] = startedAt + 4000;
+            updateKycContinueState();
             pct.textContent = '0%';
             pct._kycTimer = setInterval(function () {
               var value = Math.min(100, Math.round((Date.now() - startedAt) / 40));
@@ -10036,6 +10071,7 @@ document.addEventListener('click',function(e){
                 pct.textContent = '';
                 if (loadToken === imageLoadToken[key]) {
                   imageLoading[key] = false;
+                  imageLoadUntil[key] = 0;
                   updateKycContinueState();
                 }
               } else {
@@ -10044,12 +10080,14 @@ document.addEventListener('click',function(e){
             }, 50);
           } else {
             imageLoading[key] = false;
+            imageLoadUntil[key] = 0;
             updateKycContinueState();
           }
         }
       } catch (e) {
         if (loadToken !== imageLoadToken[key]) return;
         imageLoading[key] = false;
+        imageLoadUntil[key] = 0;
         var failedSlot = document.getElementById(slotId);
         var failedPct = failedSlot && failedSlot.querySelector('.kyc-upload-pct');
         if (failedPct) {
@@ -10110,6 +10148,7 @@ document.addEventListener('click',function(e){
   });
   function kycContinueWithLoading(btn, next) {
     if (!btn || btn.disabled) return;
+    if (btn.id === 'kycToReview' && kycImageLoading()) { updateKycContinueState(); return; }
     var original = btn.innerHTML;
     btn.disabled = true;
     btn.classList.add('is-loading');
@@ -10119,6 +10158,7 @@ document.addEventListener('click',function(e){
       btn.classList.remove('is-loading');
       btn.disabled = false;
       updateKycContinueState();
+      if (btn.id === 'kycToReview' && kycImageLoading()) return;
       next();
     }, 1000);
   }
@@ -10141,6 +10181,14 @@ document.addEventListener('click',function(e){
     if (back) back.src = images.back;
   }
   var toReview = document.getElementById('kycToReview');
+  if (toReview) ['pointerdown', 'touchstart', 'click'].forEach(function (eventName) {
+    toReview.addEventListener(eventName, function (e) {
+      if (!kycImageLoading()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      updateKycContinueState();
+    }, true);
+  });
   if (toReview) toReview.addEventListener('click', function () {
     if (kycImageLoading()) return;
     if (!images.front) {
