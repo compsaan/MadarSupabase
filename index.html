@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u38";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u39";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2398,6 +2398,7 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-doc-option.active .kyc-doc-check{opacity:1}
 #app .screen#screen-kyc .kyc-privacy{margin:4px 0 18px;color:#9A9996;font-size:11.5px;line-height:1.7;text-align:center}
 #app .screen#screen-kyc .kyc-stage[data-kyc-stage="1"] .kyc-cta{margin-top:0}
+#kycToReview:disabled{opacity:.45;box-shadow:none;cursor:default}
 #app .screen#screen-kyc .kyc-doc-icon{flex:0 0 52px;width:52px;height:52px;border-radius:14px;background:#1C1C1C;display:grid;place-items:center;color:#FFB800}
 #app .screen#screen-kyc .kyc-doc-icon .icon{width:26px;height:26px}
 #app .screen#screen-kyc .kyc-doc-text{flex:1;display:block;min-width:0}
@@ -9776,6 +9777,18 @@ document.addEventListener('click',function(e){
 (function () {
   var docType = 'id_card';
   var images = { front: '', back: '' };
+  var imageLoading = { front: false, back: false };
+  var imageLoadToken = { front: 0, back: 0 };
+  function kycImageLoading() {
+    return imageLoading.front || (docType !== 'passport' && imageLoading.back);
+  }
+  function updateKycContinueState() {
+    var btn = document.getElementById('kycToReview');
+    if (!btn) return;
+    var loading = kycImageLoading();
+    btn.disabled = loading;
+    btn.setAttribute('aria-disabled', loading ? 'true' : 'false');
+  }
   var currentStatus = 'not_started';
   var stage = 1;
   /* True while a rejected user is redoing the stages: background
@@ -9905,6 +9918,11 @@ document.addEventListener('click',function(e){
   function clearKycImages() {
     images.front = '';
     images.back = '';
+    imageLoading.front = false;
+    imageLoading.back = false;
+    imageLoadToken.front++;
+    imageLoadToken.back++;
+    updateKycContinueState();
     [['kycFrontInput', 'kycFrontSlot', 'kycFrontPreview'],
      ['kycBackInput', 'kycBackSlot', 'kycBackPreview']].forEach(function (ids) {
       var input = document.getElementById(ids[0]);
@@ -9952,6 +9970,7 @@ document.addEventListener('click',function(e){
     });
     var back = document.getElementById('kycBackSlot');
     if (back) back.hidden = type === 'passport';
+    updateKycContinueState();
     var frontText = type === 'passport' ? 'صفحة البيانات' : 'الوجه الأمامي';
     ['kycFrontLabel', 'kycReviewFrontLabel'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -9985,8 +10004,11 @@ document.addEventListener('click',function(e){
         toast(tr('الحد الأقصى 5 ميغا للصورة'), 'error');
         return;
       }
+      var loadToken = ++imageLoadToken[key];
       try {
-        images[key] = await readOriginalImage(file);
+        var loadedImage = await readOriginalImage(file);
+        if (loadToken !== imageLoadToken[key]) return;
+        images[key] = loadedImage;
         var slot = document.getElementById(slotId);
         var preview = document.getElementById(previewId);
         if (preview) { preview.src = images[key]; preview.hidden = false; }
@@ -10002,6 +10024,8 @@ document.addEventListener('click',function(e){
           if (pct) {
             pct.hidden = false;
             if (pct._kycTimer) clearInterval(pct._kycTimer);
+            imageLoading[key] = true;
+            updateKycContinueState();
             var startedAt = Date.now();
             pct.textContent = '0%';
             pct._kycTimer = setInterval(function () {
@@ -10010,13 +10034,30 @@ document.addEventListener('click',function(e){
                 clearInterval(pct._kycTimer); pct._kycTimer = null;
                 pct.hidden = true;
                 pct.textContent = '';
+                if (loadToken === imageLoadToken[key]) {
+                  imageLoading[key] = false;
+                  updateKycContinueState();
+                }
               } else {
                 pct.textContent = value + '%';
               }
             }, 50);
+          } else {
+            imageLoading[key] = false;
+            updateKycContinueState();
           }
         }
       } catch (e) {
+        if (loadToken !== imageLoadToken[key]) return;
+        imageLoading[key] = false;
+        var failedSlot = document.getElementById(slotId);
+        var failedPct = failedSlot && failedSlot.querySelector('.kyc-upload-pct');
+        if (failedPct) {
+          if (failedPct._kycTimer) { clearInterval(failedPct._kycTimer); failedPct._kycTimer = null; }
+          failedPct.hidden = true;
+          failedPct.textContent = '';
+        }
+        updateKycContinueState();
         toast(tr('اختر صورة واضحة بحجم مناسب.'), 'error');
       }
     });
@@ -10077,6 +10118,7 @@ document.addEventListener('click',function(e){
       btn.innerHTML = original;
       btn.classList.remove('is-loading');
       btn.disabled = false;
+      updateKycContinueState();
       next();
     }, 1000);
   }
@@ -10100,6 +10142,7 @@ document.addEventListener('click',function(e){
   }
   var toReview = document.getElementById('kycToReview');
   if (toReview) toReview.addEventListener('click', function () {
+    if (kycImageLoading()) return;
     if (!images.front) {
       toast(tr(docType === 'passport' ? 'أضف صفحة البيانات أولاً'
         : 'أضف الوجه الأمامي أولاً'), 'error');
