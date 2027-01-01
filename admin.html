@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2027-01-01.4">
+<meta name="madar-admin-version" content="2027-01-01.5">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -90,6 +90,20 @@
   .nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;border-radius:999px;background:#FFB800;color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
   .page[hidden]{display:none!important}
   .kyc-imgs[hidden]{display:none!important}.kyc-imgs{display:grid;gap:10px;margin-top:14px}.kyc-delete{width:100%;margin-top:10px;border:1px solid #5a2027;background:#000;color:#ff8a94;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}.kyc-deleted{margin-top:12px;color:#9a9a9a;font-size:13.5px}.kyc-download{width:100%;border:1px solid #262626;background:#000;color:#FFD35C;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}.kyc-imgs img{width:100%;max-height:340px;object-fit:contain;background:#000;border:1px solid #262626;border-radius:14px}.kyc-view{width:100%;margin-top:14px;border:1px solid #4a3a08;background:#1a1402;color:#FFD35C;border-radius:13px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}.note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
+  .kyc-field{margin-top:14px}.kyc-field label{font-size:13px;color:#bbb;display:block;margin-bottom:6px}
+  .kyc-field label .opt{color:#8f8f8f;font-weight:400}
+  .kyc-field textarea{border-color:#4a3a08;background:#000;min-height:64px}
+  .kyc-templates-head{color:#FFD35C;font-size:13.5px;font-weight:800;margin:14px 0 4px}
+  .kyc-template{display:flex;align-items:center;gap:10px;width:100%;background:#000;border:0;border-top:1px solid #1e1e1e;color:#e8e8e8;font-family:inherit;font-size:13.5px;text-align:start;padding:13px 2px;cursor:pointer;line-height:1.7}
+  .kyc-template .mark{color:#FFB800;font-weight:900;flex:none;width:16px;text-align:center}
+  .kyc-template.active{color:#FFD35C}
+  .kyc-details{margin-top:16px;border-top:1px solid #1e1e1e;padding-top:4px}
+  .kyc-details-head{color:#FFD35C;font-size:13.5px;font-weight:800;margin:12px 0 0}
+  .kyc-details-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kyc-details-grid .field{margin-top:10px}
+  .kyc-details-grid input{background:#000;padding:12px;font-size:14.5px}
+  .kyc-save-details{width:100%;margin-top:12px;border:1px solid #4a3a08;background:#000;color:#FFD35C;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
+
 </style>
 </head>
 <body>
@@ -449,6 +463,46 @@ let kycRequests = [];
 const kycDocs = {};
 const kycOpen = new Set();
 const kycLoading = new Set();
+const kycNotes = {};      // rejection note per request, survives auto-refresh
+const kycDetails = {};    // document details being typed per request
+const KYC_TEMPLATES = [
+  'الصورة غير واضحة. يرجى إعادة التصوير بإضاءة جيدة.',
+  'الوثيقة منتهية. يرجى إرسال وثيقة سارية.',
+  'البيانات غير مطابقة. يرجى التأكد وإعادة الإرسال.',
+  'زوايا الوثيقة غير ظاهرة. يرجى تصويرها كاملة.',
+  'الصورة معدّلة. يرجى إرسال الصورة الأصلية.'
+];
+function kycDetailVal(k, field) {
+  const d = kycDetails[k.id] || {};
+  if (d[field] !== undefined) return d[field];
+  if (field === 'name') return k.verified_name || k.full_name || '';
+  if (field === 'country') return k.verified_country || '';
+  return '';
+}
+function kycDetailsHtml(k) {
+  const birthPh = k.verified_birth_year ? '••/••/' + k.verified_birth_year : 'يوم/شهر/سنة';
+  const natPh = k.verified_national_last4 ? '••••••••' + k.verified_national_last4 : 'الرقم كاملاً، يُحفظ آخر 4 فقط';
+  return '<div class="kyc-details"><p class="kyc-details-head">تفاصيل الوثيقة</p>' +
+    '<div class="kyc-details-grid">' +
+    '<div class="field"><label class="f">الاسم</label><input data-kyc-detail="name" data-kyc-id="' + k.id + '" value="' + esc(kycDetailVal(k, 'name')) + '" placeholder="كما في الوثيقة"></div>' +
+    '<div class="field"><label class="f">الدولة</label><input data-kyc-detail="country" data-kyc-id="' + k.id + '" value="' + esc(kycDetailVal(k, 'country')) + '" placeholder="دولة الوثيقة"></div>' +
+    '<div class="field"><label class="f">تاريخ الميلاد</label><input data-kyc-detail="birth" data-kyc-id="' + k.id + '" value="' + esc(kycDetailVal(k, 'birth')) + '" placeholder="' + birthPh + '" inputmode="numeric"></div>' +
+    '<div class="field"><label class="f">الرقم الوطني</label><input data-kyc-detail="national" data-kyc-id="' + k.id + '" value="' + esc(kycDetailVal(k, 'national')) + '" placeholder="' + natPh + '" inputmode="numeric"></div>' +
+    '</div>' +
+    (k.status === 'approved'
+      ? '<button class="kyc-save-details" data-kyc-save-details="' + k.id + '">حفظ تفاصيل الوثيقة</button>' : '') +
+    '</div>';
+}
+function kycNoteHtml(k) {
+  const note = kycNotes[k.id] || '';
+  return '<div class="kyc-field"><label>ملاحظة الرفض <span class="opt">(اختيارية)</span></label>' +
+    '<textarea data-kyc-note="' + k.id + '" maxlength="300" placeholder="اكتب ملاحظة للمستخدم، أو اتركها فارغة وارفض بدونها">' + esc(note) + '</textarea></div>' +
+    '<p class="kyc-templates-head">نصوص جاهزة — اضغط أي نص ليملأ الملاحظة</p>' +
+    KYC_TEMPLATES.map(t =>
+      '<button type="button" class="kyc-template' + (note === t ? ' active' : '') +
+      '" data-kyc-template="' + k.id + '" data-template="' + esc(t) + '">' +
+      '<span class="mark">' + (note === t ? '✓' : '+') + '</span><span>' + esc(t) + '</span></button>').join('');
+}
 let deposits = [];
 let giftRequests = [];
 let pendingDecision = null;
@@ -564,7 +618,8 @@ function kycCardHtml(k, decided) {
     (k.status === 'approved' && (k.has_front || k.has_back)
       ? '<button class="kyc-delete" data-kyc-delete="' + k.id + '">حذف الصورة من قاعدة البيانات</button>'
       : '') +
-    (decided ? '' :
+    (k.status !== 'rejected' ? kycDetailsHtml(k) : '') +
+    (decided ? '' : kycNoteHtml(k) +
       '<div class="actions"><button class="approve" data-kyc-approve="' + k.id + '">قبول التحقق</button>' +
       '<button class="reject" data-kyc-reject="' + k.id + '">رفض</button></div>') +
     '</article>';
@@ -745,6 +800,31 @@ $('setupForm').addEventListener('submit', async e => {
   } finally { $('setPasswordBtn').disabled = false; }
 });
 
+async function saveKycDetails(id) {
+  const d = kycDetails[id] || {};
+  const k = kycRequests.find(x => String(x.id) === String(id));
+  const name = (d.name !== undefined ? d.name : (k && (k.verified_name || k.full_name)) || '').trim();
+  const country = (d.country !== undefined ? d.country : (k && k.verified_country) || '').trim();
+  const birth = (d.birth || '').trim();
+  const national = (d.national || '').trim();
+  if (!name && !country && !birth && !national) return false;
+  await rpc('madar_admin_save_kyc_details', {
+    p_token: adminToken, p_id: id, p_name: name, p_country: country,
+    p_birth: birth, p_national: national
+  });
+  delete kycDetails[id];
+  return true;
+}
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t || !t.dataset) return;
+  if (t.dataset.kycNote) kycNotes[t.dataset.kycNote] = t.value;
+  if (t.dataset.kycDetail && t.dataset.kycId) {
+    const id = t.dataset.kycId;
+    kycDetails[id] = kycDetails[id] || {};
+    kycDetails[id][t.dataset.kycDetail] = t.value;
+  }
+});
 document.addEventListener('click', async e => {
   const target = e.target && e.target.closest ? e.target : null;
   if (!target) return;
@@ -753,6 +833,26 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = 'نُسخ'; }
     catch (err) { copy.textContent = 'تعذر النسخ'; }
     setTimeout(() => { copy.textContent = 'نسخ'; }, 1500);
+    return;
+  }
+  const kycTemplate = target.closest('[data-kyc-template]');
+  if (kycTemplate) {
+    kycNotes[kycTemplate.dataset.kycTemplate] = kycTemplate.dataset.template;
+    render();
+    return;
+  }
+  const kycSaveDetails = target.closest('[data-kyc-save-details]');
+  if (kycSaveDetails) {
+    const sid = kycSaveDetails.dataset.kycSaveDetails;
+    kycSaveDetails.disabled = true;
+    try {
+      await saveKycDetails(sid);
+      showMsg($('panelMsg'), 'حُفظت تفاصيل الوثيقة.');
+      await load();
+    } catch (err) {
+      showMsg($('panelMsg'), 'تعذر حفظ التفاصيل: ' + err.message, true);
+      kycSaveDetails.disabled = false;
+    }
     return;
   }
   const kycView = target.closest('[data-kyc-view]');
@@ -888,14 +988,16 @@ $('confirmYes').addEventListener('click', async () => {
       kycOpen.delete(String(d.id));
       kycLoading.delete(String(d.id));
     } else if (kyc) {
+      if (approve) await saveKycDetails(d.id);
       await rpc('madar_admin_decide_kyc',
         { p_token: adminToken, p_id: d.id, p_approve: approve,
-          p_reason: approve ? '' : 'الوثيقة غير واضحة أو غير مكتملة، أعد رفع صورة واضحة وكاملة.' });
+          p_reason: approve ? '' : String(kycNotes[d.id] || '').trim() });
     } else {
       await rpc(gift ? 'madar_admin_decide_reward' : 'madar_admin_decide_money',
         { p_token: adminToken, p_id: d.id, p_approve: approve });
     }
     $('confirmBack').hidden = true;
+    if (kyc) delete kycNotes[d.id];
     showMsg($('panelMsg'), kycDelete ? 'حُذفت الصورة من قاعدة البيانات، وبقي المستخدم موثّقاً.' : approve ? 'تم اعتماد الطلب.' : 'تم رفض الطلب.');
     await load();
   } catch (err) {
@@ -1060,7 +1162,11 @@ $('logoutBtn').addEventListener('click', async () => {
   clearToken();
   location.reload();
 });
-setInterval(() => { if (adminToken && !document.hidden && !kycLoading.size && !kycOpen.size) load().catch(() => {}); }, 30000);
+setInterval(() => {
+  const ae = document.activeElement;
+  const typingKyc = ae && ae.dataset && (ae.dataset.kycNote || ae.dataset.kycDetail);
+  if (adminToken && !document.hidden && !kycLoading.size && !kycOpen.size && !typingKyc) load().catch(() => {});
+}, 30000);
 async function restore() {
   if (!adminToken) {
     try {

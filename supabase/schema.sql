@@ -2740,3 +2740,130 @@ end $$;
 revoke all on function public.madar_admin_delete_kyc_images(text, uuid) from public;
 grant execute on function public.madar_admin_delete_kyc_images(text, uuid)
   to anon, authenticated;
+
+-- KYC status screens (2027-01-01, owner-approved previews): verified
+-- screen shows document details with birth date and national number
+-- masked. Only the birth YEAR and the last 4 of the national number
+-- are stored; the full values the admin types are never kept.
+-- Rejection note is optional: empty note rejects with no reason text.
+alter table public.kyc_submissions
+  add column if not exists verified_name text not null default '',
+  add column if not exists verified_country text not null default '',
+  add column if not exists verified_birth_year int,
+  add column if not exists verified_national_last4 text not null default '';
+
+create or replace function public.madar_kyc_status()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+stable
+as $$
+declare
+  uid uuid := auth.uid();
+  sub public.kyc_submissions%rowtype;
+  prof_status text;
+begin
+  if uid is null then raise exception 'SESSION_EXPIRED'; end if;
+  select kyc_status into prof_status from public.profiles where id = uid;
+  select * into sub from public.kyc_submissions
+   where user_id = uid order by created_at desc limit 1;
+  return jsonb_build_object(
+    'ok', true,
+    'kyc_status', coalesce(prof_status, 'not_started'),
+    'submission', case when sub.id is null then null else jsonb_build_object(
+      'id', sub.id, 'doc_type', sub.doc_type, 'status', sub.status,
+      'rejection_reason', sub.rejection_reason,
+      'verified_name', sub.verified_name,
+      'verified_country', sub.verified_country,
+      'verified_birth_year', sub.verified_birth_year,
+      'verified_national_last4', sub.verified_national_last4,
+      'created_at', sub.created_at, 'decided_at', sub.decided_at) end);
+end $$;
+revoke all on function public.madar_kyc_status() from public, anon;
+grant execute on function public.madar_kyc_status() to authenticated;
+
+create or replace function public.madar_admin_kyc_requests(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+stable
+as $$
+declare result jsonb;
+begin
+  perform public.madar_require_admin_token(p_token);
+  select coalesce(jsonb_agg(row_to_json(d) order by d.created_at desc), '[]'::jsonb)
+  into result from (
+    select k.id, k.user_id, p.username, p.email, p.full_name,
+           k.doc_type, k.status, k.rejection_reason,
+           k.verified_name, k.verified_country,
+           k.verified_birth_year, k.verified_national_last4,
+           (k.front_image <> '') as has_front,
+           (k.back_image <> '') as has_back,
+           k.images_deleted_at,
+           k.created_at, k.decided_at
+    from public.kyc_submissions k
+    join public.profiles p on p.id = k.user_id
+    order by (k.status = 'pending') desc, k.created_at desc
+    limit 100) d;
+  return jsonb_build_object('ok', true, 'requests', result);
+end $$;
+revoke all on function public.madar_admin_kyc_requests(text) from public;
+grant execute on function public.madar_admin_kyc_requests(text) to anon, authenticated;
+
+-- Admin saves document details for a pending or approved request.
+-- Blank fields keep what is stored. Birth date: only the year is kept.
+-- National number: only the last 4 characters are kept.
+create or replace function public.madar_admin_save_kyc_details(
+  p_token text, p_id uuid, p_name text default '', p_country text default '',
+  p_birth text default '', p_national text default '')
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  sub public.kyc_submissions%rowtype;
+  birth_year int;
+  national_clean text;
+begin
+  perform public.madar_require_admin_token(p_token);
+  select * into sub from public.kyc_submissions where id = p_id for update;
+  if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if sub.status = 'rejected' then raise exception 'KYC_REJECTED'; end if;
+
+  if coalesce(trim(p_birth), '') <> '' then
+    birth_year := (regexp_match(trim(p_birth), '(\d{4})\s*$'))[1]::int;
+    if birth_year is null or birth_year < 1900
+       or birth_year > extract(year from now())::int then
+      raise exception 'INVALID_BIRTH_DATE';
+    end if;
+  end if;
+  national_clean := regexp_replace(coalesce(p_national, ''), '[^A-Za-z0-9]', '', 'g');
+  if national_clean <> '' and length(national_clean) < 4 then
+    raise exception 'INVALID_NATIONAL_NUMBER';
+  end if;
+
+  update public.kyc_submissions set
+    verified_name = case when coalesce(trim(p_name), '') <> ''
+                         then left(trim(p_name), 120) else verified_name end,
+    verified_country = case when coalesce(trim(p_country), '') <> ''
+                            then left(trim(p_country), 80) else verified_country end,
+    verified_birth_year = coalesce(birth_year, verified_birth_year),
+    verified_national_last4 = case when national_clean <> ''
+                                   then right(national_clean, 4)
+                                   else verified_national_last4 end,
+    updated_at = now()
+  where id = sub.id
+  returning * into sub;
+
+  return jsonb_build_object('ok', true, 'id', sub.id,
+    'verified_name', sub.verified_name,
+    'verified_country', sub.verified_country,
+    'verified_birth_year', sub.verified_birth_year,
+    'verified_national_last4', sub.verified_national_last4);
+end $$;
+revoke all on function public.madar_admin_save_kyc_details(text, uuid, text, text, text, text) from public;
+grant execute on function public.madar_admin_save_kyc_details(text, uuid, text, text, text, text)
+  to anon, authenticated;
