@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u17";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u18";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -2405,11 +2405,19 @@ body:has(#screen-login.active){background:#000}
 body:has(#screen-login.active)::before{display:none}
 #app:has(#screen-login.active){background:#000}
 #app .screen#screen-login{--card:#000;--card2:#000;--surface:#000;--border-soft:rgba(255,255,255,.1);--muted:#9A9996;--text:#FFFFFF;color:#FFFFFF;background:#000}
-#app .screen#screen-login .login-form{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);box-shadow:none}
+#app .screen#screen-login .login-form{background:#000;background-image:none;border:0;box-shadow:none}
 #app .screen#screen-login .input{background:#000;background-image:none;border-color:rgba(255,255,255,.12);color:#FFFFFF;box-shadow:none}
 #app .screen#screen-login .input::placeholder{color:#77746C}
 #app .screen#screen-login .input:focus{border-color:#F0B90B;box-shadow:0 0 0 2px rgba(240,185,11,.14)}
 #app .screen#screen-login .login-google{background:#000;background-image:none;box-shadow:none}
+
+/* Welcome: pure-black theme only; layout, text and behaviour unchanged. */
+body:has(#screen-welcome.active){background:#000}
+body:has(#screen-welcome.active)::before{display:none}
+#app:has(#screen-welcome.active){background:#000}
+#app .screen#screen-welcome{--card:#000;--card2:#000;--surface:#000;--border-soft:rgba(255,255,255,.1);--muted:#9A9996;--text:#FFFFFF;color:#FFFFFF;background:#000}
+#app .screen#screen-welcome .welcome-email{background:#000;background-image:none;border-color:rgba(255,255,255,.12);color:#FFFFFF;box-shadow:none}
+#app .screen#screen-welcome .welcome-google{background:#000;background-image:none;box-shadow:none}
 
 </style>
 <script>/* boot gate (runs before first paint): if a session is saved, mark the
