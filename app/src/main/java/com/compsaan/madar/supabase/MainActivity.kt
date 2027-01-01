@@ -111,6 +111,21 @@ class MainActivity : ComponentActivity() {
     private var splashWatchdogRetries = 0
     private var visualStateRequestId = 0L
     private val splashHandler = Handler(Looper.getMainLooper())
+    @Volatile private var pendingApplyRetryScheduled = false
+    @Volatile private var suppressNextSplashCover = false
+    // While the app stays open, re-check the direct source every
+    // minute so a platform published mid-session is picked up
+    // without waiting for a reopen; also retries applying a
+    // downloaded platform that was deferred for a safe screen.
+    private val platformRecheck = object : Runnable {
+        override fun run() {
+            if (pageLoaded) {
+                applyPendingPlatformIfSafe()
+                checkPlatformUpdateInBackground(force = true)
+            }
+            splashHandler.postDelayed(this, 60000L)
+        }
+    }
     private var pageLoaded = false
     private var triedMirror = false
     @Volatile private var currentPlatformHash = ""
@@ -250,7 +265,13 @@ class MainActivity : ComponentActivity() {
                     // again. Never a silent black gap, never loading lines.
                     if (url.startsWith(PRIMARY_URL) || url.startsWith(MIRROR_PREFIX)) {
                         pageLoaded = true
-                        showSplashCover()
+                        // Silent background apply during use: no
+                        // splash cover over the running platform.
+                        if (suppressNextSplashCover) {
+                            suppressNextSplashCover = false
+                        } else {
+                            showSplashCover()
+                        }
                     }
                 }
 
@@ -366,6 +387,7 @@ class MainActivity : ComponentActivity() {
             loadPlatform()
         }
         if (hasConnection()) checkForUpdate()
+        splashHandler.postDelayed(platformRecheck, 60000L)
     }
 
 
@@ -510,7 +532,7 @@ class MainActivity : ComponentActivity() {
         view.evaluateJavascript(PLATFORM_PAINTED_JS) { result ->
             if (generation != splashGeneration || splashHidden || splashHideRequested) return@evaluateJavascript
             val paintedReady = result != null && result.contains("yes")
-            if (paintedReady && updateGateOpen() && platformGateOpen()) {
+            if (paintedReady && updateGateOpen()) {
                 val requestId = ++visualStateRequestId
                 var lifted = false
                 fun lift() {
@@ -543,17 +565,9 @@ class MainActivity : ComponentActivity() {
         return System.currentTimeMillis() - updateCheckStartedAt > 2500L
     }
 
-    // Same bounded gate for the platform-content check: the splash
-    // lifts only after it answers (capped at the same 2.5s window as
-    // the update check, both running in parallel from first open), so
-    // a needed reload happens behind the splash before home — never
-    // a second open over the platform. A check slower than the cap
-    // never stalls the open; its reload is deferred to the next open.
-    private fun platformGateOpen(): Boolean {
-        if (platformVersionCheckDone) return true
-        if (platformCheckStartedAt == 0L) return true
-        return System.currentTimeMillis() - platformCheckStartedAt > 2500L
-    }
+    // The platform-content check never gates the open: the app
+    // opens normally from the local copy, and a newer platform is
+    // downloaded and applied in the background during use.
 
     private fun buildOfflineView(): LinearLayout {
         val density = resources.displayMetrics.density
@@ -1081,7 +1095,15 @@ class MainActivity : ComponentActivity() {
                     if (conn.responseCode == 200) {
                         val json = JSONObject(conn.inputStream.bufferedReader().readText())
                         val commit = json.optString("commit")
-                        val publishedAt = json.optLong("publishedAt", 0L)
+                        val rawAt = json.opt("publishedAt")
+                        val publishedAt = when (rawAt) {
+                            is Number -> rawAt.toLong()
+                            is String -> rawAt.toLongOrNull() ?: try {
+                                java.time.OffsetDateTime.parse(rawAt)
+                                    .toInstant().toEpochMilli()
+                            } catch (e: Exception) { 0L }
+                            else -> 0L
+                        }
                         if (commit.matches(Regex("[0-9a-f]{7,40}")) && publishedAt > 0L) {
                             results.offer(commit to publishedAt)
                         }
@@ -1131,8 +1153,8 @@ class MainActivity : ComponentActivity() {
     // First open after install/reinstall needs ZERO network for the
     // interface; GitHub hanging or a weak connection can no longer
     // strand the user on the splash. A newer platform is fetched in
-    // the background (primary and jsDelivr mirror in parallel, first
-    // valid copy wins) and only replaces the stored copy atomically
+    // the background (direct source first, mirror backup only) and
+    // only replaces the stored copy atomically
     // after full download + validation. Cache is never cleared.
     private fun storedPlatformFile(): File =
         File(File(filesDir, "platform"), "index.html")
@@ -1221,9 +1243,8 @@ class MainActivity : ComponentActivity() {
         triedMirror = false
         loadEmbeddedPlatform()
         // Start the tiny platform-version check immediately, in
-        // parallel with first paint — not seconds after it. The
-        // splash gate (capped) waits for its answer, so a newer
-        // platform is known before home shows.
+        // parallel with first paint. It never gates the open: a
+        // newer platform downloads and applies in the background.
         checkPlatformUpdateInBackground()
     }
 
@@ -1244,15 +1265,13 @@ class MainActivity : ComponentActivity() {
     // so the app believed a new platform existed at every open and
     // reloaded with a flash every time. Content bytes do not lie:
     // same file, same hash, no reload.
-    // Background platform refresh, fully non-blocking: primary and
-    // jsDelivr mirror are fetched IN PARALLEL (first valid copy
-    // wins), so a hung GitHub can never delay the update and never
-    // touches the open. The stored copy is replaced atomically only
-    // after the whole new file arrived and validated, and never by
-    // an older version (a stale mirror pin cannot downgrade). If
-    // the splash is still up, the new copy reloads behind it;
-    // otherwise it applies on the next open — no flash, no cache
-    // clear, session untouched.
+    // Background platform refresh, fully non-blocking: direct
+    // source first, mirror backup only. The stored copy is
+    // replaced atomically only after the whole new file arrived
+    // and validated, and never by an older version (a stale
+    // mirror pin cannot downgrade). It then applies in this
+    // session from a safe screen — no splash cover during use,
+    // no cache clear, session untouched.
     private val platformFetchConns =
         java.util.Collections.synchronizedList(mutableListOf<HttpURLConnection>())
 
@@ -1278,20 +1297,16 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { null }
     }
 
-    // Tiny version probe first (platform-version.json, ~30 bytes)
-    // from Pages, raw GitHub and the pinned jsDelivr mirror. The
-    // NEWEST answer wins, never the first: a CDN/proxy cache can
-    // answer instantly with yesterday's version while the fresh
-    // source is still in flight, and first-answer-wins made the
-    // app conclude "already newest" and never download the edit.
-    private fun fetchPublishedPlatformVersion(): String {
+    // Tiny version probe first (platform-version.json, ~30 bytes).
+    // Direct sources are asked first; the mirror is backup only,
+    // consulted when no direct source answers. Within a source
+    // group the NEWEST answer wins, never the first: a CDN/proxy
+    // cache can answer instantly with yesterday's version while
+    // the fresh source is still in flight.
+    private fun fetchPublishedPlatformVersion(
+        urls: List<String>, deadlineMs: Long
+    ): String {
         val results = java.util.concurrent.LinkedBlockingQueue<String>()
-        val urls = listOf(
-            PRIMARY_URL + "platform-version.json",
-            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-version.json",
-            mirrorUrl().removeSuffix("index.html") + "platform-version.json",
-            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-version.json"
-        )
         val threads = urls.map { url ->
             Thread {
                 try {
@@ -1310,7 +1325,7 @@ class MainActivity : ComponentActivity() {
             }.apply { isDaemon = true; start() }
         }
         var best = ""
-        val deadline = System.currentTimeMillis() + 4000L
+        val deadline = System.currentTimeMillis() + deadlineMs
         // Collect briefly: stop early once every source answered or
         // an answer newer than what is displayed is in hand and the
         // remaining sources have had a short grace period.
@@ -1342,19 +1357,43 @@ class MainActivity : ComponentActivity() {
         lastPlatformCheckAt = now
         Thread {
             try {
-                // Mirror pin first, then probe, then download —
-                // never download from yesterday's pin.
-                val pinAnswered = refreshMirrorPinBlocking()
-                val target = fetchPublishedPlatformVersion()
+                // Direct source first: Pages + raw GitHub. The
+                // mirror pin is refreshed and the mirror probed
+                // ONLY when no direct source answers, so a stale
+                // mirror can never delay or mask a fresh publish.
+                var target = fetchPublishedPlatformVersion(
+                    listOf(
+                        PRIMARY_URL + "platform-version.json",
+                        "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-version.json"
+                    ), 3000L
+                )
+                var trustedAnswer = target.isNotEmpty()
+                if (target.isEmpty()) {
+                    val pinAnswered = refreshMirrorPinBlocking()
+                    target = fetchPublishedPlatformVersion(
+                        listOf(
+                            mirrorUrl().removeSuffix("index.html") +
+                                "platform-version.json",
+                            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-version.json"
+                        ), 4000L
+                    )
+                    trustedAnswer = pinAnswered && target.isNotEmpty()
+                }
                 platformVersionCheckDone = true
                 if (target.isNotEmpty() &&
                     comparePlatformVersions(target, currentPlatformVersion) <= 0
                 ) {
-                    // "Already newest" is only trusted when a pin
-                    // source actually answered; otherwise the pin
-                    // may be stale and a newer platform unseen —
-                    // retry automatically in this session.
-                    if (!pinAnswered) schedulePlatformRetry()
+                    // "Already newest" from an untrusted answer
+                    // (mirror only, pin unrefreshed) is retried in
+                    // this session; a direct answer is trusted and
+                    // the minute recheck catches the next publish.
+                    if (!trustedAnswer) schedulePlatformRetry()
+                    else Thread {
+                        // Keep the fallback pin fresh in the
+                        // background, never delaying the check.
+                        try { refreshMirrorPinBlocking() }
+                        catch (e: Exception) { }
+                    }.apply { isDaemon = true; start() }
                     return@Thread
                 }
                 // A newer platform exists (or the probe failed):
@@ -1364,16 +1403,16 @@ class MainActivity : ComponentActivity() {
                 // continues for the other sources — first VALID
                 // AND NEW copy wins, never first answer.
                 val results = java.util.concurrent.LinkedBlockingQueue<String>()
-                // Staggered, mirror first: three parallel downloads
-                // of the same 1.5MB file on a weak connection split
-                // the bandwidth three ways and all three crawl.
-                // Start the mirror (fastest on the user's network),
-                // add the next source only if it has not delivered
-                // within a few seconds, disconnect the losers.
+                // Staggered, direct first: parallel downloads of
+                // the same 1.5MB file on a weak connection split
+                // the bandwidth and all crawl. Start the direct
+                // source, add raw GitHub only if it has not
+                // delivered within a few seconds, then the mirror
+                // as backup; disconnect the losers.
                 val urls = listOf(
-                    mirrorUrl(),
                     PRIMARY_URL,
                     "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html",
+                    mirrorUrl(),
                     "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/index.html"
                 )
                 val threads = mutableListOf<Thread>()
@@ -1388,7 +1427,8 @@ class MainActivity : ComponentActivity() {
                         threads.add(
                             Thread { fetchPlatform(url)?.let { results.offer(it) } }
                                 .apply { isDaemon = true; start() })
-                        nextSourceAt = System.currentTimeMillis() + 6000L
+                        nextSourceAt = System.currentTimeMillis() +
+                            if (nextSource == 1) 4000L else 6000L
                     }
                     val candidate = results.poll(
                         500, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
@@ -1430,31 +1470,49 @@ class MainActivity : ComponentActivity() {
                 currentPlatformVersion = version
                 val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
                 prefs.edit().putString("platform_content_hash", hash).apply()
-                runOnUiThread {
-                    if (updateView.visibility == View.VISIBLE) {
-                        // Forced update owns the screen; stored copy
-                        // applies on next open.
-                        return@runOnUiThread
-                    }
-                    // Apply in THIS open, every time a newer
-                    // platform lands: brief splash cover, session
-                    // untouched (native storage), instant re-entry
-                    // from the local copy. The old once-per-session
-                    // flag meant the second publish of an evening
-                    // was downloaded and stored but never shown
-                    // until a force-close — edits "not arriving".
-                    if (comparePlatformVersions(
-                            version, displayedPlatformVersion) > 0) {
-                        showSplashCover()
-                        loadEmbeddedPlatform()
-                    }
-                }
+                runOnUiThread { applyPendingPlatformIfSafe() }
             } catch (e: Exception) { /* embedded/stored copy stays */ }
             finally {
                 platformVersionCheckDone = true
                 platformFetchInFlight = false
             }
         }.start()
+    }
+
+    // Apply a downloaded newer platform in this session, every
+    // version, without stopping the user: behind the splash while
+    // it is still up at first open; during use only from a safe
+    // screen (home/welcome, no sheet open, not typing), silently
+    // with no splash cover — session untouched (native storage),
+    // instant re-entry from the local copy. Mid-flow (deposit,
+    // KYC, transfer...) it waits and retries shortly; the stored
+    // copy also applies on the next open regardless.
+    private fun applyPendingPlatformIfSafe() {
+        if (!::webView.isInitialized || !::updateView.isInitialized) return
+        if (updateView.visibility == View.VISIBLE) return
+        if (comparePlatformVersions(
+                currentPlatformVersion, displayedPlatformVersion) <= 0) return
+        if (!splashHidden && !splashHideRequested) {
+            showSplashCover()
+            loadEmbeddedPlatform()
+            return
+        }
+        webView.evaluateJavascript(PLATFORM_SAFE_JS) { result ->
+            if (updateView.visibility == View.VISIBLE) return@evaluateJavascript
+            if (comparePlatformVersions(
+                    currentPlatformVersion, displayedPlatformVersion) <= 0
+            ) return@evaluateJavascript
+            if (result != null && result.contains("yes")) {
+                suppressNextSplashCover = true
+                loadEmbeddedPlatform()
+            } else if (!pendingApplyRetryScheduled) {
+                pendingApplyRetryScheduled = true
+                splashHandler.postDelayed({
+                    pendingApplyRetryScheduled = false
+                    applyPendingPlatformIfSafe()
+                }, 15000L)
+            }
+        }
     }
 
     private fun hasConnection(): Boolean {
@@ -1570,8 +1628,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Returning from background must also pick up a platform
-        // published meanwhile (throttled inside).
-        if (pageLoaded) checkPlatformUpdateInBackground(force = true)
+        // published meanwhile (throttled inside), and apply one
+        // downloaded earlier but deferred for a safe screen.
+        if (pageLoaded) {
+            applyPendingPlatformIfSafe()
+            checkPlatformUpdateInBackground(force = true)
+        }
         if (::updateView.isInitialized && updateView.visibility == View.VISIBLE && latestVersion.isNotEmpty()) {
             if (!pollUpdateDownload()) startOrReattachUpdateDownload()
         }
@@ -1580,6 +1642,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         try { unregisterReceiver(updateReceiver) } catch (e: Exception) { }
         updateHandler.removeCallbacks(updatePoll)
+        splashHandler.removeCallbacks(platformRecheck)
         try {
             getSystemService(ConnectivityManager::class.java)
                 .unregisterNetworkCallback(networkCallback)
@@ -1704,17 +1767,17 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20270101u12"
+        private const val EMBEDDED_PLATFORM_VERSION = "20270101u24"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
         // hidden_files/update-mirror-pin.py before each real release.
-        private const val MIRROR_COMMIT = "4b9bd6f3df64ae5923c80da8c6d69979bd48e459"
-        private const val MIRROR_PIN_PUBLISHED_AT = 1798797283691L
+        private const val MIRROR_COMMIT = "4a654077a2d214695938e99f2850842670816f6f"
+        private const val MIRROR_PIN_PUBLISHED_AT = 1798816390893L
         private val MIRROR_PIN_URLS = listOf(
-            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-mirror.json",
             "https://compsaan.github.io/MadarSupabase/platform-mirror.json",
-            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json"
+            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json",
+            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-mirror.json"
         )
         // Built and published from the MadarInvest repo (its signing
         // secrets live there), under SB-specific names that never clash
@@ -1724,6 +1787,22 @@ class MainActivity : ComponentActivity() {
             "https://cdn.jsdelivr.net/gh/compsaan/MadarInvest@main/app-version-sb.json",
             "https://raw.githubusercontent.com/compsaan/MadarInvest/main/app-version-sb.json"
         )
+
+        // Safe-to-apply probe: home/welcome only, no sheet open,
+        // not typing in a field.
+        private const val PLATFORM_SAFE_JS = """
+            (function() {
+              var s = document.querySelector('.screen.active');
+              if (!s || (s.id !== 'screen-home' &&
+                  s.id !== 'screen-welcome')) return 'no';
+              if (document.querySelector('.sheet-backdrop.show'))
+                return 'no';
+              var a = document.activeElement;
+              if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))
+                return 'no';
+              return 'yes';
+            })()
+        """
 
         // Painted-platform probe: boot done, web boot-lines and web
         // splash gone, and an active screen with real size. Combined
