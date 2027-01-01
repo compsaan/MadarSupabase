@@ -107,6 +107,36 @@ const TITLES: Record<string, Record<string, string>> = {
   transfer_new: { ar: "طلب تحويل جديد" },
 };
 
+// Short external bodies for KYC results. The bell row stores a structured
+// body ("kyc:<doc_type>" or "kyc:<doc_type>|<rejection reason>"), so the
+// push text is localized here instead of leaking that structure.
+const KYC_BODIES: Record<string, Record<string, string>> = {
+  kyc_approved: {
+    ar: "حسابك موثّق الآن", en: "Your account is now verified",
+    es: "Tu cuenta está verificada", fr: "Votre compte est vérifié",
+    de: "Dein Konto ist verifiziert", tr: "Hesabın doğrulandı",
+    ru: "Ваш аккаунт подтверждён", pt: "Sua conta está verificada",
+    zh: "您的账户已验证", hi: "आपका खाता सत्यापित है",
+    ur: "آپ کا اکاؤنٹ تصدیق شدہ ہے",
+  },
+  kyc_rejected: {
+    ar: "يرجى إعادة الإرسال بوثيقة واضحة",
+    en: "Please resend a clear document",
+    es: "Reenvía un documento claro", fr: "Renvoyez un document net",
+    de: "Bitte klares Dokument erneut senden",
+    tr: "Lütfen net bir belge tekrar gönder",
+    ru: "Отправьте чёткий документ повторно",
+    pt: "Reenvie um documento nítido", zh: "请重新提交清晰的证件",
+    hi: "कृपया स्पष्ट दस्तावेज़ पुनः भेजें",
+    ur: "براہ کرم واضح دستاویز دوبارہ بھیجیں",
+  },
+};
+function kycPushBody(type: string, lang: string, raw: string): string {
+  const m = raw.match(/^kyc:[a-z_]+(?:\|([\s\S]*))?$/);
+  if (type === "kyc_rejected" && m && m[1]) return m[1];
+  return KYC_BODIES[type]?.[lang] || KYC_BODIES[type]?.ar || raw;
+}
+
 async function rest(path: string, init: RequestInit = {}) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
@@ -179,7 +209,9 @@ async function sendToTokens(
     const lang = String(row.language || "ar");
     const title = (TITLES[n.type]?.[lang] || n.title_ar)
       .slice(0, n.type === "admin_message" ? 60 : 30);
-    const body = String(n.body_ar || "")
+    const body = (n.type === "kyc_approved" || n.type === "kyc_rejected"
+      ? kycPushBody(n.type, lang, String(n.body_ar || ""))
+      : String(n.body_ar || ""))
       .slice(0, n.type === "admin_message" ? 120 : 35);
     const r = await fetch(
       `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,

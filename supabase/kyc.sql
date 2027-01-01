@@ -100,7 +100,7 @@ begin
   -- time (same pattern as money requests), plus an admin-only alert
   -- row that never shows in the customer bell.
   insert into public.notifications (user_id, type, title_ar, body_ar, link, dedupe_key)
-  values (uid, 'kyc_pending', 'طلب تحقق من الهوية', 'قيد المراجعة',
+  values (uid, 'kyc_pending', 'طلب تحقق من الهوية', 'kyc:' || sub.doc_type,
           'kyc', 'kyc-pending:' || sub.id)
   on conflict (dedupe_key) where dedupe_key is not null do nothing;
   insert into public.notifications (user_id, type, title_ar, body_ar, link, dedupe_key)
@@ -196,8 +196,9 @@ begin
   values (sub.user_id,
           case when p_approve then 'kyc_approved' else 'kyc_rejected' end,
           case when p_approve then 'تم التحقق من الهوية' else 'لم يُقبل التحقق' end,
-          case when p_approve then 'حسابك موثّق الآن'
-               else left(coalesce(p_reason, ''), 120) end,
+          case when p_approve then 'kyc:' || sub.doc_type
+               else 'kyc:' || sub.doc_type || '|' ||
+                    left(coalesce(p_reason, ''), 120) end,
           'kyc', 'kyc-pending:' || sub.id)
   on conflict (dedupe_key) where dedupe_key is not null do update
     set type = excluded.type, title_ar = excluded.title_ar,
@@ -303,3 +304,19 @@ end $$;
 revoke all on function public.madar_admin_delete_kyc_images(text, uuid) from public;
 grant execute on function public.madar_admin_delete_kyc_images(text, uuid)
   to anon, authenticated;
+
+-- Notification detail fix (2027-01-01): KYC bell rows store a structured
+-- body "kyc:<doc_type>" (plus "|<rejection reason>" when rejected) so the
+-- client renders the detail text and document type once, in the user's
+-- language, instead of repeating the stored Arabic short text. Convert
+-- existing rows in place; the rejection reason is preserved.
+update public.notifications n
+   set body_ar = 'kyc:' || k.doc_type ||
+       case when n.type = 'kyc_rejected'
+              and coalesce(n.body_ar, '') <> ''
+              and n.body_ar <> 'راجع سبب الرفض وأعد الإرسال'
+            then '|' || left(n.body_ar, 120) else '' end
+  from public.kyc_submissions k
+ where n.dedupe_key = 'kyc-pending:' || k.id
+   and n.type in ('kyc_pending', 'kyc_approved', 'kyc_rejected')
+   and n.body_ar not like 'kyc:%';
