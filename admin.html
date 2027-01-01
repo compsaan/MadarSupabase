@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2026-12-31.3">
+<meta name="madar-admin-version" content="2027-01-01.1">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -89,7 +89,7 @@
   .bottom-nav button.active{color:#FFB800;background:#1a1402}
   .nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;border-radius:999px;background:#FFB800;color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
   .page[hidden]{display:none!important}
-  .note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
+  .kyc-imgs{display:grid;gap:10px;margin-top:14px}.kyc-imgs img{width:100%;max-height:340px;object-fit:contain;background:#000;border:1px solid #262626;border-radius:14px}.kyc-view{width:100%;margin-top:14px;border:1px solid #4a3a08;background:#1a1402;color:#FFD35C;border-radius:13px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}.note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -358,6 +358,9 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       <div class="note">السحب والتحويل مفعّلان بالمنصة: المبلغ بينحجز عند الطلب، والاعتماد أو الرفض من هون بينعكس فوراً على رصيد المستخدم وجرسه.</div>
       <div class="msg" id="panelMsg" hidden></div>
       <section id="pendingList"></section>
+      <h2 class="section-title" style="margin-top:26px">طلبات التحقق من الهوية</h2>
+      <p class="section-sub">وثائق الهوية المرفوعة، والقبول يوثّق الحساب فوراً ويصل المستخدم إشعار.</p>
+      <section id="kycList"></section>
       <h2 class="section-title" style="margin-top:26px">طلبات هدايا المكافآت</h2>
       <p class="section-sub">100 نقطة = هدية 10 USDT، ولا تُضاف قبل اعتمادك. الرفض يعيد النقاط.</p>
       <section id="giftList"></section>
@@ -442,6 +445,7 @@ function registerPush() {
   } catch (e) {}
 }
 window.__madarAdminPushToken = function () { registerPush(); };
+let kycRequests = [];
 let deposits = [];
 let giftRequests = [];
 let pendingDecision = null;
@@ -525,22 +529,51 @@ function giftCardHtml(g, decided) {
       '<button class="reject" data-gift-reject="' + g.id + '">رفض</button></div>') +
     '</article>';
 }
+const KYC_DOC_LABEL = { id_card: 'بطاقة هوية', passport: 'جواز سفر', driving_licence: 'رخصة قيادة' };
+function kycCardHtml(k, decided) {
+  const status = k.status === 'pending'
+    ? '<span class="pill pending">الحالة قيد المعالجة</span>'
+    : k.status === 'approved'
+      ? '<span class="pill done">موثّق</span>'
+      : '<span class="pill rej">مرفوض</span>';
+  return '<article class="card">' +
+    '<div class="row"><div><div class="user">' + esc(k.username) + '</div>' +
+    '<div class="time">' + esc(fmtTime(k.created_at)) + '</div></div></div>' +
+    '<div class="pills"><span class="pill">تحقق من الهوية</span>' +
+    '<span class="pill">' + esc(KYC_DOC_LABEL[k.doc_type] || k.doc_type) + '</span>' + status + '</div>' +
+    (k.full_name ? '<div class="txid"><label>الاسم الكامل</label><div class="val"><code>' + esc(k.full_name) + '</code></div></div>' : '') +
+    (k.status === 'rejected' && k.rejection_reason
+      ? '<div class="txid"><label>سبب الرفض</label><div class="val"><code>' + esc(k.rejection_reason) + '</code></div></div>' : '') +
+    '<button class="kyc-view" data-kyc-view="' + k.id + '">عرض الوثيقة</button>' +
+    '<div class="kyc-imgs" id="kycImgs-' + k.id + '" hidden></div>' +
+    (decided ? '' :
+      '<div class="actions"><button class="approve" data-kyc-approve="' + k.id + '">قبول التحقق</button>' +
+      '<button class="reject" data-kyc-reject="' + k.id + '">رفض</button></div>') +
+    '</article>';
+}
 function render() {
   const pending = deposits.filter(d => d.status === 'pending');
   const history = deposits.filter(d => d.status !== 'pending');
   const giftPending = giftRequests.filter(g => g.status === 'pending');
+  const kycPending = kycRequests.filter(k => k.status === 'pending');
+  const kycHistory = kycRequests.filter(k => k.status !== 'pending');
   const giftHistory = giftRequests.filter(g => g.status !== 'pending');
-  $('pendingCount').textContent = pending.length + giftPending.length;
-  $('pendingCount').hidden = !(pending.length + giftPending.length);
+  $('pendingCount').textContent = pending.length + giftPending.length + kycPending.length;
+  $('pendingCount').hidden = !(pending.length + giftPending.length + kycPending.length);
   const gl = $('giftList');
   if (gl) gl.innerHTML = giftPending.length
     ? giftPending.map(g => giftCardHtml(g, false)).join('')
     : '<div class="empty">لا طلبات هدايا معلّقة</div>';
+  const kl = $('kycList');
+  if (kl) kl.innerHTML = kycPending.length
+    ? kycPending.map(k => kycCardHtml(k, false)).join('')
+    : '<div class="empty">لا طلبات تحقق معلّقة</div>';
   $('pendingList').innerHTML = pending.length
     ? pending.map(d => cardHtml(d, false)).join('')
     : '<div class="empty">لا طلبات مال معلّقة</div>';
-  $('historyList').innerHTML = ((history.length || giftHistory.length)
+  $('historyList').innerHTML = ((history.length || giftHistory.length || kycHistory.length)
     ? history.map(d => cardHtml(d, true)).join('') +
+      kycHistory.map(k => kycCardHtml(k, true)).join('') +
       giftHistory.map(g => giftCardHtml(g, true)).join('')
     : '<div class="empty">لا طلبات محسومة بعد</div>');
 }
@@ -572,6 +605,10 @@ async function load() {
     const g = await rpc('madar_admin_reward_requests', { p_token: adminToken });
     giftRequests = (g && g.requests) || [];
   } catch (e) { giftRequests = []; }
+  try {
+    const k = await rpc('madar_admin_kyc_requests', { p_token: adminToken });
+    kycRequests = (k && k.requests) || [];
+  } catch (e) { kycRequests = []; }
   render();
 }
 
@@ -700,6 +737,40 @@ document.addEventListener('click', async e => {
     setTimeout(() => { copy.textContent = 'نسخ'; }, 1500);
     return;
   }
+  const kycView = target.closest('[data-kyc-view]');
+  if (kycView) {
+    const box = $('kycImgs-' + kycView.dataset.kycView);
+    if (box && !box.hidden) { box.hidden = true; kycView.textContent = 'عرض الوثيقة'; return; }
+    kycView.disabled = true; kycView.textContent = 'جارٍ التحميل…';
+    rpc('madar_admin_kyc_document', { p_token: adminToken, p_id: kycView.dataset.kycView })
+      .then(doc => {
+        if (box) {
+          box.innerHTML = '<img alt="الوجه الأمامي" src="' + doc.front_image + '">' +
+            (doc.back_image ? '<img alt="الوجه الخلفي" src="' + doc.back_image + '">' : '');
+          box.hidden = false;
+        }
+        kycView.textContent = 'إخفاء الوثيقة';
+      })
+      .catch(() => { showMsg($('panelMsg'), 'تعذر تحميل الوثيقة.', true); kycView.textContent = 'عرض الوثيقة'; })
+      .finally(() => { kycView.disabled = false; });
+    return;
+  }
+  const kApprove = target.closest('[data-kyc-approve]');
+  const kReject = target.closest('[data-kyc-reject]');
+  if (kApprove || kReject) {
+    const kbtn = kApprove || kReject;
+    const k = kycRequests.find(x => String(x.id) ===
+      (kApprove ? kApprove.dataset.kycApprove : kReject.dataset.kycReject));
+    if (!k) { load().catch(() => {}); return; }
+    const kverb = kApprove ? 'قبول' : 'رفض';
+    $('confirmText').textContent = kverb + ' تحقق الهوية للمستخدم ' + k.username + '؟' +
+      (kApprove ? '' : ' سيصله إشعار بالرفض ويقدر يعيد الإرسال.');
+    $('confirmYes').textContent = 'تأكيد ' + kverb + ' التحقق';
+    $('confirmYes').disabled = false;
+    $('confirmBack').hidden = false;
+    pendingDecision = { d: k, approve: !!kApprove, btn: kbtn, kyc: true };
+    return;
+  }
   const gApprove = target.closest('[data-gift-approve]');
   const gReject = target.closest('[data-gift-reject]');
   if (gApprove || gReject) {
@@ -750,15 +821,21 @@ $('confirmBack').addEventListener('click', e => {
 $('confirmYes').addEventListener('click', async () => {
   if (pendingSend) { await doSend(); return; }
   if (!pendingDecision) { $('confirmBack').hidden = true; return; }
-  const { d, approve, btn, gift } = pendingDecision;
+  const { d, approve, btn, gift, kyc } = pendingDecision;
   pendingDecision = null;
   $('confirmYes').disabled = true;
   $('confirmYes').textContent = 'جارٍ التنفيذ…';
   if (btn) btn.disabled = true;
   showMsg($('panelMsg'), '');
   try {
-    await rpc(gift ? 'madar_admin_decide_reward' : 'madar_admin_decide_money',
-      { p_token: adminToken, p_id: d.id, p_approve: approve });
+    if (kyc) {
+      await rpc('madar_admin_decide_kyc',
+        { p_token: adminToken, p_id: d.id, p_approve: approve,
+          p_reason: approve ? '' : 'الوثيقة غير واضحة أو غير مكتملة، أعد رفع صورة واضحة وكاملة.' });
+    } else {
+      await rpc(gift ? 'madar_admin_decide_reward' : 'madar_admin_decide_money',
+        { p_token: adminToken, p_id: d.id, p_approve: approve });
+    }
     $('confirmBack').hidden = true;
     showMsg($('panelMsg'), approve ? 'تم اعتماد الطلب.' : 'تم رفض الطلب.');
     await load();

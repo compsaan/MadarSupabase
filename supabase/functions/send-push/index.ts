@@ -86,6 +86,21 @@ const TITLES: Record<string, Record<string, string>> = {
     ru: "Реферальная награда", pt: "Recompensa de indicação",
     zh: "推荐奖励", hi: "रेफ़रल पुरस्कार", ur: "ریفرل انعام",
   },
+  kyc_approved: {
+    ar: "تم التحقق من الهوية", en: "Identity verified",
+    es: "Identidad verificada", fr: "Identité vérifiée",
+    de: "Identität verifiziert", tr: "Kimlik doğrulandı",
+    ru: "Личность подтверждена", pt: "Identidade verificada",
+    zh: "身份已验证", hi: "पहचान सत्यापित", ur: "شناخت تصدیق شدہ",
+  },
+  kyc_rejected: {
+    ar: "لم يُقبل التحقق", en: "Verification not accepted",
+    es: "Verificación no aceptada", fr: "Vérification non acceptée",
+    de: "Verifizierung nicht akzeptiert", tr: "Doğrulama kabul edilmedi",
+    ru: "Подтверждение не принято", pt: "Verificação não aceita",
+    zh: "验证未通过", hi: "सत्यापन स्वीकार नहीं हुआ", ur: "تصدیق قبول نہیں ہوئی",
+  },
+  kyc_new: { ar: "طلب تحقق هوية جديد" },
   reward_gift_new: { ar: "طلب هدية جديد" },
   deposit_new: { ar: "طلب إيداع جديد" },
   withdrawal_new: { ar: "طلب سحب جديد" },
@@ -146,7 +161,7 @@ async function sendToTokens(
   // app ONLY. The transfer recipient is alerted externally when the
   // request is created (transfer_pending_in) and again on the
   // decision; the sender/requester is alerted on the decision.
-  const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new", "reward_gift_new"].includes(n.type);
+  const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new", "reward_gift_new", "kyc_new"].includes(n.type);
   const tokens = isAdminAlert
     ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language,updated_at&order=updated_at.desc`)
     : await rest(
@@ -183,6 +198,7 @@ async function sendToTokens(
                 : n.type.startsWith("deposit") ? "history:deposit"
                 : n.type.startsWith("withdrawal") ? "history:withdraw"
                 : n.type.startsWith("transfer") ? "history:transfer"
+                : n.type.startsWith("kyc_") ? "kyc"
                 : n.type === "admin_message" ? "notifications"
                 : (n.link || "wallet"),
               // Per-event id: the same bell row pushes twice over its
@@ -281,7 +297,7 @@ async function deliver(n: Record<string, string>): Promise<string> {
 Deno.serve(async (req) => {
   let body: Record<string, string> = {};
   try { body = await req.json(); } catch { /* sweep */ }
-  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message,reward_gift_new,reward_gift_approved,reward_gift_rejected,referral_reward";
+  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message,reward_gift_new,reward_gift_approved,reward_gift_rejected,referral_reward,kyc_new,kyc_approved,kyc_rejected";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
         `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation`)
