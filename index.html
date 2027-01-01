@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u31";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u32";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2435,6 +2435,16 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-review-imgs.single .kyc-review-thumb{height:150px}
 #app .screen#screen-kyc .kyc-review-thumb img{width:100%;height:100%;object-fit:cover}
 #app .screen#screen-kyc .kyc-review-imgs figcaption{margin-top:8px;color:#CFC9BD;font-size:13px}
+#app .screen#screen-kyc .kyc-upload-progress{margin:22px 0 4px}
+#app .screen#screen-kyc .kyc-upload-progress[hidden]{display:none}
+#app .screen#screen-kyc .kyc-upload-progress-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#app .screen#screen-kyc .kyc-upload-progress-head b{color:#FFFFFF;font-size:16px;font-weight:800}
+#app .screen#screen-kyc .kyc-upload-progress-head strong{color:#FFB800;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+#app .screen#screen-kyc .kyc-upload-track{height:6px;margin-top:14px;border-radius:99px;background:#2B2B2B;overflow:hidden;direction:rtl}
+#app .screen#screen-kyc .kyc-upload-fill{display:block;height:100%;width:0;border-radius:99px;background:#FFB800;transition:width .18s linear}
+#app .screen#screen-kyc .kyc-upload-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;color:#9A9996;font-size:12.5px}
+#app .screen#screen-kyc .kyc-upload-size{font-variant-numeric:tabular-nums;white-space:nowrap}
+#app .screen#screen-kyc .kyc-submit-sending{display:inline-flex;align-items:center;gap:10px}
 #app .screen#screen-kyc .kyc-pending-icon{width:92px;height:92px;margin:14px auto 0;border-radius:50%;border:1.5px solid rgba(240,185,11,.55);background:#171204;display:grid;place-items:center;color:#FFB800}
 #app .screen#screen-kyc .kyc-pending-icon .icon{width:42px;height:42px}
 #app .screen#screen-kyc .kyc-pending-title{text-align:center;color:#FFFFFF;font-size:21px;margin:20px 0 8px}
@@ -3528,6 +3538,11 @@ try{
     <div class="kyc-review-imgs" id="kycReviewImgs">
       <figure><span class="kyc-review-thumb"><img id="kycReviewFront" alt=""></span><figcaption id="kycReviewFrontLabel">الوجه الأمامي</figcaption></figure>
       <figure id="kycReviewBackWrap"><span class="kyc-review-thumb"><img id="kycReviewBack" alt=""></span><figcaption>الوجه الخلفي</figcaption></figure>
+    </div>
+    <div class="kyc-upload-progress" id="kycUploadProgress" hidden>
+      <div class="kyc-upload-progress-head"><b>جارٍ إرسال الوثيقة...</b><strong id="kycUploadPercent" dir="ltr">0%</strong></div>
+      <div class="kyc-upload-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="kycUploadTrack"><span class="kyc-upload-fill" id="kycUploadFill"></span></div>
+      <div class="kyc-upload-progress-meta"><span>لا تغلق التطبيق حتى يكتمل الإرسال</span><span class="kyc-upload-size" id="kycUploadSize" dir="ltr">0.0 / 0.0 MB</span></div>
     </div>
     <div class="kyc-note">
       <span class="kyc-note-icon" aria-hidden="true">!</span>
@@ -9198,6 +9213,7 @@ MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"رمز التحقق من البريد": ["Email verification code", "Código de verificación por correo", "Code de vérification par e-mail", "E-Mail-Bestätigungscode", "E-posta doğrulama kodu", "Код подтверждения по электронной почте", "Código de verificação por e-mail", "邮箱验证码", "ईमेल सत्यापन कोड", "ای میل تصدیقی کوڈ"], "سنرسل رمزًا إلى بريدك الإلكتروني للتأكد قبل تغيير كلمة المرور": ["We will send a code to your email to verify before changing your password.", "Te enviaremos un código a tu correo para verificarlo antes de cambiar tu contraseña.", "Nous enverrons un code à votre e-mail pour vérification avant de changer votre mot de passe.", "Wir senden einen Code an deine E-Mail, um dich vor dem Ändern deines Passworts zu verifizieren.", "Şifreni değiştirmeden önce doğrulama için e-postana bir kod göndereceğiz.", "Мы отправим код на вашу электронную почту для подтверждения перед сменой пароля.", "Enviaremos um código para seu e-mail para verificar antes de alterar sua senha.", "更改密码前，我们会向您的邮箱发送验证码。", "पासवर्ड बदलने से पहले सत्यापन के लिए हम आपके ईमेल पर एक कोड भेजेंगे।", "پاس ورڈ تبدیل کرنے سے پہلے تصدیق کے لیے ہم آپ کے ای میل پر کوڈ بھیجیں گے۔"], "تم إرسال رمز التحقق إلى بريدك الإلكتروني.": ["The verification code has been sent to your email.", "El código de verificación se envió a tu correo.", "Le code de vérification a été envoyé à votre e-mail.", "Der Bestätigungscode wurde an deine E-Mail gesendet.", "Doğrulama kodu e-postana gönderildi.", "Код подтверждения отправлен на вашу электронную почту.", "O código de verificação foi enviado para seu e-mail.", "验证码已发送到您的邮箱。", "सत्यापन कोड आपके ईमेल पर भेज दिया गया है।", "تصدیقی کوڈ آپ کے ای میل پر بھیج دیا گیا ہے۔"], "لحماية حسابك،": ["To protect your account,", "Para proteger tu cuenta,", "Pour protéger votre compte,", "Zum Schutz deines Kontos", "Hesabını korumak için,", "Для защиты вашего аккаунта", "Para proteger sua conta,", "为保护您的账户，", "आपके खाते की सुरक्षा के लिए,", "آپ کے اکاؤنٹ کی حفاظت کے لیے،"], "سيتم تسجيل خروجك": ["you will be signed out", "se cerrará tu sesión", "vous serez déconnecté", "wirst du abgemeldet", "oturumun kapatılacak", "вы будете выведены из аккаунта", "você será desconectado", "您将被退出登录", "आपको लॉग आउट कर दिया जाएगा", "آپ کو لاگ آؤٹ کر دیا جائے گا"], "بعد تغيير كلمة المرور، وستحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.": ["after changing your password, and you will need to sign in with your new password.", "después de cambiar tu contraseña y deberás iniciar sesión con la nueva contraseña.", "après le changement de mot de passe et vous devrez vous reconnecter avec le nouveau mot de passe.", "nachdem du dein Passwort geändert hast, und du musst dich mit dem neuen Passwort anmelden.", "şifre değişikliğinden sonra ve yeni şifrenle tekrar giriş yapman gerekecek.", "после смены пароля, и вам нужно будет войти с новым паролем.", "após alterar sua senha, e você precisará entrar com a nova senha.", "，之后请使用新密码重新登录。", "। कृपया नए पासवर्ड से फिर लॉग इन करें।", "۔ براہ کرم نئے پاس ورڈ سے دوبارہ لاگ ان کریں۔"], "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.": ["Password changed. Sign in with your new password.", "Contraseña cambiada. Inicia sesión con tu nueva contraseña.", "Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.", "Passwort geändert. Melde dich mit deinem neuen Passwort an.", "Şifre değiştirildi. Yeni şifrenle giriş yap.", "Пароль изменён. Войдите с новым паролем.", "Senha alterada. Entre com sua nova senha.", "密码已更改。请使用新密码登录。", "पासवर्ड बदल दिया गया है। नए पासवर्ड से लॉग इन करें।", "پاس ورڈ تبدیل ہو گیا ہے۔ نئے پاس ورڈ سے لاگ ان کریں۔"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"أضف الوجه الأمامي أولاً": ["Add the front side first", "Añade primero el frente", "Ajoutez d'abord le recto", "Füge zuerst die Vorderseite hinzu", "Önce ön yüzü ekle", "Сначала добавьте лицевую сторону", "Adicione primeiro a frente", "请先添加正面", "पहले सामने वाला भाग जोड़ें", "پہلے سامنے والا رخ شامل کریں"], "أضف الوجه الخلفي أولاً": ["Add the back side first", "Añade primero el reverso", "Ajoutez d'abord le verso", "Füge zuerst die Rückseite hinzu", "Önce arka yüzü ekle", "Сначала добавьте обратную сторону", "Adicione primeiro o verso", "请先添加背面", "पहले पीछे वाला भाग जोड़ें", "پہلے پچھلا رخ شامل کریں"], "أضف صفحة البيانات أولاً": ["Add the data page first", "Añade primero la página de datos", "Ajoutez d'abord la page des données", "Füge zuerst die Datenseite hinzu", "Önce veri sayfasını ekle", "Сначала добавьте страницу с данными", "Adicione primeiro a página de dados", "请先添加数据页", "पहले डेटा पेज जोड़ें", "پہلے ڈیٹا صفحہ شامل کریں"], "أضف صور الوثيقة أولاً": ["Add the document photos first", "Añade primero las fotos del documento", "Ajoutez d'abord les photos du document", "Füge zuerst die Dokumentfotos hinzu", "Önce belge fotoğraflarını ekle", "Сначала добавьте фото документа", "Adicione primeiro as fotos do documento", "请先添加证件照片", "पहले दस्तावेज़ की तस्वीरें जोड़ें", "پہلے دستاویز کی تصاویر شامل کریں"], "التقاط بالكاميرا": ["Take with camera", "Tomar con la cámara", "Prendre avec l'appareil photo", "Mit Kamera aufnehmen", "Kamerayla çek", "Сфотографировать камерой", "Tirar com a câmera", "用相机拍摄", "कैमरे से फोटो लें", "کیمرے سے تصویر لیں"], "اختيار من المعرض": ["Choose from gallery", "Elegir de la galería", "Choisir dans la galerie", "Aus Galerie auswählen", "Galeriden seç", "Выбрать из галереи", "Escolher da galeria", "从相册选择", "गैलरी से चुनें", "گیلری سے منتخب کریں"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"الحد الأقصى 5 ميغا للصورة": ["Maximum 5 MB per photo", "Máximo 5 MB por foto", "5 Mo maximum par photo", "Maximal 5 MB pro Foto", "Foto başına en fazla 5 MB", "Максимум 5 МБ на фото", "Máximo de 5 MB por foto", "每张照片最大 5 MB", "प्रति तस्वीर अधिकतम 5 MB", "فی تصویر زیادہ سے زیادہ 5 MB"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"جارٍ إرسال الوثيقة...": ["Sending your document...", "Enviando tu documento...", "Envoi de votre document...", "Dokument wird gesendet...", "Belgeniz gönderiliyor...", "Отправка документа...", "Enviando seu documento...", "正在发送证件...", "दस्तावेज़ भेजा जा रहा है...", "دستاویز بھیجی جا رہی ہے..."], "لا تغلق التطبيق حتى يكتمل الإرسال": ["Do not close the app until sending is complete", "No cierres la app hasta completar el envío", "Ne fermez pas l'application avant la fin de l'envoi", "Schließen Sie die App nicht, bis der Versand abgeschlossen ist", "Gönderim tamamlanana kadar uygulamayı kapatmayın", "Не закрывайте приложение до завершения отправки", "Não feche o app até o envio terminar", "发送完成前请勿关闭应用", "भेजना पूरा होने तक ऐप बंद न करें", "بھیجنا مکمل ہونے تک ایپ بند نہ کریں"], "جارٍ الإرسال": ["Sending", "Enviando", "Envoi en cours", "Wird gesendet", "Gönderiliyor", "Отправка", "Enviando", "发送中", "भेजा जा रहा है", "بھیجا جا رہا ہے"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 var cur='ar';
 function tr(s){ if(cur==='ar'||s==null) return s; var i=MAP[s]; return i==null?s:(DATA.t[cur][i]||s); }
@@ -9854,8 +9870,36 @@ document.addEventListener('click',function(e){
     if (state.profile) state.profile.kyc_status = data.kyc_status;
     renderKycStatus(data.kyc_status, sub && sub.rejection_reason, sub || null);
   };
+  function clearKycImages() {
+    images.front = '';
+    images.back = '';
+    [['kycFrontInput', 'kycFrontSlot', 'kycFrontPreview'],
+     ['kycBackInput', 'kycBackSlot', 'kycBackPreview']].forEach(function (ids) {
+      var input = document.getElementById(ids[0]);
+      var slot = document.getElementById(ids[1]);
+      var preview = document.getElementById(ids[2]);
+      if (input) input.value = '';
+      if (preview) { preview.removeAttribute('src'); preview.hidden = true; }
+      if (slot) {
+        slot.classList.remove('has-image');
+        var empty = slot.querySelector('.kyc-upload-empty');
+        if (empty) empty.hidden = false;
+        var filled = slot.querySelector('.kyc-upload-filled');
+        if (filled) filled.hidden = true;
+      }
+    });
+    ['kycReviewFront', 'kycReviewBack'].forEach(function (id) {
+      var img = document.getElementById(id);
+      if (img) img.removeAttribute('src');
+    });
+    var progress = document.getElementById('kycUploadProgress');
+    if (progress) progress.hidden = true;
+  }
   var resubmitBtn = document.getElementById('kycResubmit');
   if (resubmitBtn) resubmitBtn.addEventListener('click', function () {
+    /* A rejected document starts completely fresh: the old photos
+       must never remain selected for the new submission. */
+    clearKycImages();
     var screen = document.getElementById('screen-kyc');
     if (screen) screen.classList.remove('kyc-status-mode');
     showStage(1);
@@ -10009,6 +10053,73 @@ document.addEventListener('click',function(e){
     }
     kycContinueWithLoading(toReview, function () { fillReview(); showStage(3); });
   });
+  function kycImageBytes(dataUrl) {
+    var comma = String(dataUrl || '').indexOf(',');
+    if (comma < 0) return 0;
+    var b64 = String(dataUrl).slice(comma + 1);
+    var padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+    return Math.max(0, Math.floor(b64.length * 3 / 4) - padding);
+  }
+  function setKycUploadProgress(ratio, totalBytes) {
+    var pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+    var wrap = document.getElementById('kycUploadProgress');
+    var fill = document.getElementById('kycUploadFill');
+    var percent = document.getElementById('kycUploadPercent');
+    var size = document.getElementById('kycUploadSize');
+    var track = document.getElementById('kycUploadTrack');
+    if (wrap) wrap.hidden = false;
+    if (fill) fill.style.width = pct + '%';
+    if (percent) percent.textContent = pct + '%';
+    if (track) track.setAttribute('aria-valuenow', String(pct));
+    if (size) {
+      var sentMb = totalBytes * Math.min(1, ratio) / (1024 * 1024);
+      var totalMb = totalBytes / (1024 * 1024);
+      size.textContent = sentMb.toFixed(1) + ' / ' + totalMb.toFixed(1) + ' MB';
+    }
+  }
+  function hideKycUploadProgress() {
+    var wrap = document.getElementById('kycUploadProgress');
+    if (wrap) wrap.hidden = true;
+  }
+  function submitKycWithProgress(session, totalBytes) {
+    return new Promise(function (resolve, reject) {
+      var body = JSON.stringify({ p_doc_type: docType, p_front: images.front,
+        p_back: docType === 'passport' ? '' : images.back });
+      var bodyBytes = new Blob([body]).size;
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', SUPABASE_URL + '/rest/v1/rpc/madar_submit_kyc', true);
+      xhr.timeout = 600000;
+      xhr.setRequestHeader('apikey', SUPABASE_PUBLISHABLE_KEY);
+      xhr.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.upload.onprogress = function (event) {
+        var total = event.lengthComputable && event.total ? event.total : bodyBytes;
+        /* Real bytes sent by the browser/app. Cap at 99% until the
+           server confirms, so 100% never appears before acceptance. */
+        setKycUploadProgress(Math.min(0.99, event.loaded / total), totalBytes);
+      };
+      xhr.onload = function () {
+        var data = null;
+        try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300) {
+          setKycUploadProgress(1, totalBytes);
+          resolve(data);
+          return;
+        }
+        var msg = String((data && data.message) || '');
+        var codes = ['KYC_ALREADY_PENDING', 'ALREADY_VERIFIED', 'INVALID_IMAGE',
+          'INVALID_DOC_TYPE', 'SESSION_EXPIRED'];
+        var code = codes.find(function (c) { return msg.indexOf(c) > -1; });
+        if (!code && (xhr.status === 401 || xhr.status === 403)) code = 'SESSION_EXPIRED';
+        reject(sbError(code || 'SERVER_ERROR'));
+      };
+      xhr.onerror = function () { reject(sbError('NETWORK_ERROR')); };
+      xhr.ontimeout = function () { reject(sbError('NETWORK_ERROR')); };
+      xhr.onabort = function () { reject(sbError('NETWORK_ERROR')); };
+      setKycUploadProgress(0, totalBytes);
+      xhr.send(body);
+    });
+  }
   var submitBtn = document.getElementById('kycSubmit');
   if (submitBtn) submitBtn.addEventListener('click', async function () {
     if (!images.front || (docType !== 'passport' && !images.back)) {
@@ -10020,7 +10131,11 @@ document.addEventListener('click',function(e){
     var original = btn.innerHTML;
     btn.disabled = true;
     btn.classList.add('is-loading');
-    btn.innerHTML = '<span class="madar-loading-lines" aria-hidden="true"><i></i><i></i><i></i></span>';
+    btn.innerHTML = '<span class="kyc-submit-sending"><span>' + tr('جارٍ الإرسال') +
+      '</span><span class="madar-loading-lines" aria-hidden="true"><i></i><i></i><i></i></span></span>';
+    var totalBytes = kycImageBytes(images.front) +
+      (docType === 'passport' ? 0 : kycImageBytes(images.back));
+    setKycUploadProgress(0, totalBytes);
     try {
       /* Two original-quality photos can reach 10 MB (about 13 MB as
          base64): on a weak connection that upload needs far longer
@@ -10033,12 +10148,7 @@ document.addEventListener('click',function(e){
       for (var attempt = 0; attempt < 4 && !done; attempt++) {
         try {
           var session = await sbValidSession(state.sessionToken);
-          var data = await sbRest('rpc/madar_submit_kyc', session, {
-            method: 'POST',
-            timeoutMs: 600000,
-            body: { p_doc_type: docType, p_front: images.front,
-                    p_back: docType === 'passport' ? '' : images.back }
-          });
+          var data = await submitKycWithProgress(session, totalBytes);
           if (state.profile) state.profile.kyc_status = 'pending';
           renderKycStatus('pending', '', (data && data.submission) || null);
           toast(tr('تم استلام طلب التحقق'), 'success');
@@ -10077,6 +10187,7 @@ document.addEventListener('click',function(e){
         loadKycStatus().catch(function () {});
       }
     } finally {
+      hideKycUploadProgress();
       btn.disabled = false;
       btn.classList.remove('is-loading');
       btn.innerHTML = original;
