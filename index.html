@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u7";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u8";fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V&&sessionStorage.getItem("madar_pv")!==j.version){sessionStorage.setItem("madar_pv",j.version);var u=new URL(location.href);u.searchParams.set("pv",j.version);location.replace(u.toString());}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -9278,10 +9278,6 @@ document.addEventListener('click',function(e){
       '<div class="rw-value">'+esc(t('rfHero'))+'</div></div>'+
       '<div class="rw-cond">'+esc(t('rfCond'))+'</div>'+
       '<div class="rw-rows">'+
-      row('friends',String(Number(rfState.friends)||0))+
-      row('rfDepositedCount',String(Number(rfState.deposited_friends)||0))+
-      row('rfNotDepositedCount',String(Number(rfState.not_deposited_friends)||0))+
-      row('rewardsCount',String(Number(rfState.rewards_count)||0))+
       row('totalReward',plain(rfState.total_reward)+' USDT')+
       '</div>'+
       '<p class="rw-note">'+esc(t('example'))+'</p>'+
@@ -9289,6 +9285,12 @@ document.addEventListener('click',function(e){
       '<button type="button" class="rw-btn" id="rfShareBtn">'+esc(t('share'))+'</button>'+
       '<button type="button" class="rw-btn ghost" id="rfCopyBtn">'+esc(t('copy'))+'</button>'+
       '<p class="rw-note">'+esc(t('rfNote'))+'</p>'+
+      '<div class="rw-rows">'+
+      row('friends',String(Number(rfState.friends)||0))+
+      row('rfDepositedCount',String(Number(rfState.deposited_friends)||0))+
+      row('rfNotDepositedCount',String(Number(rfState.not_deposited_friends)||0))+
+      row('rewardsCount',String(Number(rfState.rewards_count)||0))+
+      '</div>'+
       historyHtml();
     var sb=document.getElementById('rfShareBtn');
     if(sb)sb.addEventListener('click',async function(){
