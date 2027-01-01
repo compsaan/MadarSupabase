@@ -3,6 +3,7 @@ package com.compsaan.madar.admin
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,7 +18,10 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.media.MediaScannerConnection
+import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Base64
 import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.View
@@ -115,6 +119,60 @@ class MainActivity : FragmentActivity() {
         }
         @JavascriptInterface fun getPushToken(): String =
             prefs().getString("push_token", "") ?: ""
+
+        // Save a KYC document image (data URL from the admin page)
+        // into the phone gallery under Pictures/Madar.
+        @JavascriptInterface fun saveImage(dataUrl: String, fileName: String): Boolean {
+            return try {
+                val base64 = dataUrl.substringAfter("base64,", "")
+                if (base64.isEmpty()) return false
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                val mime = Regex("^data:(image/[A-Za-z0-9.+-]+);base64,")
+                    .find(dataUrl)?.groupValues?.get(1) ?: "image/jpeg"
+                val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    .ifBlank { "madar-kyc.jpg" }
+                val name = if (safeName.contains(".")) safeName else "$safeName.jpg"
+                val saved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                        put(MediaStore.Images.Media.MIME_TYPE, mime)
+                        put(MediaStore.Images.Media.RELATIVE_PATH,
+                            Environment.DIRECTORY_PICTURES + "/Madar")
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+                    val uri = contentResolver.insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                        ?: return false
+                    contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: return false
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    contentResolver.update(uri, values, null, null)
+                    true
+                } else {
+                    val dir = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Madar")
+                    dir.mkdirs()
+                    val file = File(dir, name)
+                    file.writeBytes(bytes)
+                    MediaScannerConnection.scanFile(
+                        this@MainActivity, arrayOf(file.absolutePath),
+                        arrayOf(mime), null)
+                    true
+                }
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity,
+                        if (saved) "تم تنزيل الصورة" else "تعذر تنزيل الصورة",
+                        Toast.LENGTH_SHORT).show()
+                }
+                saved
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "تعذر تنزيل الصورة",
+                        Toast.LENGTH_SHORT).show()
+                }
+                false
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
