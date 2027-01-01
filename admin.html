@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2027-01-01.3">
+<meta name="madar-admin-version" content="2027-01-01.4">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -89,7 +89,7 @@
   .bottom-nav button.active{color:#FFB800;background:#1a1402}
   .nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;border-radius:999px;background:#FFB800;color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
   .page[hidden]{display:none!important}
-  .kyc-imgs{display:grid;gap:10px;margin-top:14px}.kyc-delete{width:100%;margin-top:10px;border:1px solid #5a2027;background:#000;color:#ff8a94;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}.kyc-deleted{margin-top:12px;color:#9a9a9a;font-size:13.5px}.kyc-download{width:100%;border:1px solid #262626;background:#000;color:#FFD35C;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}.kyc-imgs img{width:100%;max-height:340px;object-fit:contain;background:#000;border:1px solid #262626;border-radius:14px}.kyc-view{width:100%;margin-top:14px;border:1px solid #4a3a08;background:#1a1402;color:#FFD35C;border-radius:13px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}.note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
+  .kyc-imgs[hidden]{display:none!important}.kyc-imgs{display:grid;gap:10px;margin-top:14px}.kyc-delete{width:100%;margin-top:10px;border:1px solid #5a2027;background:#000;color:#ff8a94;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}.kyc-deleted{margin-top:12px;color:#9a9a9a;font-size:13.5px}.kyc-download{width:100%;border:1px solid #262626;background:#000;color:#FFD35C;border-radius:13px;padding:12px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}.kyc-imgs img{width:100%;max-height:340px;object-fit:contain;background:#000;border:1px solid #262626;border-radius:14px}.kyc-view{width:100%;margin-top:14px;border:1px solid #4a3a08;background:#1a1402;color:#FFD35C;border-radius:13px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}.note{border:1px solid #4a3a08;background:#171204;color:#e8dcc0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -447,6 +447,8 @@ function registerPush() {
 window.__madarAdminPushToken = function () { registerPush(); };
 let kycRequests = [];
 const kycDocs = {};
+const kycOpen = new Set();
+const kycLoading = new Set();
 let deposits = [];
 let giftRequests = [];
 let pendingDecision = null;
@@ -531,6 +533,13 @@ function giftCardHtml(g, decided) {
     '</article>';
 }
 const KYC_DOC_LABEL = { id_card: 'بطاقة هوية', passport: 'جواز السفر', driving_licence: 'رخصة القيادة', residence_permit: 'تصريح الإقامة' };
+function kycImgsHtml(id, doc) {
+  if (!doc) return '';
+  return '<img alt="الوجه الأمامي" src="' + doc.front_image + '">' +
+    '<button class="kyc-download" data-kyc-download="' + id + '" data-kyc-side="front">تنزيل الوجه الأمامي</button>' +
+    (doc.back_image ? '<img alt="الوجه الخلفي" src="' + doc.back_image + '">' +
+      '<button class="kyc-download" data-kyc-download="' + id + '" data-kyc-side="back">تنزيل الوجه الخلفي</button>' : '');
+}
 function kycCardHtml(k, decided) {
   const status = k.status === 'pending'
     ? '<span class="pill pending">الحالة قيد المعالجة</span>'
@@ -546,8 +555,11 @@ function kycCardHtml(k, decided) {
     (k.status === 'rejected' && k.rejection_reason
       ? '<div class="txid"><label>سبب الرفض</label><div class="val"><code>' + esc(k.rejection_reason) + '</code></div></div>' : '') +
     ((k.has_front || k.has_back)
-      ? '<button class="kyc-view" data-kyc-view="' + k.id + '">عرض الوثيقة</button>' +
-        '<div class="kyc-imgs" id="kycImgs-' + k.id + '" hidden></div>'
+      ? '<button class="kyc-view" data-kyc-view="' + k.id + '"' +
+        (kycLoading.has(String(k.id)) ? ' disabled>جارٍ التحميل…' :
+          kycOpen.has(String(k.id)) ? '>إخفاء الوثيقة' : '>عرض الوثيقة') + '</button>' +
+        '<div class="kyc-imgs" id="kycImgs-' + k.id + '"' +
+        (kycOpen.has(String(k.id)) && kycDocs[k.id] ? '>' + kycImgsHtml(k.id, kycDocs[k.id]) : ' hidden>') + '</div>'
       : '<div class="kyc-deleted">حُذفت صورة التوثيق من قاعدة البيانات، والمستخدم موثّق.</div>') +
     (k.status === 'approved' && (k.has_front || k.has_back)
       ? '<button class="kyc-delete" data-kyc-delete="' + k.id + '">حذف الصورة من قاعدة البيانات</button>'
@@ -745,23 +757,19 @@ document.addEventListener('click', async e => {
   }
   const kycView = target.closest('[data-kyc-view]');
   if (kycView) {
-    const box = $('kycImgs-' + kycView.dataset.kycView);
-    if (box && !box.hidden) { box.hidden = true; kycView.textContent = 'عرض الوثيقة'; return; }
+    const id = String(kycView.dataset.kycView);
+    if (kycLoading.has(id)) return;
+    if (kycOpen.has(id)) { kycOpen.delete(id); render(); return; }
+    if (kycDocs[id]) { kycOpen.add(id); render(); return; }
+    kycLoading.add(id);
     kycView.disabled = true; kycView.textContent = 'جارٍ التحميل…';
     rpc('madar_admin_kyc_document', { p_token: adminToken, p_id: kycView.dataset.kycView })
       .then(doc => {
-        kycDocs[kycView.dataset.kycView] = doc;
-        if (box) {
-          box.innerHTML = '<img alt="الوجه الأمامي" src="' + doc.front_image + '">' +
-            '<button class="kyc-download" data-kyc-download="' + kycView.dataset.kycView + '" data-kyc-side="front">تنزيل الوجه الأمامي</button>' +
-            (doc.back_image ? '<img alt="الوجه الخلفي" src="' + doc.back_image + '">' +
-              '<button class="kyc-download" data-kyc-download="' + kycView.dataset.kycView + '" data-kyc-side="back">تنزيل الوجه الخلفي</button>' : '');
-          box.hidden = false;
-        }
-        kycView.textContent = 'إخفاء الوثيقة';
+        kycDocs[id] = doc;
+        kycOpen.add(id);
       })
-      .catch(() => { showMsg($('panelMsg'), 'تعذر تحميل الوثيقة.', true); kycView.textContent = 'عرض الوثيقة'; })
-      .finally(() => { kycView.disabled = false; });
+      .catch(() => { showMsg($('panelMsg'), 'تعذر تحميل الوثيقة.', true); })
+      .finally(() => { kycLoading.delete(id); render(); });
     return;
   }
   const kycDownload = target.closest('[data-kyc-download]');
@@ -877,6 +885,8 @@ $('confirmYes').addEventListener('click', async () => {
       await rpc('madar_admin_delete_kyc_images',
         { p_token: adminToken, p_id: d.id });
       delete kycDocs[d.id];
+      kycOpen.delete(String(d.id));
+      kycLoading.delete(String(d.id));
     } else if (kyc) {
       await rpc('madar_admin_decide_kyc',
         { p_token: adminToken, p_id: d.id, p_approve: approve,
@@ -1050,7 +1060,7 @@ $('logoutBtn').addEventListener('click', async () => {
   clearToken();
   location.reload();
 });
-setInterval(() => { if (adminToken && !document.hidden) load().catch(() => {}); }, 30000);
+setInterval(() => { if (adminToken && !document.hidden && !kycLoading.size && !kycOpen.size) load().catch(() => {}); }, 30000);
 async function restore() {
   if (!adminToken) {
     try {
