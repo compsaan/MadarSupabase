@@ -42,7 +42,8 @@ begin
   into stats;
   return stats || jsonb_build_object(
     'referral_code', coalesce(code, ''),
-    'inviter_username', (select username from public.profiles where id = uid),
+    'inviter_username', (select username from public.profiles
+                         where id = (select referred_by from public.profiles where id = uid)),
     'has_deposit', public.madar_has_completed_deposit(uid),
     'not_deposited_friends',
       (stats->>'friends')::int - (stats->>'deposited_friends')::int,
