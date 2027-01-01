@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
     private var lastBackPress = 0L
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var openBellOnLoad = false
+    private var pendingDeepLink: Array<String>? = null
     private val googleSignInInFlight = AtomicBoolean(false)
     // Keyboard/back coordination: native IME insets + visible-frame
     // heuristic + JS focused-editable report. First back with the
@@ -166,7 +167,8 @@ class MainActivity : ComponentActivity() {
         // config is present. All guarded so the app runs before setup ends.
         MadarMessagingService.ensureChannel(this)
         requestNotificationPermission()
-        openBellOnLoad = intent?.getBooleanExtra(MadarMessagingService.EXTRA_OPEN_BELL, false) == true
+        pendingDeepLink = deepLinkFrom(intent)
+        openBellOnLoad = pendingDeepLink == null && intent?.getBooleanExtra(MadarMessagingService.EXTRA_OPEN_BELL, false) == true
         fetchPushToken()
 
         webView = WebView(this).apply {
@@ -262,6 +264,7 @@ class MainActivity : ComponentActivity() {
                     checkPlatformUpdateInBackground()
                     view.evaluateJavascript(BACK_BRIDGE_JS, null)
                     injectPushToken()
+                    pendingDeepLink?.let { pendingDeepLink = null; openDeepLink(it) }
                     if (openBellOnLoad) { openBellOnLoad = false; openBell() }
                     waitForPlatformReady(view, 0)
                 }
@@ -972,6 +975,33 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    // External-notification destination, from our own notification
+    // (madar_* extras) or from a system-displayed FCM notification tap
+    // when the app was killed/backgrounded (data keys as extras).
+    private fun deepLinkFrom(intent: Intent?): Array<String>? {
+        if (intent == null) return null
+        val link = intent.getStringExtra(MadarMessagingService.EXTRA_LINK)
+            ?: intent.getStringExtra("link") ?: return null
+        if (link.isEmpty()) return null
+        val type = intent.getStringExtra(MadarMessagingService.EXTRA_TYPE)
+            ?: intent.getStringExtra("type") ?: ""
+        val title = intent.getStringExtra(MadarMessagingService.EXTRA_TITLE)
+            ?: intent.getStringExtra("title") ?: ""
+        val body = intent.getStringExtra(MadarMessagingService.EXTRA_BODY)
+            ?: intent.getStringExtra("body") ?: ""
+        return arrayOf(link, type, title, body)
+    }
+
+    private fun openDeepLink(parts: Array<String>) {
+        if (!::webView.isInitialized) { pendingDeepLink = parts; return }
+        val q = { v: String -> org.json.JSONObject.quote(v) }
+        webView.evaluateJavascript(
+            "window.__madarOpenDeepLink && window.__madarOpenDeepLink(" +
+                q(parts[0]) + "," + q(parts[1]) + "," + q(parts[2]) + "," + q(parts[3]) + ")",
+            null
+        )
+    }
+
     private fun openBell() {
         if (!::webView.isInitialized) return
         webView.evaluateJavascript(
@@ -982,7 +1012,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(MadarMessagingService.EXTRA_OPEN_BELL, false)) openBell()
+        val deep = deepLinkFrom(intent)
+        if (deep != null) openDeepLink(deep)
+        else if (intent.getBooleanExtra(MadarMessagingService.EXTRA_OPEN_BELL, false)) openBell()
     }
 
 

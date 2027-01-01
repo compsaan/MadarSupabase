@@ -46,15 +46,18 @@ class MadarMessagingService : FirebaseMessagingService() {
             val updated = (seen + notificationId).toList().takeLast(200).toSet()
             prefs.edit().putStringSet(KEY_SEEN, updated).apply()
         }
-        showNotification(title, body, link, notificationId)
+        showNotification(title, body, link, notificationId, data["type"] ?: "")
     }
 
-    private fun showNotification(title: String, body: String, link: String, notificationId: String) {
+    private fun showNotification(title: String, body: String, link: String, notificationId: String, type: String) {
         ensureChannel(this)
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_OPEN_BELL, true)
             putExtra(EXTRA_LINK, link)
+            putExtra(EXTRA_TYPE, type)
+            putExtra(EXTRA_TITLE, title)
+            putExtra(EXTRA_BODY, body)
         }
         val pending = PendingIntent.getActivity(
             this, notificationId.hashCode(), intent,
@@ -83,6 +86,9 @@ class MadarMessagingService : FirebaseMessagingService() {
         const val CHANNEL_ID = "madar_notifications"
         const val EXTRA_OPEN_BELL = "madar_open_bell"
         const val EXTRA_LINK = "madar_link"
+        const val EXTRA_TYPE = "madar_type"
+        const val EXTRA_TITLE = "madar_title"
+        const val EXTRA_BODY = "madar_body"
         private const val PREFS = "madar_push"
         private const val KEY_TOKEN = "push_token"
         private const val KEY_SEEN = "seen_notification_ids"
