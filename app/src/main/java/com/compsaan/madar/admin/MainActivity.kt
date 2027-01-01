@@ -67,6 +67,7 @@ class MainActivity : FragmentActivity() {
     private var wentToBackground = false
     private var promptShowing = false
     private var pageLoaded = false
+    private var openRequestsOnLoad = false
     private var pagePainted = false
     private var loadGeneration = 0
     private var updateChecked = false
@@ -82,6 +83,22 @@ class MainActivity : FragmentActivity() {
 
     // Cache-busting URL so the WebView always fetches the live admin
     // page, never a stored copy with old broken code.
+    private fun wantsRequests(intent: android.content.Intent?): Boolean =
+        intent?.getBooleanExtra(AdminMessagingService.EXTRA_OPEN_REQUESTS, false) == true ||
+            intent?.getStringExtra("link") == "admin-requests"
+
+    private fun openRequests() {
+        if (!::webView.isInitialized) { openRequestsOnLoad = true; return }
+        webView.evaluateJavascript(
+            "window.__madarOpenRequests && window.__madarOpenRequests()", null)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (wantsRequests(intent)) openRequests()
+    }
+
     private fun freshAdminUrl(): String = ADMIN_URL + "?t=" + System.currentTimeMillis()
 
     private fun prefs() = getSharedPreferences("madar_admin_store", Context.MODE_PRIVATE)
@@ -106,6 +123,7 @@ class MainActivity : FragmentActivity() {
         AdminMessagingService.ensureChannel(this)
         requestNotificationPermission()
         fetchPushToken()
+        openRequestsOnLoad = wantsRequests(intent)
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -173,6 +191,7 @@ class MainActivity : FragmentActivity() {
                     loadTimedOut = false
                     offlineView.visibility = View.GONE
                     injectPushToken()
+                    if (openRequestsOnLoad) { openRequestsOnLoad = false; openRequests() }
                     waitAdminPainted(view, 0)
                 }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

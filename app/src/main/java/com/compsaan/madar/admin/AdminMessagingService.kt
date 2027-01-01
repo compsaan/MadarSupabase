@@ -39,6 +39,8 @@ class AdminMessagingService : FirebaseMessagingService() {
         ensureChannel(this)
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_REQUESTS, true)
+            putExtra("link", message.data["link"] ?: "admin-requests")
         }
         val pending = PendingIntent.getActivity(
             this, 0, intent,
@@ -61,6 +63,7 @@ class AdminMessagingService : FirebaseMessagingService() {
     companion object {
 
         const val CHANNEL_ID = "madar_admin_notifications"
+        const val EXTRA_OPEN_REQUESTS = "madar_open_requests"
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
