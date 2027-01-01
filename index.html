@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u24";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u25";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -3435,7 +3435,7 @@ try{
   <!-- Stage 2: upload photos -->
   <div class="kyc-stage" data-kyc-stage="2" hidden>
     <p class="kyc-sub" id="kycUploadSub">ارفع صور بطاقة الهوية، وجهاً أمامياً وخلفياً.</p>
-    <label class="kyc-upload" id="kycFrontSlot" data-kyc-photo="front" role="button" tabindex="0" aria-haspopup="dialog">
+    <div class="kyc-upload" id="kycFrontSlot" data-kyc-photo="front" role="button" tabindex="0" aria-haspopup="dialog">
       <input type="file" id="kycFrontInput" accept="image/*" hidden>
       <span class="kyc-upload-empty">
         <svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3448,8 +3448,8 @@ try{
         <span class="kyc-check" aria-hidden="true">✓</span>
       </span>
       <img id="kycFrontPreview" alt="" hidden>
-    </label>
-    <label class="kyc-upload" id="kycBackSlot" data-kyc-photo="back" role="button" tabindex="0" aria-haspopup="dialog">
+    </div>
+    <div class="kyc-upload" id="kycBackSlot" data-kyc-photo="back" role="button" tabindex="0" aria-haspopup="dialog">
       <input type="file" id="kycBackInput" accept="image/*" hidden>
       <span class="kyc-upload-empty">
         <svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3462,7 +3462,7 @@ try{
         <span class="kyc-check" aria-hidden="true">✓</span>
       </span>
       <img id="kycBackPreview" alt="" hidden>
-    </label>
+    </div>
     <div class="kyc-guidelines">
       <b>لصورة مقبولة:</b>
       <span><i aria-hidden="true">✓</i>كل زوايا الوثيقة ظاهرة</span>
@@ -9778,10 +9778,11 @@ document.addEventListener('click',function(e){
     if (!input) return;
     if (source === 'camera') input.setAttribute('capture', 'environment');
     else input.removeAttribute('capture');
-    setTimeout(function () { input.click(); }, 30);
+    input.click();
   }
   document.querySelectorAll('[data-kyc-photo]').forEach(function (slot) {
     slot.addEventListener('click', function (e) {
+      if (e.target && e.target.tagName === 'INPUT') return;
       e.preventDefault();
       openPhotoSheet(slot.dataset.kycPhoto);
     });
