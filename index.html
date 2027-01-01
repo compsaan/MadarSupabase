@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u33";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u34";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2424,6 +2424,14 @@ body:has(#screen-kyc.active)::before{display:none}
 #app .screen#screen-kyc .kyc-guidelines b{color:#FFFFFF}
 #app .screen#screen-kyc .kyc-guidelines span{display:flex;gap:8px;align-items:center}
 #app .screen#screen-kyc .kyc-guidelines i{color:#FFB800;font-style:normal;font-weight:900}
+#app .screen#screen-kyc .kyc-upload{display:flex;align-items:center;gap:14px;border:none;border-bottom:1px solid #1E1E1E;background:#000;border-radius:0;padding:18px 2px;margin:0;text-align:start}
+#app .screen#screen-kyc .kyc-upload.has-image{border:none;border-bottom:1px solid #1E1E1E;background:#000;padding:18px 2px}
+#app .screen#screen-kyc .kyc-upload-thumb{position:relative;flex:0 0 92px;width:92px;height:58px;border-radius:10px;overflow:hidden;background:#1C1C1C;display:grid;place-items:center;color:#FFB800}
+#app .screen#screen-kyc .kyc-upload-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#app .screen#screen-kyc .kyc-upload-thumb img[hidden],#app .screen#screen-kyc .kyc-upload-pct[hidden],#app .screen#screen-kyc .kyc-change-btn[hidden],#app .screen#screen-kyc .kyc-upload-hint[hidden],#app .screen#screen-kyc .kyc-upload-arrow[hidden]{display:none}
+#app .screen#screen-kyc .kyc-upload-pct{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#FFB800;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#app .screen#screen-kyc .kyc-upload .kyc-doc-text b{font-size:16px}
+#app .screen#screen-kyc .kyc-change-btn{flex:0 0 auto;border:1.5px solid #FFB800;color:#FFB800;border-radius:99px;padding:7px 20px;font-size:13.5px;font-weight:700;background:#000}
 #app .screen#screen-kyc .kyc-summary{background:#000;border:none;border-radius:0;padding:0}
 #app .screen#screen-kyc .kyc-summary-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0;border-bottom:1px solid #1E1E1E;font-size:15px}
 #app .screen#screen-kyc .kyc-summary-row span{color:#9A9996}
@@ -3494,31 +3502,15 @@ try{
     <p class="kyc-sub" id="kycUploadSub">ارفع صور بطاقة الهوية، وجهاً أمامياً وخلفياً.</p>
     <div class="kyc-upload" id="kycFrontSlot" data-kyc-photo="front" role="button" tabindex="0" aria-haspopup="dialog">
       <input type="file" id="kycFrontInput" accept="image/*" hidden>
-      <span class="kyc-upload-empty">
-        <svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <b id="kycFrontLabel">الوجه الأمامي</b>
-        <small>اضغط لاختيار صورة واضحة للوثيقة</small>
-      </span>
-      <span class="kyc-upload-filled" hidden>
-        <span class="kyc-doc-icon"><svg class="icon"><use href="#i-doc"/></svg></span>
-        <span class="kyc-doc-text"><b id="kycFrontFilledLabel">الوجه الأمامي</b><small>تم اختيار الصورة · اضغط للتغيير</small></span>
-        <span class="kyc-check" aria-hidden="true">✓</span>
-      </span>
-      <img id="kycFrontPreview" alt="" hidden>
+      <span class="kyc-upload-thumb"><svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><img id="kycFrontPreview" alt="" hidden><span class="kyc-upload-pct" id="kycFrontPct" dir="ltr" hidden>0%</span></span>
+      <span class="kyc-doc-text"><b id="kycFrontLabel">الوجه الأمامي</b><small class="kyc-upload-hint">اضغط لاختيار صورة واضحة للوثيقة</small></span>
+      <span class="kyc-change-btn" hidden>تغيير</span>
     </div>
     <div class="kyc-upload" id="kycBackSlot" data-kyc-photo="back" role="button" tabindex="0" aria-haspopup="dialog">
       <input type="file" id="kycBackInput" accept="image/*" hidden>
-      <span class="kyc-upload-empty">
-        <svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <b>الوجه الخلفي</b>
-        <small>اضغط لاختيار صورة واضحة للوثيقة</small>
-      </span>
-      <span class="kyc-upload-filled" hidden>
-        <span class="kyc-doc-icon"><svg class="icon"><use href="#i-doc"/></svg></span>
-        <span class="kyc-doc-text"><b>الوجه الخلفي</b><small>تم اختيار الصورة · اضغط للتغيير</small></span>
-        <span class="kyc-check" aria-hidden="true">✓</span>
-      </span>
-      <img id="kycBackPreview" alt="" hidden>
+      <span class="kyc-upload-thumb"><svg class="kyc-upload-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><img id="kycBackPreview" alt="" hidden><span class="kyc-upload-pct" id="kycBackPct" dir="ltr" hidden>0%</span></span>
+      <span class="kyc-doc-text"><b>الوجه الخلفي</b><small class="kyc-upload-hint">اضغط لاختيار صورة واضحة للوثيقة</small></span>
+      <span class="kyc-change-btn" hidden>تغيير</span>
     </div>
     <div class="kyc-guidelines">
       <b>متطلبات التوثيق:</b>
@@ -9892,10 +9884,14 @@ document.addEventListener('click',function(e){
       if (preview) { preview.removeAttribute('src'); preview.hidden = true; }
       if (slot) {
         slot.classList.remove('has-image');
-        var empty = slot.querySelector('.kyc-upload-empty');
-        if (empty) empty.hidden = false;
-        var filled = slot.querySelector('.kyc-upload-filled');
-        if (filled) filled.hidden = true;
+        var arrowIcon = slot.querySelector('.kyc-upload-arrow');
+        if (arrowIcon) arrowIcon.hidden = false;
+        var hint = slot.querySelector('.kyc-upload-hint');
+        if (hint) hint.hidden = false;
+        var changeBtn = slot.querySelector('.kyc-change-btn');
+        if (changeBtn) changeBtn.hidden = true;
+        var pct = slot.querySelector('.kyc-upload-pct');
+        if (pct) { if (pct._kycTimer) { clearInterval(pct._kycTimer); pct._kycTimer = null; } pct.hidden = true; pct.textContent = '0%'; }
       }
     });
     ['kycReviewFront', 'kycReviewBack'].forEach(function (id) {
@@ -9925,7 +9921,7 @@ document.addEventListener('click',function(e){
     var back = document.getElementById('kycBackSlot');
     if (back) back.hidden = type === 'passport';
     var frontText = type === 'passport' ? 'صفحة البيانات' : 'الوجه الأمامي';
-    ['kycFrontLabel', 'kycFrontFilledLabel', 'kycReviewFrontLabel'].forEach(function (id) {
+    ['kycFrontLabel', 'kycReviewFrontLabel'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.textContent = tr(frontText);
     });
@@ -9961,13 +9957,27 @@ document.addEventListener('click',function(e){
         images[key] = await readOriginalImage(file);
         var slot = document.getElementById(slotId);
         var preview = document.getElementById(previewId);
-        if (preview) { preview.src = images[key]; preview.hidden = true; }
+        if (preview) { preview.src = images[key]; preview.hidden = false; }
         if (slot) {
           slot.classList.add('has-image');
-          var empty = slot.querySelector('.kyc-upload-empty');
-          if (empty) empty.hidden = true;
-          var filled = slot.querySelector('.kyc-upload-filled');
-          if (filled) filled.hidden = false;
+          var arrowIcon = slot.querySelector('.kyc-upload-arrow');
+          if (arrowIcon) arrowIcon.hidden = true;
+          var hint = slot.querySelector('.kyc-upload-hint');
+          if (hint) hint.hidden = true;
+          var changeBtn = slot.querySelector('.kyc-change-btn');
+          if (changeBtn) changeBtn.hidden = false;
+          var pct = slot.querySelector('.kyc-upload-pct');
+          if (pct) {
+            pct.hidden = false;
+            if (pct._kycTimer) clearInterval(pct._kycTimer);
+            var startedAt = Date.now();
+            pct.textContent = '0%';
+            pct._kycTimer = setInterval(function () {
+              var value = Math.min(100, Math.round((Date.now() - startedAt) / 40));
+              pct.textContent = value + '%';
+              if (value >= 100) { clearInterval(pct._kycTimer); pct._kycTimer = null; }
+            }, 50);
+          }
         }
       } catch (e) {
         toast(tr('اختر صورة واضحة بحجم مناسب.'), 'error');
