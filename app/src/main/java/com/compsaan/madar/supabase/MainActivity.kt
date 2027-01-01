@@ -1060,33 +1060,67 @@ class MainActivity : ComponentActivity() {
         return MIRROR_PREFIX + commit + "/index.html"
     }
 
-    private var mirrorPinChecked = false
-
-    private fun refreshMirrorPinInBackground() {
-        if (mirrorPinChecked) return
-        mirrorPinChecked = true
-        Thread {
-            for (url in MIRROR_PIN_URLS) {
+    // Refresh the mirror pin BEFORE probing/downloading the
+    // platform, in the same background thread: the old code fired
+    // this off in parallel and downloaded from the previous pin,
+    // so on a network where only jsDelivr answers the probe read
+    // the old pinned version, concluded "already newest" and the
+    // edit never arrived. Sources race in parallel, the newest
+    // publishedAt wins, a stale pin file never regresses the pin.
+    // Returns true when at least one source answered.
+    private fun refreshMirrorPinBlocking(): Boolean {
+        val results = java.util.concurrent.LinkedBlockingQueue<Pair<String, Long>>()
+        val threads = MIRROR_PIN_URLS.map { url ->
+            Thread {
                 try {
                     val conn = URL(url + "?t=" + System.currentTimeMillis())
                         .openConnection() as HttpURLConnection
-                    conn.connectTimeout = 4000; conn.readTimeout = 4000
+                    conn.connectTimeout = 3500; conn.readTimeout = 3500
                     conn.setRequestProperty("Cache-Control", "no-cache")
-                    if (conn.responseCode != 200) continue
-                    val json = JSONObject(conn.inputStream.bufferedReader().readText())
-                    val commit = json.optString("commit")
-                    val publishedAt = json.optLong("publishedAt", 0L)
-                    if (!commit.matches(Regex("[0-9a-f]{7,40}")) || publishedAt <= 0L) continue
-                    val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
-                    val knownAt = prefs.getLong("mirror_published_at", MIRROR_PIN_PUBLISHED_AT)
-                    // Never regress to a stale cached pin file.
-                    if (publishedAt <= knownAt) return@Thread
-                    prefs.edit().putString("mirror_commit", commit)
-                        .putLong("mirror_published_at", publishedAt).apply()
-                    return@Thread
-                } catch (e: Exception) { /* try next source; built-in pin stays */ }
+                    conn.setRequestProperty("Pragma", "no-cache")
+                    if (conn.responseCode == 200) {
+                        val json = JSONObject(conn.inputStream.bufferedReader().readText())
+                        val commit = json.optString("commit")
+                        val publishedAt = json.optLong("publishedAt", 0L)
+                        if (commit.matches(Regex("[0-9a-f]{7,40}")) && publishedAt > 0L) {
+                            results.offer(commit to publishedAt)
+                        }
+                    }
+                } catch (e: Exception) { /* other sources may answer */ }
+            }.apply { isDaemon = true; start() }
+        }
+        val prefs = getSharedPreferences("madar_platform_store", Context.MODE_PRIVATE)
+        val knownAt = prefs.getLong("mirror_published_at", MIRROR_PIN_PUBLISHED_AT)
+        var bestCommit = ""; var bestAt = 0L; var answered = false
+        val deadline = System.currentTimeMillis() + 4000L
+        var graceDeadline = Long.MAX_VALUE
+        while (System.currentTimeMillis() < deadline &&
+            System.currentTimeMillis() < graceDeadline) {
+            val r = results.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+            if (r != null) {
+                answered = true
+                if (r.second > bestAt) { bestCommit = r.first; bestAt = r.second }
+                if (bestAt > knownAt && graceDeadline == Long.MAX_VALUE) {
+                    graceDeadline = System.currentTimeMillis() + 500L
+                }
             }
-        }.start()
+            if (threads.none { it.isAlive } && results.isEmpty()) break
+        }
+        if (bestAt > knownAt && bestCommit.isNotEmpty()) {
+            prefs.edit().putString("mirror_commit", bestCommit)
+                .putLong("mirror_published_at", bestAt).apply()
+        }
+        return answered
+    }
+
+    private fun schedulePlatformRetry() {
+        if (platformUpdateRetries >= 6) return
+        platformUpdateRetries++
+        splashHandler.postDelayed({
+            platformFetchInFlight = false
+            lastPlatformCheckAt = 0L
+            checkPlatformUpdateInBackground(force = true)
+        }, 20000L)
     }
 
     // Radical anti-hang open: the platform copy embedded in the APK
@@ -1186,7 +1220,6 @@ class MainActivity : ComponentActivity() {
     private fun loadPlatform() {
         triedMirror = false
         loadEmbeddedPlatform()
-        refreshMirrorPinInBackground()
         // Start the tiny platform-version check immediately, in
         // parallel with first paint — not seconds after it. The
         // splash gate (capped) waits for its answer, so a newer
@@ -1225,7 +1258,11 @@ class MainActivity : ComponentActivity() {
 
     private fun fetchPlatform(url: String): String? {
         return try {
-            val conn = URL(url).openConnection() as HttpURLConnection
+            val fetchUrl = if (url.contains("github.io") ||
+                url.contains("raw.githubusercontent.com")) {
+                url + "?t=" + System.currentTimeMillis()
+            } else url
+            val conn = URL(fetchUrl).openConnection() as HttpURLConnection
             platformFetchConns.add(conn)
             conn.connectTimeout = 6000; conn.readTimeout = 30000
             conn.setRequestProperty("Cache-Control", "no-cache")
@@ -1252,7 +1289,8 @@ class MainActivity : ComponentActivity() {
         val urls = listOf(
             PRIMARY_URL + "platform-version.json",
             "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-version.json",
-            mirrorUrl().removeSuffix("index.html") + "platform-version.json"
+            mirrorUrl().removeSuffix("index.html") + "platform-version.json",
+            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-version.json"
         )
         val threads = urls.map { url ->
             Thread {
@@ -1304,11 +1342,21 @@ class MainActivity : ComponentActivity() {
         lastPlatformCheckAt = now
         Thread {
             try {
+                // Mirror pin first, then probe, then download —
+                // never download from yesterday's pin.
+                val pinAnswered = refreshMirrorPinBlocking()
                 val target = fetchPublishedPlatformVersion()
                 platformVersionCheckDone = true
                 if (target.isNotEmpty() &&
                     comparePlatformVersions(target, currentPlatformVersion) <= 0
-                ) return@Thread // already on the newest platform
+                ) {
+                    // "Already newest" is only trusted when a pin
+                    // source actually answered; otherwise the pin
+                    // may be stale and a newer platform unseen —
+                    // retry automatically in this session.
+                    if (!pinAnswered) schedulePlatformRetry()
+                    return@Thread
+                }
                 // A newer platform exists (or the probe failed):
                 // download it from fresh sources in parallel. Only
                 // a copy at least as new as the target is accepted;
@@ -1325,7 +1373,8 @@ class MainActivity : ComponentActivity() {
                 val urls = listOf(
                     mirrorUrl(),
                     PRIMARY_URL,
-                    "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html"
+                    "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html",
+                    "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/index.html"
                 )
                 val threads = mutableListOf<Thread>()
                 var html: String? = null
@@ -1362,15 +1411,9 @@ class MainActivity : ComponentActivity() {
                     // not land (weak network): retry shortly in the
                     // same session instead of waiting for a reopen
                     // the user may not do.
-                    if (target.isNotEmpty() &&
-                        comparePlatformVersions(target, displayedPlatformVersion) > 0 &&
-                        platformUpdateRetries < 6) {
-                        platformUpdateRetries++
-                        splashHandler.postDelayed({
-                            platformFetchInFlight = false
-                            lastPlatformCheckAt = 0L
-                            checkPlatformUpdateInBackground(force = true)
-                        }, 20000L)
+                    if (comparePlatformVersions(target, displayedPlatformVersion) > 0 ||
+                        target.isEmpty()) {
+                        schedulePlatformRetry()
                     }
                     return@Thread
                 }
@@ -1661,17 +1704,17 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20270101u11"
+        private const val EMBEDDED_PLATFORM_VERSION = "20270101u12"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
         // hidden_files/update-mirror-pin.py before each real release.
-        private const val MIRROR_COMMIT = "278d353db2c14fccffd4e6ffe5b50b8aa9877c64"
-        private const val MIRROR_PIN_PUBLISHED_AT = 1798796043754L
+        private const val MIRROR_COMMIT = "4b9bd6f3df64ae5923c80da8c6d69979bd48e459"
+        private const val MIRROR_PIN_PUBLISHED_AT = 1798797283691L
         private val MIRROR_PIN_URLS = listOf(
+            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-mirror.json",
             "https://compsaan.github.io/MadarSupabase/platform-mirror.json",
-            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json",
-            "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/platform-mirror.json"
+            "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json"
         )
         // Built and published from the MadarInvest repo (its signing
         // secrets live there), under SB-specific names that never clash
