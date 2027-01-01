@@ -67,6 +67,25 @@ const TITLES: Record<string, Record<string, string>> = {
     zh: "转账处理中", hi: "ट्रांसफ़र प्रक्रिया में है",
     ur: "منتقلی زیرِ کارروائی ہے",
   },
+  reward_gift_approved: {
+    ar: "هدية ناجحة", en: "Gift successful", es: "Regalo exitoso",
+    fr: "Cadeau réussi", de: "Geschenk erfolgreich", tr: "Hediye başarılı",
+    ru: "Подарок успешен", pt: "Presente bem-sucedido", zh: "礼物成功",
+    hi: "उपहार सफल", ur: "تحفہ کامیاب",
+  },
+  reward_gift_rejected: {
+    ar: "فشل الهدية", en: "Gift failed", es: "Regalo fallido",
+    fr: "Cadeau échoué", de: "Geschenk fehlgeschlagen", tr: "Hediye başarısız",
+    ru: "Подарок не удался", pt: "Presente falhou", zh: "礼物失败",
+    hi: "उपहार विफल", ur: "تحفہ ناکام",
+  },
+  referral_reward: {
+    ar: "مكافأة إحالة", en: "Referral reward", es: "Recompensa de referido",
+    fr: "Récompense de parrainage", de: "Empfehlungsprämie", tr: "Davet ödülü",
+    ru: "Реферальная награда", pt: "Recompensa de indicação", zh: "推荐奖励",
+    hi: "रेफ़रल पुरस्कार", ur: "ریفرل انعام",
+  },
+  reward_gift_new: { ar: "طلب هدية جديد" },
   deposit_new: { ar: "طلب إيداع جديد" },
   withdrawal_new: { ar: "طلب سحب جديد" },
   transfer_new: { ar: "طلب تحويل جديد" },
@@ -126,7 +145,7 @@ async function sendToTokens(
   // app ONLY. The transfer recipient is alerted externally when the
   // request is created (transfer_pending_in) and again on the
   // decision; the sender/requester is alerted on the decision.
-  const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new"].includes(n.type);
+  const isAdminAlert = ["deposit_new", "withdrawal_new", "transfer_new", "reward_gift_new"].includes(n.type);
   const tokens = isAdminAlert
     ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language,updated_at&order=updated_at.desc`)
     : await rest(
@@ -261,7 +280,7 @@ async function deliver(n: Record<string, string>): Promise<string> {
 Deno.serve(async (req) => {
   let body: Record<string, string> = {};
   try { body = await req.json(); } catch { /* sweep */ }
-  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message";
+  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message,reward_gift_new,reward_gift_approved,reward_gift_rejected,referral_reward";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
         `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation`)

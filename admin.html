@@ -358,6 +358,9 @@ RQAFW0MRQMHW+P8ALy3e99+IXQAAAABJRU5ErkJggg==" alt="Madar">
       <div class="note">السحب والتحويل مفعّلان بالمنصة: المبلغ بينحجز عند الطلب، والاعتماد أو الرفض من هون بينعكس فوراً على رصيد المستخدم وجرسه.</div>
       <div class="msg" id="panelMsg" hidden></div>
       <section id="pendingList"></section>
+      <h2 class="section-title" style="margin-top:26px">طلبات هدايا المكافآت</h2>
+      <p class="section-sub">100 نقطة = هدية 10 USDT، ولا تُضاف قبل اعتمادك. الرفض يعيد النقاط.</p>
+      <section id="giftList"></section>
     </section>
 
     <section class="section page" data-page="history" hidden>
@@ -440,6 +443,7 @@ function registerPush() {
 }
 window.__madarAdminPushToken = function () { registerPush(); };
 let deposits = [];
+let giftRequests = [];
 let pendingDecision = null;
 const ADMIN_EMAIL = 'madarinvest.verify@gmail.com';
 
@@ -504,15 +508,40 @@ function cardHtml(d, decided) {
       '<button class="reject" data-reject="' + d.id + '">رفض</button></div>') +
     '</article>';
 }
+function giftCardHtml(g, decided) {
+  const status = g.status === 'pending'
+    ? '<span class="pill pending">الحالة قيد المعالجة</span>'
+    : g.status === 'completed'
+      ? '<span class="pill done">معتمد</span>'
+      : '<span class="pill rej">مرفوض</span>';
+  return '<article class="card">' +
+    '<div class="row"><div><div class="user">' + esc(g.username) + '</div>' +
+    '<div class="time">' + esc(fmtTime(g.created_at)) + '</div></div>' +
+    '<div class="amount">' + fmtAmount(g.amount) + ' <small>USDT</small></div></div>' +
+    '<div class="pills"><span class="pill">هدية مكافآت</span>' +
+    '<span class="pill">' + esc(g.points) + ' نقطة</span>' + status + '</div>' +
+    (decided ? '' :
+      '<div class="actions"><button class="approve" data-gift-approve="' + g.id + '">اعتماد الهدية</button>' +
+      '<button class="reject" data-gift-reject="' + g.id + '">رفض</button></div>') +
+    '</article>';
+}
 function render() {
   const pending = deposits.filter(d => d.status === 'pending');
   const history = deposits.filter(d => d.status !== 'pending');
-  $('pendingCount').textContent = pending.length; $('pendingCount').hidden = !pending.length;
+  const giftPending = giftRequests.filter(g => g.status === 'pending');
+  const giftHistory = giftRequests.filter(g => g.status !== 'pending');
+  $('pendingCount').textContent = pending.length + giftPending.length;
+  $('pendingCount').hidden = !(pending.length + giftPending.length);
+  const gl = $('giftList');
+  if (gl) gl.innerHTML = giftPending.length
+    ? giftPending.map(g => giftCardHtml(g, false)).join('')
+    : '<div class="empty">لا طلبات هدايا معلّقة</div>';
   $('pendingList').innerHTML = pending.length
     ? pending.map(d => cardHtml(d, false)).join('')
     : '<div class="empty">لا طلبات مال معلّقة</div>';
-  $('historyList').innerHTML = (history.length
-    ? history.map(d => cardHtml(d, true)).join('')
+  $('historyList').innerHTML = ((history.length || giftHistory.length)
+    ? history.map(d => cardHtml(d, true)).join('') +
+      giftHistory.map(g => giftCardHtml(g, true)).join('')
     : '<div class="empty">لا طلبات محسومة بعد</div>');
 }
 
@@ -539,6 +568,10 @@ async function load() {
   loadAudience();
   const data = await rpc('madar_admin_money_requests', { p_token: adminToken });
   deposits = (data && data.requests) || [];
+  try {
+    const g = await rpc('madar_admin_reward_requests', { p_token: adminToken });
+    giftRequests = (g && g.requests) || [];
+  } catch (e) { giftRequests = []; }
   render();
 }
 
@@ -667,6 +700,22 @@ document.addEventListener('click', async e => {
     setTimeout(() => { copy.textContent = 'نسخ'; }, 1500);
     return;
   }
+  const gApprove = target.closest('[data-gift-approve]');
+  const gReject = target.closest('[data-gift-reject]');
+  if (gApprove || gReject) {
+    const gbtn = gApprove || gReject;
+    const g = giftRequests.find(x => String(x.id) ===
+      (gApprove ? gApprove.dataset.giftApprove : gReject.dataset.giftReject));
+    if (!g) { load().catch(() => {}); return; }
+    const gverb = gApprove ? 'اعتماد' : 'رفض';
+    $('confirmText').textContent = gverb + ' هدية ' + fmtAmount(g.amount) +
+      ' USDT للمستخدم ' + g.username + '؟';
+    $('confirmYes').textContent = 'تأكيد ' + gverb + ' الهدية';
+    $('confirmYes').disabled = false;
+    $('confirmBack').hidden = false;
+    pendingDecision = { d: g, approve: !!gApprove, btn: gbtn, gift: true };
+    return;
+  }
   const approve = target.closest('[data-approve]');
   const reject = target.closest('[data-reject]');
   const btn = approve || reject;
@@ -701,14 +750,15 @@ $('confirmBack').addEventListener('click', e => {
 $('confirmYes').addEventListener('click', async () => {
   if (pendingSend) { await doSend(); return; }
   if (!pendingDecision) { $('confirmBack').hidden = true; return; }
-  const { d, approve, btn } = pendingDecision;
+  const { d, approve, btn, gift } = pendingDecision;
   pendingDecision = null;
   $('confirmYes').disabled = true;
   $('confirmYes').textContent = 'جارٍ التنفيذ…';
   if (btn) btn.disabled = true;
   showMsg($('panelMsg'), '');
   try {
-    await rpc('madar_admin_decide_money', { p_token: adminToken, p_id: d.id, p_approve: approve });
+    await rpc(gift ? 'madar_admin_decide_reward' : 'madar_admin_decide_money',
+      { p_token: adminToken, p_id: d.id, p_approve: approve });
     $('confirmBack').hidden = true;
     showMsg($('panelMsg'), approve ? 'تم اعتماد الطلب.' : 'تم رفض الطلب.');
     await load();
