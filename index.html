@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u26";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u27";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -9811,8 +9811,23 @@ document.addEventListener('click',function(e){
   if (photoSheet) photoSheet.addEventListener('click', function (e) {
     if (e.target === photoSheet) closePhotoSheet();
   });
+  function kycContinueWithLoading(btn, next) {
+    if (!btn || btn.disabled) return;
+    var original = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.innerHTML = '<span class="madar-loading-lines" aria-hidden="true"><i></i><i></i><i></i></span>';
+    setTimeout(function () {
+      btn.innerHTML = original;
+      btn.classList.remove('is-loading');
+      btn.disabled = false;
+      next();
+    }, 1000);
+  }
   var toUpload = document.getElementById('kycToUpload');
-  if (toUpload) toUpload.addEventListener('click', function () { showStage(2); });
+  if (toUpload) toUpload.addEventListener('click', function () {
+    kycContinueWithLoading(toUpload, function () { showStage(2); });
+  });
   function fillReview() {
     var doc = document.getElementById('kycReviewDoc');
     if (doc) doc.textContent = tr(DOC_LABELS[docType]);
@@ -9836,8 +9851,7 @@ document.addEventListener('click',function(e){
       toast(tr('أضف الوجه الخلفي أولاً'), 'error');
       return;
     }
-    fillReview();
-    showStage(3);
+    kycContinueWithLoading(toReview, function () { fillReview(); showStage(3); });
   });
   var editPhotos = document.getElementById('kycEditPhotos');
   if (editPhotos) editPhotos.addEventListener('click', function () { showStage(2); });
