@@ -7,7 +7,7 @@
 <meta name="description" content="Madar — منصة استثمار الأصول الرقمية">
 <title>Madar</title>
 <script>/* platform self-update: tiny version file, reload once if newer */
-(function(){try{var V="20270101u14";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
+(function(){try{var V="20270101u15";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==V){var k="madar_pv_try_"+j.version,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;sessionStorage.setItem(k,String(n+1));}catch(e){}if(n<8){var u=new URL(location.href);u.searchParams.set("pv",j.version);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();
 </script>
 
 <link rel="preconnect" href="https://qegqhkwlyfhlqnlwgpom.supabase.co" crossorigin>
@@ -200,8 +200,8 @@ select.input{appearance:none}
 .page-sub{color:var(--muted);font-size:15px;margin:4px 0 6px}
 .back-btn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--border-soft);flex:none}
 .back-btn .icon{transform:scaleX(-1)}
-.offline-banner{display:none;background:rgba(227,107,123,.12);border:1px solid rgba(227,107,123,.35);color:#F3B7C0;
-  border-radius:14px;padding:11px 16px;font-size:14px;margin-top:14px;text-align:center}
+.offline-banner{display:none;background:#111111;border:1px solid rgba(227,107,123,.65);border-inline-start:2px solid #E36B7B;color:#F3B7C0;
+  border-radius:13px;padding:10px 14px;font-size:14px;line-height:1.55;margin-top:14px;text-align:center}
 .offline-banner.show{display:block}
 
 /* ---------- cards ---------- */
@@ -393,16 +393,16 @@ select.input{appearance:none}
 .sheet .grab{width:46px;height:5px;border-radius:99px;background:var(--card2);margin:2px auto 18px}
 .sheet h2{font-size:20px;font-weight:800;margin-bottom:6px}
 .sheet .sub{color:var(--muted);font-size:14.5px;margin-bottom:16px}
-#toast{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));inset-inline:18px;z-index:90;
-  max-width:520px;margin:0 auto;background:#2A2A2A;border:1px solid var(--border);color:var(--text);
-  border-radius:16px;padding:15px 18px;font-size:15px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.55);
-  opacity:0;pointer-events:none;transform:translateY(12px);transition:.28s}
-#toast.show{opacity:1;transform:none}
-#moneyToast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;z-index:95;
-  width:fit-content;max-width:calc(100vw - 36px);background:#000000;border:1px solid #FFB800;color:#FFFFFF;
-  border-radius:14px;padding:10px 16px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 18px 44px rgba(0,0,0,.55);
-  opacity:0;pointer-events:none;transform:translate(-50%,-12px);transition:.28s}
-#moneyToast.show{opacity:1;transform:translate(-50%,0)}
+/* Unified screen message: small, fit-to-text, top centre, black Madar identity */
+#toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;z-index:120;
+  width:fit-content;max-width:min(92vw,420px);min-height:42px;background:rgba(17,17,17,.97);border:1px solid #FFB800;color:#FFFFFF;
+  border-radius:13px;padding:10px 14px;font-size:14px;font-weight:600;line-height:1.5;text-align:center;white-space:normal;overflow-wrap:break-word;box-shadow:0 10px 28px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transform:translate(-50%,-12px);transition:opacity .25s,transform .25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.is-error{border-color:#E36B7B;color:#F3B7C0}
+body:has(.offline-banner.show) #toast{top:calc(84px + env(safe-area-inset-top))}
+#moneyToast{display:none!important}
+.copy-ok{color:#FFB800!important}
 .skeleton{border-radius:18px;background:linear-gradient(100deg,var(--card) 40%,var(--card2) 50%,var(--card) 60%);
   background-size:200% 100%;animation:shimmer 1.4s infinite;height:110px;margin-top:18px}
 @keyframes shimmer{to{background-position:-200% 0}}
@@ -1161,7 +1161,7 @@ input,textarea,select,[contenteditable="true"],.copyable,[data-copyable]{
 .code-info-panel b{color:#F0B90B;font-weight:750}
 
 /* madar-auth-notice-oneline + reset code boxes + smaller code-info left of resend */
-.form-msg.success,.form-msg.info{color:#F0B90B;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.5}
+.form-msg.success,.form-msg.info{color:#F0B90B;white-space:normal;overflow:visible;overflow-wrap:break-word;line-height:1.6}
 .code-info-btn{width:17px;height:17px;font-size:10.5px}
 .resend-row>span{order:1}
 html[dir="rtl"] .resend-row .link-btn{order:2}
@@ -4647,23 +4647,33 @@ $$('[data-chip-group]').forEach(group => {
 
 /* ---------- toast / sheet ---------- */
 let toastTimer = null;
-function toast(text) {
+function toast(text, type) {
   const el = $('#toast');
-  el.textContent = text;
+  const msg = String(text == null ? '' : text);
+  if (!type) {
+    type = /تعذ|فشل|خطأ|غير صحيح|غير متاح|معطّل|أدخل|اختر|سجّل الدخول|حدّث تطبيق|failed|error|invalid|unavailable/i.test(msg) ? 'error'
+      : /^(تم|حُفظت)|نجاح|success|saved/i.test(msg) ? 'success' : 'info';
+  }
+  el.textContent = msg;
+  el.classList.toggle('is-error', type === 'error');
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), type === 'error' ? 4500 : type === 'success' ? 2400 : 3000);
 }
-/* Money submit message: top of screen, distinct from bell notifications.
-   Withdraw/transfer texts are ready here for when those flows are enabled. */
-let moneyToastTimer = null;
-function moneyToast(text) {
-  const el = $('#moneyToast');
-  el.textContent = text;
-  el.classList.add('show');
-  clearTimeout(moneyToastTimer);
-  moneyToastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+/* Copy confirmation stays on the button itself: a small check, no big message
+   to overlap the system copy notice. Failure uses the unified top message. */
+function markCopied(btn) {
+  if (!btn) return;
+  if (btn.dataset.copyLabel === undefined) btn.dataset.copyLabel = btn.textContent;
+  clearTimeout(btn.__copyTimer);
+  btn.textContent = '✓';
+  btn.classList.add('copy-ok');
+  btn.__copyTimer = setTimeout(() => { btn.textContent = btn.dataset.copyLabel; btn.classList.remove('copy-ok'); }, 1500);
 }
+window.madarMarkCopied = markCopied;
+/* Money submit message uses the same unified top message, distinct from bell. */
+function moneyToast(text) { toast(text, text === 'تعذّر إرسال الطلب' ? 'error' : 'success'); }
 const MONEY_TOAST_TEXTS = {
   deposit: 'تم استلام طلب الإيداع',
   withdraw: 'تم استلام طلب السحب',
@@ -4761,8 +4771,8 @@ $('#depToTransfer').addEventListener('click',()=>{
  depShow(3); depRenderQr(depNetwork.address); depStartTimer();
 });
 $('#depCopy').addEventListener('click',async()=>{
- try{ await navigator.clipboard.writeText(depNetwork.address); toast('تم نسخ العنوان.'); }
- catch(e){ toast(depNetwork.address); }
+ try{ await navigator.clipboard.writeText(depNetwork.address); markCopied($('#depCopy')); }
+ catch(e){ toast('تعذر النسخ','error'); }
 });
 $('#depSubmit').addEventListener('click',async()=>{
  if(depSubmitting) return;
@@ -4986,10 +4996,10 @@ async function shareHomeInvite(){
     if(!code){toast('رمز الإحالة غير متاح حاليًا.');return;}
     const url='https://compsaan.github.io/MadarSupabase/?ref='+encodeURIComponent(code);
     if(navigator.share){await navigator.share({title:'Madar',text:'انضم إلى Madar',url});return;}
-    await navigator.clipboard.writeText(url);toast('تم نسخ رابط الدعوة.');
+    await navigator.clipboard.writeText(url);
   }catch(e){ if(e&&e.name==='AbortError')return;
-    try{const code=state.profile&&state.profile.referral_code;await navigator.clipboard.writeText('https://compsaan.github.io/MadarSupabase/?ref='+encodeURIComponent(code));toast('تم نسخ رابط الدعوة.');}
-    catch(err){toast('تعذر نسخ رابط الدعوة.');}}
+    try{const code=state.profile&&state.profile.referral_code;await navigator.clipboard.writeText('https://compsaan.github.io/MadarSupabase/?ref='+encodeURIComponent(code));}
+    catch(err){toast('تعذر النسخ','error');}}
 }
 function renderBalance() {
   const b = state.balance;
@@ -5105,13 +5115,8 @@ $$('[data-notif-pref]').forEach(t => t.addEventListener('change', () => { savePr
 
 /* ---------- forms helpers ---------- */
 function fitAuthNotice(el) {
-  if (!el || !(el.classList.contains('success') || el.classList.contains('info'))) return;
-  el.style.fontSize = '';
-  requestAnimationFrame(() => {
-    let size = 14;
-    el.style.fontSize = size + 'px';
-    while (el.scrollWidth > el.clientWidth && size > 9) { size -= 0.5; el.style.fontSize = size + 'px'; }
-  });
+  /* Form messages wrap at full size beside the form; never shrink the font. */
+  if (el) el.style.fontSize = '';
 }
 window.__madarFitAuthNotices = () => $$('.form-msg.success,.form-msg.info').forEach(fitAuthNotice);
 window.addEventListener('resize', () => window.__madarFitAuthNotices());
@@ -5999,8 +6004,8 @@ function renderProfile() {
 async function copyUsername() {
   const u = state.profile && state.profile.username;
   if (!u) return;
-  try { await navigator.clipboard.writeText(u); toast('تم نسخ اسم المستخدم.'); }
-  catch (e) { toast(u); }
+  try { await navigator.clipboard.writeText(u); markCopied($('#profileUsernameCopy')); }
+  catch (e) { toast('تعذر النسخ','error'); }
 }
 $('#profileUsernameCopy').addEventListener('click', copyUsername);
 
@@ -8632,6 +8637,7 @@ MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"ربح اليوم": ["Today's profit", "Ganancia de hoy", "Profit du jour", "Tagesgewinn", "Bugünkü kâr", "Прибыль за сегодня", "Lucro de hoje", "今日收益", "आज का लाभ", "آج کا منافع"], "لا يوجد رصيد": ["No balance", "Sin saldo", "Aucun solde", "Kein Guthaben", "Bakiye yok", "Нет баланса", "Sem saldo", "暂无余额", "कोई बैलेंस नहीं", "کوئی بیلنس نہیں"], "أرباح اليوم، فتح المحفظة": ["Today's profit, open wallet", "Ganancia de hoy, abrir billetera", "Profit du jour, ouvrir le portefeuille", "Tagesgewinn, Wallet öffnen", "Bugünkü kâr, cüzdanı aç", "Прибыль за сегодня, открыть кошелёк", "Lucro de hoje, abrir carteira", "今日收益，打开钱包", "आज का लाभ, वॉलेट खोलें", "آج کا منافع، والیٹ کھولیں"], "جارٍ تحميل بيانات الشارت": ["Loading chart data", "Cargando datos del gráfico", "Chargement des données du graphique", "Chartdaten werden geladen", "Grafik verileri yükleniyor", "Загрузка данных графика", "Carregando dados do gráfico", "正在加载图表数据", "चार्ट डेटा लोड हो रहा है", "چارٹ ڈیٹا لوڈ ہو رہا ہے"], "اختيار العملة": ["Choose currency", "Elegir moneda", "Choisir la devise", "Währung wählen", "Para birimi seç", "Выбрать валюту", "Escolher moeda", "选择货币", "मुद्रा चुनें", "کرنسی منتخب کریں"], "تحميل التطبيق": ["Download the app", "Descargar la app", "Télécharger l'application", "App herunterladen", "Uygulamayı indir", "Скачать приложение", "Baixar o app", "下载应用", "ऐप डाउनलोड करें", "ایپ ڈاؤن لوڈ کریں"], "تم حفظ التغييرات": ["Changes saved", "Cambios guardados", "Modifications enregistrées", "Änderungen gespeichert", "Değişiklikler kaydedildi", "Изменения сохранены", "Alterações salvas", "更改已保存", "परिवर्तन सहेजे गए", "تبدیلیاں محفوظ ہو گئیں"], "تم استلام طلب الإيداع": ["Deposit request received", "Solicitud de depósito recibida", "Demande de dépôt reçue", "Einzahlungsanfrage erhalten", "Para yatırma talebi alındı", "Заявка на пополнение получена", "Solicitação de depósito recebida", "已收到充值申请", "जमा अनुरोध प्राप्त हुआ", "ڈپازٹ کی درخواست موصول ہو گئی"], "تم استلام طلب السحب": ["Withdrawal request received", "Solicitud de retiro recibida", "Demande de retrait reçue", "Auszahlungsanfrage erhalten", "Para çekme talebi alındı", "Заявка на вывод получена", "Solicitação de saque recebida", "已收到提现申请", "निकासी अनुरोध प्राप्त हुआ", "رقم نکلوانے کی درخواست موصول ہو گئی"], "تم التحويل بنجاح": ["Transfer completed successfully", "Transferencia completada con éxito", "Transfert effectué avec succès", "Überweisung erfolgreich abgeschlossen", "Transfer başarıyla tamamlandı", "Перевод успешно выполнен", "Transferência concluída com sucesso", "转账成功完成", "ट्रांसफ़र सफलतापूर्वक पूरा हुआ", "منتقلی کامیابی سے مکمل ہو گئی"], "تعذّر إرسال الطلب": ["Could not send the request", "No se pudo enviar la solicitud", "Impossible d'envoyer la demande", "Anfrage konnte nicht gesendet werden", "Talep gönderilemedi", "Не удалось отправить заявку", "Não foi possível enviar a solicitação", "无法发送申请", "अनुरोध नहीं भेजा जा सका", "درخواست نہیں بھیجی جا سکی"]});;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"السجل": ["History", "Historial", "Historique", "Verlauf", "Geçmiş", "История", "Histórico", "记录", "इतिहास", "ہسٹری"], "إيداع وسحب وتحويل، بحالتها الحقيقية.": ["Deposits, withdrawals and transfers, with their real status.", "Depósitos, retiros y transferencias, con su estado real.", "Dépôts, retraits et transferts, avec leur statut réel.", "Einzahlungen, Auszahlungen und Überweisungen mit ihrem echten Status.", "Para yatırma, çekme ve transferler, gerçek durumlarıyla.", "Пополнения, выводы и переводы с их реальным статусом.", "Depósitos, saques e transferências, com seu status real.", "充值、提现和转账，显示真实状态。", "जमा, निकासी और ट्रांसफ़र, उनकी वास्तविक स्थिति के साथ।", "ڈپازٹ، نکاسی اور منتقلی، ان کی اصل حالت کے ساتھ۔"], "تحويل داخلي": ["Internal transfer", "Transferencia interna", "Transfert interne", "Interne Überweisung", "İç transfer", "Внутренний перевод", "Transferência interna", "内部转账", "आंतरिक ट्रांसफ़र", "اندرونی منتقلی"], "ناجح": ["Successful", "Exitoso", "Réussi", "Erfolgreich", "Başarılı", "Успешно", "Bem-sucedido", "成功", "सफल", "کامیاب"], "فشل": ["Failed", "Fallido", "Échoué", "Fehlgeschlagen", "Başarısız", "Не удалось", "Falhou", "失败", "विफल", "ناکام"], "ستظهر هنا عمليات الإيداع والسحب والتحويل الحقيقية مع المبلغ والشبكة والحالة والوقت.": ["Your real deposits, withdrawals and transfers will appear here with amount, network, status and time.", "Tus depósitos, retiros y transferencias reales aparecerán aquí con importe, red, estado y hora.", "Vos dépôts, retraits et transferts réels apparaîtront ici avec montant, réseau, statut et heure.", "Ihre echten Einzahlungen, Auszahlungen und Überweisungen erscheinen hier mit Betrag, Netzwerk, Status und Zeit.", "Gerçek para yatırma, çekme ve transferleriniz tutar, ağ, durum ve zamanla burada görünecek.", "Ваши реальные пополнения, выводы и переводы появятся здесь с суммой, сетью, статусом и временем.", "Seus depósitos, saques e transferências reais aparecerão aqui com valor, rede, status e hora.", "您的真实充值、提现和转账将显示在这里，包括金额、网络、状态和时间。", "आपकी वास्तविक जमा, निकासी और ट्रांसफ़र राशि, नेटवर्क, स्थिति और समय के साथ यहाँ दिखाई देंगे।", "آپ کے اصل ڈپازٹ، نکاسی اور منتقلی رقم، نیٹ ورک، حالت اور وقت کے ساتھ یہاں نظر آئیں گے۔"]});MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"اليوم": ["Today", "Hoy", "Aujourd'hui", "Heute", "Bugün", "Сегодня", "Hoje", "今天", "आज", "آج"], "أمس": ["Yesterday", "Ayer", "Hier", "Gestern", "Dün", "Вчера", "Ontem", "昨天", "कल", "کل"], "ناجح": ["Successful", "Exitoso", "Réussi", "Erfolgreich", "Başarılı", "Успешно", "Concluído", "成功", "सफल", "کامیاب"], "فشل": ["Failed", "Fallido", "Échoué", "Fehlgeschlagen", "Başarısız", "Ошибка", "Falhou", "失败", "विफल", "ناکام"], "قيد المراجعة": ["Under review", "En revisión", "En cours d'examen", "In Prüfung", "İnceleniyor", "На проверке", "Em análise", "审核中", "समीक्षा में", "زیرِ جائزہ"], "تحويل داخلي": ["Internal transfer", "Transferencia interna", "Transfert interne", "Interne Überweisung", "Dahili transfer", "Внутренний перевод", "Transferência interna", "内部转账", "आंतरिक ट्रांसफ़र", "اندرونی منتقلی"], "إجمالي العمليات": ["Total transactions", "Total de operaciones", "Total des opérations", "Transaktionen gesamt", "Toplam işlem", "Всего операций", "Total de operações", "交易总数", "कुल लेन-देन", "کل لین دین"], "حالة العمليات": ["Transaction status", "Estado de las operaciones", "Statut des opérations", "Transaktionsstatus", "İşlem durumu", "Статус операций", "Status das operações", "交易状态", "लेन-देन की स्थिति", "لین دین کی حالت"], "تصفية حسب النوع": ["Filter by type", "Filtrar por tipo", "Filtrer par type", "Nach Typ filtern", "Türe göre filtrele", "Фильтр по типу", "Filtrar por tipo", "按类型筛选", "प्रकार के अनुसार फ़िल्टर", "قسم کے لحاظ سے فلٹر"], "تصفية حسب الحالة": ["Filter by status", "Filtrar por estado", "Filtrer par statut", "Nach Status filtern", "Duruma göre filtrele", "Фильтр по статусу", "Filtrar por status", "按状态筛选", "स्थिति के अनुसार फ़िल्टर", "حالت کے لحاظ سے فلٹر"], "لا نتائج مطابقة": ["No matching results", "Sin resultados", "Aucun résultat", "Keine Treffer", "Eşleşen sonuç yok", "Ничего не найдено", "Nenhum resultado", "没有匹配结果", "कोई मिलता परिणाम नहीं", "کوئی نتیجہ نہیں ملا"], "جرّب تغيير التصفية أو كلمة البحث.": ["Try changing the filter or search term.", "Prueba a cambiar el filtro o la búsqueda.", "Essayez de modifier le filtre ou la recherche.", "Ändere den Filter oder den Suchbegriff.", "Filtreyi veya arama terimini değiştirmeyi deneyin.", "Измените фильтр или поисковый запрос.", "Tente alterar o filtro ou a busca.", "请尝试更改筛选条件或搜索词。", "फ़िल्टर या खोज शब्द बदलकर देखें।", "فلٹر یا تلاش کا لفظ بدل کر دیکھیں۔"]});MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"الأمس": ["Yesterday", "Ayer", "Hier", "Gestern", "Dün", "Вчера", "Ontem", "昨天", "कल", "کل"], "آخر 7 أيام": ["Last 7 days", "Últimos 7 días", "7 derniers jours", "Letzte 7 Tage", "Son 7 gün", "Последние 7 дней", "Últimos 7 dias", "最近7天", "पिछले 7 दिन", "پچھلے 7 دن"], "آخر 15 يومًا": ["Last 15 days", "Últimos 15 días", "15 derniers jours", "Letzte 15 Tage", "Son 15 gün", "Последние 15 дней", "Últimos 15 dias", "最近15天", "पिछले 15 दिन", "پچھلے 15 دن"], "آخر 30 يومًا": ["Last 30 days", "Últimos 30 días", "30 derniers jours", "Letzte 30 Tage", "Son 30 gün", "Последние 30 дней", "Últimos 30 dias", "最近30天", "पिछले 30 दिन", "پچھلے 30 دن"], "آخر 90 يومًا": ["Last 90 days", "Últimos 90 días", "90 derniers jours", "Letzte 90 Tage", "Son 90 gün", "Последние 90 дней", "Últimos 90 dias", "最近90天", "पिछले 90 दिन", "پچھلے 90 دن"], "يدعم فلتر بيانات السجلات لمدة تصل الى 90 الأيام الأخيرة": ["The history filter supports up to the last 90 days", "El filtro del historial admite hasta los últimos 90 días", "Le filtre de l'historique couvre jusqu'aux 90 derniers jours", "Der Verlaufsfilter unterstützt bis zu den letzten 90 Tagen", "Geçmiş filtresi son 90 güne kadar destekler", "Фильтр истории поддерживает до последних 90 дней", "O filtro do histórico suporta até os últimos 90 dias", "记录筛选最多支持最近90天", "इतिहास फ़िल्टर पिछले 90 दिनों तक का समर्थन करता है", "ہسٹری فلٹر پچھلے 90 دنوں تک کی سہولت دیتا ہے"], "تصفية السجل حسب الفترة": ["Filter history by period", "Filtrar historial por período", "Filtrer l'historique par période", "Verlauf nach Zeitraum filtern", "Geçmişi döneme göre filtrele", "Фильтр истории по периоду", "Filtrar histórico por período", "按时间段筛选记录", "अवधि के अनुसार इतिहास फ़िल्टर करें", "مدت کے لحاظ سے ہسٹری فلٹر کریں"], "فترة السجل": ["History period", "Período del historial", "Période de l'historique", "Verlaufszeitraum", "Geçmiş dönemi", "Период истории", "Período do histórico", "记录时间段", "इतिहास अवधि", "ہسٹری کی مدت"], "تحويل قيد المعالجة": ["Transfer processing", "Transferencia en proceso", "Transfert en cours", "Überweisung wird bearbeitet", "Transfer işleniyor", "Перевод обрабатывается", "Transferência em processamento", "转账处理中", "ट्रांसफ़र प्रक्रिया में है", "منتقلی زیرِ کارروائی ہے"], "قيد المعالجة": ["Processing", "En proceso", "En cours", "Wird bearbeitet", "İşleniyor", "Обрабатывается", "Em processamento", "处理中", "प्रक्रिया में", "زیرِ کارروائی"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"تعذر النسخ": ["Copy failed", "No se pudo copiar", "Échec de la copie", "Kopieren fehlgeschlagen", "Kopyalama başarısız", "Не удалось скопировать", "Falha ao copiar", "复制失败", "कॉपी विफل", "کاپی ناکام"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 var cur='ar';
 function tr(s){ if(cur==='ar'||s==null) return s; var i=MAP[s]; return i==null?s:(DATA.t[cur][i]||s); }
@@ -9320,11 +9326,11 @@ document.addEventListener('click',function(e){
       copyLink(url);
     });
     var cb=document.getElementById('rfCopyBtn');
-    if(cb)cb.addEventListener('click',function(){copyLink(url);});
+    if(cb)cb.addEventListener('click',function(){copyLink(url,cb);});
   }
-  async function copyLink(url){
-    try{await navigator.clipboard.writeText(url);toast(t('copied'));}
-    catch(e){toast(t('copyFail'));}
+  async function copyLink(url,btn){
+    try{await navigator.clipboard.writeText(url);if(window.madarMarkCopied)window.madarMarkCopied(btn);}
+    catch(e){toast(t('copyFail'),'error');}
   }
   async function loadReferral(){
     renderReferral();
