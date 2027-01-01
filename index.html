@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270101u32";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270101u33";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -9756,6 +9756,11 @@ document.addEventListener('click',function(e){
   var images = { front: '', back: '' };
   var currentStatus = 'not_started';
   var stage = 1;
+  /* True while a rejected user is redoing the stages: background
+     status refreshes (returning from camera/gallery refreshes the
+     dashboard, which re-renders the rejected status) must not pull
+     him back to the rejected panel mid-flow. */
+  var resubmitting = false;
   var LABELS = { not_started: 'لم يبدأ', pending: 'قيد المراجعة',
     verified: 'موثّق', approved: 'موثّق', completed: 'موثّق', rejected: 'مرفوض' };
   var DOC_LABELS = { id_card: 'بطاقة هوية', passport: 'جواز السفر', driving_licence: 'رخصة القيادة', residence_permit: 'تصريح الإقامة' };
@@ -9852,7 +9857,12 @@ document.addEventListener('click',function(e){
     if (prof) prof.textContent = tr(label);
     var reasonEl = document.getElementById('kycReason');
     if (reasonEl) { reasonEl.hidden = true; reasonEl.textContent = ''; }
+    if (currentStatus !== 'rejected') resubmitting = false;
     var screen = document.getElementById('screen-kyc');
+    if (resubmitting && currentStatus === 'rejected') {
+      if (screen) screen.classList.remove('kyc-status-mode');
+      return;
+    }
     var statusMode = ['pending', 'verified', 'approved', 'completed', 'rejected'].includes(currentStatus);
     if (screen) screen.classList.toggle('kyc-status-mode', statusMode);
     if (currentStatus === 'pending') { renderPending(lastSubmission); showStage(4); }
@@ -9900,6 +9910,7 @@ document.addEventListener('click',function(e){
     /* A rejected document starts completely fresh: the old photos
        must never remain selected for the new submission. */
     clearKycImages();
+    resubmitting = true;
     var screen = document.getElementById('screen-kyc');
     if (screen) screen.classList.remove('kyc-status-mode');
     showStage(1);
