@@ -20,6 +20,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Invite links open in the app; the referral code in
+                 the link pre-fills the optional referral field. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https"
+                    android:host="compsaan.github.io"
+                    android:pathPrefix="/MadarSupabase" />
+            </intent-filter>
         </activity>
         <provider
             android:name="androidx.core.content.FileProvider"

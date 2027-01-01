@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var openBellOnLoad = false
     private var pendingDeepLink: Array<String>? = null
+    private var pendingReferralCode: String? = null
     private val googleSignInInFlight = AtomicBoolean(false)
     // Keyboard/back coordination: native IME insets + visible-frame
     // heuristic + JS focused-editable report. First back with the
@@ -168,6 +169,7 @@ class MainActivity : ComponentActivity() {
         MadarMessagingService.ensureChannel(this)
         requestNotificationPermission()
         pendingDeepLink = deepLinkFrom(intent)
+        pendingReferralCode = referralCodeFrom(intent)
         openBellOnLoad = pendingDeepLink == null && intent?.getBooleanExtra(MadarMessagingService.EXTRA_OPEN_BELL, false) == true
         fetchPushToken()
 
@@ -265,6 +267,7 @@ class MainActivity : ComponentActivity() {
                     view.evaluateJavascript(BACK_BRIDGE_JS, null)
                     injectPushToken()
                     pendingDeepLink?.let { pendingDeepLink = null; openDeepLink(it) }
+                    pendingReferralCode?.let { pendingReferralCode = null; applyReferralCode(it) }
                     if (openBellOnLoad) { openBellOnLoad = false; openBell() }
                     waitForPlatformReady(view, 0)
                 }
@@ -1009,9 +1012,37 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    // Invite link (?ref=CODE) opened in the app: the code pre-fills
+    // the optional referral field and is kept for 30 days, exactly
+    // like opening the link in the browser. Editable/removable.
+    private fun referralCodeFrom(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (data.scheme != "https" || data.host != "compsaan.github.io") return null
+        if (!(data.path ?: "").startsWith("/MadarSupabase")) return null
+        val code = (data.getQueryParameter("ref")
+            ?: data.getQueryParameter("referral")
+            ?: data.getQueryParameter("invite") ?: "").trim().take(24)
+        return code.ifEmpty { null }
+    }
+
+    private fun applyReferralCode(code: String) {
+        if (!::webView.isInitialized) { pendingReferralCode = code; return }
+        val q = org.json.JSONObject.quote(code)
+        webView.evaluateJavascript(
+            "(function(c){try{localStorage.setItem('madar_sb_referral_code'," +
+                "JSON.stringify({code:c,at:Date.now()}));}catch(e){}" +
+                "var i=document.getElementById('authReferral');" +
+                "if(i){i.value=c;i.dispatchEvent(new Event('input',{bubbles:true}));}})(" + q + ")",
+            null
+        )
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        referralCodeFrom(intent)?.let { code ->
+            if (pageLoaded) applyReferralCode(code) else pendingReferralCode = code
+        }
         val deep = deepLinkFrom(intent)
         if (deep != null) openDeepLink(deep)
         else if (intent.getBooleanExtra(MadarMessagingService.EXTRA_OPEN_BELL, false)) openBell()
@@ -1147,7 +1178,9 @@ class MainActivity : ComponentActivity() {
         webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
         // Intercepted locally in shouldInterceptRequest: zero
         // network for the platform document itself.
-        webView.loadUrl(PRIMARY_URL)
+        val ref = pendingReferralCode
+        webView.loadUrl(if (ref.isNullOrEmpty()) PRIMARY_URL
+            else PRIMARY_URL + "?ref=" + android.net.Uri.encode(ref))
     }
 
     private fun loadPlatform() {
@@ -1628,13 +1661,13 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20261231u18"
+        private const val EMBEDDED_PLATFORM_VERSION = "20270101u11"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
         // hidden_files/update-mirror-pin.py before each real release.
-        private const val MIRROR_COMMIT = "b650619d04df92940283dd7c38d3010df86bec30"
-        private const val MIRROR_PIN_PUBLISHED_AT = 1798746598049L
+        private const val MIRROR_COMMIT = "278d353db2c14fccffd4e6ffe5b50b8aa9877c64"
+        private const val MIRROR_PIN_PUBLISHED_AT = 1798796043754L
         private val MIRROR_PIN_URLS = listOf(
             "https://compsaan.github.io/MadarSupabase/platform-mirror.json",
             "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json",
