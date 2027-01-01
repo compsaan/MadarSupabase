@@ -11,6 +11,7 @@ begin
   select coalesce(jsonb_agg(row_to_json(i) order by i.joined_at desc), '[]'::jsonb)
   into invitees from (
     select p.username,
+           (select username from public.profiles where id = uid) as inviter_username,
            p.created_at as joined_at,
            exists (select 1 from public.transactions t
                    where t.user_id = p.id and t.type = 'deposit'
@@ -41,6 +42,7 @@ begin
   into stats;
   return stats || jsonb_build_object(
     'referral_code', coalesce(code, ''),
+    'inviter_username', (select username from public.profiles where id = uid),
     'has_deposit', public.madar_has_completed_deposit(uid),
     'not_deposited_friends',
       (stats->>'friends')::int - (stats->>'deposited_friends')::int,
