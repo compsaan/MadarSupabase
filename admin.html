@@ -530,7 +530,7 @@ function giftCardHtml(g, decided) {
       '<button class="reject" data-gift-reject="' + g.id + '">رفض</button></div>') +
     '</article>';
 }
-const KYC_DOC_LABEL = { id_card: 'بطاقة هوية', passport: 'جواز سفر', driving_licence: 'رخصة قيادة' };
+const KYC_DOC_LABEL = { id_card: 'بطاقة هوية', passport: 'جواز السفر', driving_licence: 'رخصة القيادة', residence_permit: 'تصريح الإقامة' };
 function kycCardHtml(k, decided) {
   const status = k.status === 'pending'
     ? '<span class="pill pending">الحالة قيد المعالجة</span>'

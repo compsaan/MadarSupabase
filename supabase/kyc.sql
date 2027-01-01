@@ -63,7 +63,7 @@ declare
   sub public.kyc_submissions%rowtype;
 begin
   if uid is null then raise exception 'SESSION_EXPIRED'; end if;
-  if p_doc_type not in ('id_card', 'passport', 'driving_licence') then
+  if p_doc_type not in ('id_card', 'passport', 'driving_licence', 'residence_permit') then
     raise exception 'INVALID_DOC_TYPE';
   end if;
   if p_front is null or p_front !~ '^data:image/(jpeg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$'
