@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u20";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u21";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -382,7 +382,7 @@ select.input{appearance:none}
 .legal-body ul{margin:0 0 14px;padding-inline-start:20px}
 .legal-body li{margin-bottom:8px;line-height:1.8}
 .legal-body p{line-height:1.9}
-.legal-body .legal-email{color:#FFB800;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+.legal-body .legal-email{display:block;margin-top:2px;max-width:100%;font-size:min(15.5px,4.6vw);color:#FFB800;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;word-break:normal;overflow-wrap:normal;direction:ltr;unicode-bidi:isolate}
 /* Legal pages: pure black theme, no cards */
 body:has(#screen-legal.active)::before{display:none}
 body:has(#screen-legal.active){background:#000}
