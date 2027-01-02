@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u34";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u35";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2742,31 +2742,33 @@ try{
 
 <style id="madar-sync-screen-css">
 body:has(#screen-swap.active)::before{display:none}
-#screen-swap{position:relative;margin-inline:-4px;padding-top:max(18px,env(safe-area-inset-top));color:#fff}
-#screen-swap .sync-record{position:absolute;top:max(16px,env(safe-area-inset-top));left:0;width:42px;height:42px;display:grid;place-items:center;color:#fff;border-radius:12px}
+#screen-swap{position:relative;margin-inline:-4px;padding-top:max(12px,env(safe-area-inset-top));color:#fff}
+#screen-swap.active{display:flex;flex-direction:column;min-height:calc(100dvh - 196px - env(safe-area-inset-bottom))}
+#screen-swap .sync-record{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;width:40px;height:40px;display:grid;place-items:center;color:#fff;border-radius:12px}
 #screen-swap .sync-record svg{width:29px;height:29px}
-#screen-swap .sync-hero{position:relative;text-align:center;padding-top:86px;overflow:visible}
-#screen-swap .sync-curves{position:absolute;z-index:0;top:18px;left:50%;width:118%;max-width:none;height:270px;transform:translateX(-50%);pointer-events:none;overflow:visible}
-#screen-swap .sync-invite{position:relative;z-index:1;font-size:clamp(22px,6.2vw,28px);line-height:1.55;font-weight:800;letter-spacing:-.3px}
-#screen-swap .sync-coins{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;gap:12px;margin-top:24px;direction:ltr}
-#screen-swap .sync-coin{width:54px;height:54px;border:2px solid #F0B90B;border-radius:50%;display:grid;place-items:center;color:#F0B90B;background:#000;box-shadow:0 0 18px rgba(240,185,11,.08)}
-#screen-swap .sync-coin:nth-child(2){transform:translateY(-7px)}
-#screen-swap .sync-coin svg{width:31px;height:31px}
-#screen-swap .sync-card{position:relative;z-index:1;margin-top:34px;padding:27px 22px 24px;background:#000;border:1px solid rgba(240,185,11,.42);border-radius:24px;box-shadow:0 18px 42px rgba(0,0,0,.55)}
-#screen-swap .sync-card h2{text-align:center;font-size:27px;line-height:1.35;font-weight:800}
-#screen-swap .sync-card .sync-sub{text-align:center;color:#B9BDC7;font-size:13.5px;line-height:1.8;margin-top:7px}
-#screen-swap .sync-label{display:block;margin:24px 2px 9px;font-size:14px;font-weight:700}
+#screen-swap .sync-hero{position:relative;text-align:center;padding-top:42px;overflow:visible}
+#screen-swap .sync-curves{position:absolute;z-index:0;top:4px;left:50%;width:118%;max-width:none;height:205px;transform:translateX(-50%);pointer-events:none;overflow:visible}
+#screen-swap .sync-invite{position:relative;z-index:1;font-size:clamp(20px,5.6vw,25px);line-height:1.45;font-weight:800;letter-spacing:-.3px}
+#screen-swap .sync-coins{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;gap:11px;margin-top:15px;direction:ltr}
+#screen-swap .sync-coin{width:50px;height:50px;border:2px solid #F0B90B;border-radius:50%;display:grid;place-items:center;color:#F0B90B;background:#000;box-shadow:0 0 18px rgba(240,185,11,.08)}
+#screen-swap .sync-coin:nth-child(2){transform:translateY(-6px)}
+#screen-swap .sync-coin svg{width:36px;height:36px;display:block}
+#screen-swap .sync-card{position:relative;z-index:1;margin-top:20px;padding:19px 20px 17px;background:#000;border:1px solid rgba(240,185,11,.42);border-radius:24px;box-shadow:0 18px 42px rgba(0,0,0,.55)}
+#screen-swap .sync-card h2{text-align:center;font-size:24px;line-height:1.3;font-weight:800}
+#screen-swap .sync-card .sync-sub{text-align:center;color:#B9BDC7;font-size:13px;line-height:1.55;margin-top:4px}
+#screen-swap .sync-label{display:block;margin:15px 2px 7px;font-size:14px;font-weight:700}
 #screen-swap .sync-input-wrap{position:relative}
-#screen-swap .sync-input{width:100%;height:58px;border:1px solid rgba(240,185,11,.55);border-radius:15px;background:#000;color:#fff;padding:0 18px;padding-inline-end:54px;font-size:16px;outline:none}
+#screen-swap .sync-input{width:100%;height:52px;border:1px solid rgba(240,185,11,.55);border-radius:15px;background:#000;color:#fff;padding:0 18px;padding-inline-end:54px;font-size:16px;outline:none}
 #screen-swap .sync-input::placeholder{color:#9B958A}
 #screen-swap .sync-input:focus{border-color:#F0B90B;box-shadow:0 0 0 3px rgba(240,185,11,.12)}
 #screen-swap .sync-input-icon{position:absolute;top:50%;inset-inline-end:16px;transform:translateY(-50%);width:27px;height:27px;color:#F0B90B;pointer-events:none}
-#screen-swap .sync-submit{width:100%;height:58px;margin-top:16px;border-radius:15px;background:linear-gradient(100deg,#FFD35C,#FFB800 58%,#F39C00);color:#111;font-size:17px;font-weight:850;display:grid;place-items:center;text-align:center;box-shadow:0 10px 26px rgba(255,184,0,.16)}
+#screen-swap .sync-submit{width:100%;height:52px;margin-top:12px;border-radius:15px;background:linear-gradient(100deg,#FFD35C,#FFB800 58%,#F39C00);color:#111;font-size:17px;font-weight:850;display:grid;place-items:center;text-align:center;box-shadow:0 10px 26px rgba(255,184,0,.16)}
 #screen-swap .sync-submit:active{transform:scale(.992)}
-#screen-swap .sync-note{text-align:center;color:#B9BDC7;font-size:12.5px;margin-top:15px}
-#screen-swap .sync-privacy{display:flex;align-items:center;justify-content:center;gap:5px;color:#B9BDC7;font-size:13px;margin-top:40px}
+#screen-swap .sync-note{text-align:center;color:#B9BDC7;font-size:12px;margin-top:10px}
+#screen-swap .sync-privacy{display:flex;align-items:center;justify-content:center;gap:5px;color:#B9BDC7;font-size:12.5px;margin-top:auto;padding-top:17px}
 #screen-swap .sync-privacy svg{width:17px;height:17px;flex:none}
-@media(max-height:760px){#screen-swap .sync-hero{padding-top:58px}#screen-swap .sync-coins{margin-top:17px}#screen-swap .sync-card{margin-top:24px;padding-top:22px}#screen-swap .sync-privacy{margin-top:26px}}
+@media(max-height:760px){#screen-swap .sync-hero{padding-top:34px}#screen-swap .sync-invite{font-size:21px}#screen-swap .sync-coins{margin-top:11px}#screen-swap .sync-coin{width:46px;height:46px}#screen-swap .sync-coin svg{width:33px;height:33px}#screen-swap .sync-card{margin-top:15px;padding-top:16px;padding-bottom:14px}#screen-swap .sync-label{margin-top:11px}#screen-swap .sync-input,#screen-swap .sync-submit{height:48px}#screen-swap .sync-privacy{margin-top:12px}}
+@media(max-height:680px){#screen-swap .sync-hero{padding-top:25px}#screen-swap .sync-invite{font-size:19px;line-height:1.4}#screen-swap .sync-coins{margin-top:9px}#screen-swap .sync-coin{width:42px;height:42px}#screen-swap .sync-coin svg{width:30px;height:30px}#screen-swap .sync-card{margin-top:12px;padding:14px 18px 12px}#screen-swap .sync-card h2{font-size:22px}#screen-swap .sync-label{margin-top:9px}#screen-swap .sync-input,#screen-swap .sync-submit{height:44px}#screen-swap .sync-submit{margin-top:9px}#screen-swap .sync-note{margin-top:7px}#screen-swap .sync-privacy{padding-top:9px}}
 </style>
 </head>
 <body>
@@ -3497,9 +3499,9 @@ body:has(#screen-swap.active)::before{display:none}
     <svg class="sync-curves" viewBox="0 0 520 270" fill="none" aria-hidden="true"><path d="M-10 112C105 174 190 54 320 92c82 24 137 92 218 54" stroke="#B98200" stroke-opacity=".55"/><path d="M-18 142c118 48 206-34 330 8 76 26 132 76 216 48" stroke="#7A5A00" stroke-opacity=".5"/><path d="M58 0v132M462 0v132" stroke="#8A6500" stroke-opacity=".55"/><circle cx="58" cy="132" r="3" fill="#F0B90B"/><circle cx="462" cy="132" r="3" fill="#F0B90B"/></svg>
     <h1 class="sync-invite" id="syncTitle" tabindex="-1">شارك الفرصة مع أصدقائك،<br>وتزامنوا نحو نجاح أكبر</h1>
     <div class="sync-coins" aria-hidden="true">
-      <span class="sync-coin"><svg viewBox="0 0 24 24" fill="currentColor"><text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="800">₿</text></svg></span>
-      <span class="sync-coin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 6.2 12.1 12 15.5l5.8-3.4L12 2Zm0 15.1-5.8-3.4L12 22l5.8-8.3L12 17.1Z"/></svg></span>
-      <span class="sync-coin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.2 3.2L12 8.4 8.8 5.2 12 2ZM5.2 8.8 8.4 12l-3.2 3.2L2 12l3.2-3.2Zm13.6 0L22 12l-3.2 3.2L15.6 12l3.2-3.2ZM12 15.6l3.2 3.2L12 22l-3.2-3.2L12 15.6Zm0-5.2 1.6 1.6-1.6 1.6-1.6-1.6L12 10.4Z"/></svg></span>
+      <span class="sync-coin"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" fill-rule="evenodd"><path fill="#F0B90B" fill-rule="nonzero" d="M23.189 14.02c.314-2.096-1.283-3.223-3.465-3.975l.708-2.84-1.728-.43-.69 2.765c-.454-.114-.92-.22-1.385-.326l.695-2.783L15.596 6l-.708 2.839c-.376-.086-.746-.17-1.104-.26l.002-.009-2.384-.595-.46 1.846s1.283.294 1.256.312c.7.175.826.638.805 1.006l-.806 3.235c.048.012.11.03.18.057l-.183-.045-1.13 4.532c-.086.212-.303.531-.793.41.018.025-1.256-.313-1.256-.313l-.858 1.978 2.25.561c.418.105.828.215 1.231.318l-.715 2.872 1.727.43.708-2.84c.472.127.93.245 1.378.357l-.706 2.828 1.728.43.715-2.866c2.948.558 5.164.333 6.097-2.333.752-2.146-.037-3.385-1.588-4.192 1.13-.26 1.98-1.003 2.207-2.538zm-3.95 5.538c-.533 2.147-4.148.986-5.32.695l.95-3.805c1.172.293 4.929.872 4.37 3.11zm.535-5.569c-.487 1.953-3.495.96-4.47.717l.86-3.45c.975.243 4.118.696 3.61 2.733z"/></g></svg></span>
+      <span class="sync-coin"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" fill-rule="evenodd"><g fill="#F0B90B" fill-rule="nonzero"><path fill-opacity=".602" d="M16.498 4v8.87l7.497 3.35z"/><path d="M16.498 4L9 16.22l7.498-3.35z"/><path fill-opacity=".602" d="M16.498 21.968v6.027L24 17.616z"/><path d="M16.498 27.995v-6.028L9 17.616z"/><path fill-opacity=".2" d="M16.498 20.573l7.497-4.353-7.497-3.348z"/><path fill-opacity=".602" d="M9 16.22l7.498 4.353v-7.701z"/></g></g></svg></span>
+      <span class="sync-coin"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none"><path fill="#F0B90B" d="M12.116 14.404L16 10.52l3.886 3.886 2.26-2.26L16 6l-6.144 6.144 2.26 2.26zM6 16l2.26-2.26L10.52 16l-2.26 2.26L6 16zm6.116 1.596L16 21.48l3.886-3.886 2.26 2.259L16 26l-6.144-6.144-.003-.003 2.263-2.257zM21.48 16l2.26-2.26L26 16l-2.26 2.26L21.48 16zm-3.188-.002h.002V16L16 18.294l-2.291-2.29-.004-.004.004-.003.401-.402.195-.195L16 13.706l2.293 2.293z"/></g></svg></span>
     </div>
   </div>
   <form class="sync-card" aria-label="التزامن بالصفقة" onsubmit="return false">
