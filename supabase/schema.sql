@@ -2485,7 +2485,7 @@ grant execute on function public.madar_kyc_status() to authenticated;
 -- Submit identity documents. Passport needs one image; ID card and
 -- driving licence need front and back. Images are JPEG/PNG data URLs,
 -- Original quality, no client compression: each photo up to
--- 5 MB (about 7.1M base64 characters), 10 MB for both.
+-- 10 MB (about 14.2M base64 characters), 20 MB for both.
 create or replace function public.madar_submit_kyc(
   p_doc_type text, p_front text, p_back text default '')
 returns jsonb
@@ -2503,13 +2503,13 @@ begin
     raise exception 'INVALID_DOC_TYPE';
   end if;
   if p_front is null or p_front !~ '^data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'
-     or length(p_front) > 7100000 then
+     or length(p_front) > 14200000 then
     raise exception 'INVALID_IMAGE';
   end if;
   if p_doc_type = 'passport' then
     p_back := '';
   elsif p_back is null or p_back !~ '^data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'
-     or length(p_back) > 7100000 then
+     or length(p_back) > 14200000 then
     raise exception 'INVALID_IMAGE';
   end if;
 
