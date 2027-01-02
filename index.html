@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u28";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u29";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -6368,6 +6368,55 @@ $('#loginForm').addEventListener('submit', async e => {
 /* ---------- Google sign-in: GIS in browser, Credential Manager in app ---------- */
 const GOOGLE_WEB_CLIENT_ID = '895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com';
 const googleAuth = { busy: false, source: '', nonce: '', pendingToken: '', pendingMode: '', gisPromise: null, gisNonce: '', attempt: 0, timer: null, credentialReceived: false, overlayReady: false, overlayPreparing: null, diagnostic: '' };
+/* A platform update applies from the welcome/home screen, which is
+   exactly where Google sign-in starts: without a guard, the update
+   reload can land while the account chooser is open (or while the
+   credential is being submitted), wiping the in-memory nonce so the
+   returned credential can no longer complete sign-in and the user
+   lands back on welcome (seen 2027-01-02 after logout). Two defences:
+   an invisible sheet-backdrop marker the safe-to-apply probes (app
+   and browser) already honour, present while Google is busy or its
+   pending step is open; and the attempt nonce kept in sessionStorage
+   so a reload that still happens cannot strand the credential. */
+const GOOGLE_ATTEMPT_KEY = 'madar_sb_google_attempt';
+function persistGoogleAttempt() {
+  try {
+    if (googleAuth.nonce) sessionStorage.setItem(GOOGLE_ATTEMPT_KEY,
+      JSON.stringify({ nonce: googleAuth.nonce, source: googleAuth.source, at: Date.now() }));
+  } catch (e) {}
+}
+function restoreGoogleAttempt() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(GOOGLE_ATTEMPT_KEY) || 'null');
+    if (saved && saved.nonce && Date.now() - Number(saved.at || 0) < 180000) {
+      if (!googleAuth.nonce) googleAuth.nonce = String(saved.nonce);
+      if (!googleAuth.source && saved.source) googleAuth.source = String(saved.source);
+      return true;
+    }
+    sessionStorage.removeItem(GOOGLE_ATTEMPT_KEY);
+  } catch (e) {}
+  return false;
+}
+function clearGoogleAttempt() {
+  try { sessionStorage.removeItem(GOOGLE_ATTEMPT_KEY); } catch (e) {}
+}
+function syncGoogleUpdateGuard() {
+  const backdrop = document.getElementById('googlePendingBackdrop');
+  const active = googleAuth.busy || (backdrop && !backdrop.hidden);
+  let guard = document.getElementById('googleUpdateGuard');
+  if (active && !guard) {
+    guard = document.createElement('div');
+    guard.id = 'googleUpdateGuard';
+    guard.className = 'sheet-backdrop show';
+    guard.setAttribute('aria-hidden', 'true');
+    guard.style.display = 'none';
+    document.body.appendChild(guard);
+  } else if (!active && guard) {
+    guard.remove();
+  }
+  window.__madarGoogleBusy = !!active;
+}
+restoreGoogleAttempt();
 const GOOGLE_ERRORS = {
   GOOGLE_AUTH_FAILED: 'تعذر تسجيل الدخول بـGoogle. حاول مرة أخرى.',
   GOOGLE_ACCOUNT_CONFLICT: 'حساب Google هذا مرتبط بحساب Madar آخر.',
@@ -6416,6 +6465,8 @@ async function googleHashedNonce(rawNonce) {
 }
 function setGoogleBusy(busy) {
   googleAuth.busy = busy;
+  if (busy) persistGoogleAttempt();
+  syncGoogleUpdateGuard();
   ['welcomeGoogleBtn', 'loginGoogleBtn'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) setLoading(btn, busy && googleAuth.source === id);
@@ -6438,6 +6489,7 @@ function failGoogleAttempt(attempt, code) {
   try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.cancel(); } catch (e) {}
   setGoogleBusy(false);
   googleAuth.nonce = '';
+  clearGoogleAttempt();
   googleAuth.credentialReceived = false;
   googleDiagnostic('attempt-failed', code || 'GOOGLE_TIMEOUT');
   toast(GOOGLE_ERRORS.GOOGLE_AUTH_FAILED + ' (' + (code || 'GOOGLE_TIMEOUT') + ')');
@@ -6453,6 +6505,7 @@ function closeGooglePending() {
   const password = $('#googleLinkPassword');
   if (password) password.value = '';
   clearMsg('googlePendingMsg');
+  syncGoogleUpdateGuard();
 }
 function openGooglePending(mode, data) {
   googleAuth.pendingMode = mode;
@@ -6487,6 +6540,7 @@ function openGooglePending(mode, data) {
     $('#googleConsentReferral').value = googleReferralCode();
   }
   backdrop.hidden = false;
+  syncGoogleUpdateGuard();
   setTimeout(() => {
     const focusEl = mode === 'link' ? $('#googleLinkPassword') : $('#googleConsentTerms');
     if (focusEl) focusEl.focus();
@@ -6565,6 +6619,7 @@ async function handleGoogleCredentialResponse(response) {
   } finally {
     setGoogleBusy(false);
     googleAuth.nonce = '';
+    clearGoogleAttempt();
     googleAuth.credentialReceived = false;
     prepareBrowserGoogleButtons(true).catch(() => {});
   }
@@ -6635,6 +6690,7 @@ async function prepareBrowserGoogleButtons(forceNewNonce) {
 }
 window.__madarGoogleCredential = async function (credential) {
   clearGoogleTimer();
+  if (!googleAuth.nonce) restoreGoogleAttempt();
   googleAuth.credentialReceived = true;
   setGoogleBusy(true);
   try {
@@ -6645,6 +6701,7 @@ window.__madarGoogleCredential = async function (credential) {
   } finally {
     setGoogleBusy(false);
     googleAuth.nonce = '';
+    clearGoogleAttempt();
     googleAuth.credentialReceived = false;
   }
 };
@@ -6652,6 +6709,7 @@ window.__madarGoogleError = function (code, detail) {
   clearGoogleTimer();
   setGoogleBusy(false);
   googleAuth.nonce = '';
+  clearGoogleAttempt();
   googleAuth.credentialReceived = false;
   googleDiagnostic('native-' + (code || 'failed'), detail || '');
   if (code !== 'cancelled') {
