@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u24";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u25";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2162,11 +2162,11 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg,body
 .currency-option[aria-selected="true"] .cur-check{visibility:visible}
 @keyframes currencyMenuIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
 /* display-currency picker: pure-black Madar sheet, never the native select */
-.pref-currency-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:start;font-family:inherit;cursor:pointer;background:#000;color:#FFFFFF}
-#app .screen#screen-account .pref-currency-btn{min-height:46px;font-size:12px;border-radius:12px;background:#090909;border:1px solid rgba(255,255,255,.08);padding:11px 14px}
-.pref-currency-btn .pref-currency-chev{color:#FFB800;font-size:15px;line-height:1;transition:transform .2s ease}
-.pref-currency-btn[aria-expanded="true"]{border-color:#FFB800}
-.pref-currency-btn[aria-expanded="true"] .pref-currency-chev{transform:rotate(180deg)}
+.pref-currency-btn,.pref-language-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:start;font-family:inherit;cursor:pointer;background:#000;color:#FFFFFF}
+#app .screen#screen-account .pref-currency-btn,#app .screen#screen-account .pref-language-btn{min-height:46px;font-size:12px;border-radius:12px;background:#090909;border:1px solid rgba(255,255,255,.08);padding:11px 14px}
+.pref-currency-btn .pref-currency-chev,.pref-language-btn .pref-language-chev{color:#FFB800;font-size:15px;line-height:1;transition:transform .2s ease}
+.pref-currency-btn[aria-expanded="true"],.pref-language-btn[aria-expanded="true"]{border-color:#FFB800}
+.pref-currency-btn[aria-expanded="true"] .pref-currency-chev,.pref-language-btn[aria-expanded="true"] .pref-language-chev{transform:rotate(180deg)}
 .display-currency-backdrop{position:fixed;inset:0;z-index:110;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.72);padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
 .display-currency-backdrop.show{display:flex}
 .display-currency-sheet{width:100%;max-width:536px;background:#000;border:1px solid #242424;border-radius:24px;padding:12px 20px 18px;color:#FFFFFF;box-shadow:none;animation:slideUp .28s ease}
@@ -3752,11 +3752,12 @@ try{
   <div class="card">
     <div class="card-head"><h2>تفضيلات العرض</h2></div>
     <div class="field" style="margin-top:12px">
-      <label for="prefLanguage">اللغة</label>
-      <select class="input" id="prefLanguage">
-        <option value="ar" selected>العربية</option>
-        <option value="en" disabled>English — قريبًا عند اكتمال الترجمة</option>
-      </select>
+      <label id="prefLanguageLabel">اللغة</label>
+      <input type="hidden" id="prefLanguage" value="ar">
+      <button type="button" class="input pref-language-btn" id="prefLanguageBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="langMenu" aria-labelledby="prefLanguageLabel prefLanguageBtnLabel">
+        <span id="prefLanguageBtnLabel">العربية</span>
+        <span class="pref-language-chev" aria-hidden="true">▾</span>
+      </button>
     </div>
     <div class="field">
       <label id="prefCurrencyLabel">عملة العرض</label>
@@ -4213,6 +4214,7 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
     if(editable(document.activeElement)){ document.activeElement.blur(); report(); return 'keyboard'; }
     const picker=document.getElementById('coinPicker');
     if(picker&&!picker.hidden){ closeCoinPicker(); return 'handled'; }
+    if(window.__madarCloseLangMenu&&window.__madarCloseLangMenu()) return 'handled';
     if(window.madarCurrency&&window.madarCurrency.close()) return 'handled';
     const sheet=document.getElementById('actionSheet');
     if(sheet&&sheet.classList.contains('show')){ closeSheet(); return 'handled'; }
@@ -10373,8 +10375,13 @@ function apply(lang,manual){
   document.documentElement.lang=lang;
   document.documentElement.dir=RTL[lang]?'rtl':'ltr';
   var sel=document.getElementById('prefLanguage'); if(sel) sel.value=lang;
+  var langName=(LANGS.filter(function(l){return l[0]===lang;})[0]||LANGS[0])[1];
   var wl=document.getElementById('welcomeLangName');
-  if(wl) wl.textContent=(LANGS.filter(function(l){return l[0]===lang;})[0]||LANGS[0])[1];
+  if(wl) wl.textContent=langName;
+  var pl=document.getElementById('prefLanguageBtnLabel');
+  if(pl) pl.textContent=langName;
+  var lm=document.getElementById('langMenu');
+  if(lm) lm.querySelectorAll('[data-lang]').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-lang')===lang));});
   translateAll(document.body); if(window.__madarFitAuthNotices) setTimeout(window.__madarFitAuthNotices,30);
   fitWelcomeConsent();
   if(manual){ try{localStorage.setItem('madar_sb_language',lang);}catch(e){}
@@ -10388,28 +10395,36 @@ function deviceLang(){
   return 'ar';
 }
 function init(){
-  /* populate account language select */
-  var sel=document.getElementById('prefLanguage');
-  if(sel){ sel.innerHTML=LANGS.map(function(l){return '<option value="'+l[0]+'">'+l[1]+'</option>';}).join('');
-    sel.addEventListener('change',function(){apply(sel.value,true);}); }
-  /* welcome language button + picker */
+  /* One language picker, shared by the welcome screen and the account
+     («شخصي») language row: the welcome list itself, never a native select. */
   var wl=document.querySelector('.welcome-language');
   if(wl){
     wl.innerHTML='<svg class="icon"><use href="#i-globe"/></svg><span id="welcomeLangName">العربية</span>';
     wl.style.cursor='pointer'; wl.setAttribute('role','button'); wl.setAttribute('tabindex','0');
-    var menu=document.createElement('div');
-    menu.id='langMenu';
-    menu.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:999;align-items:center;justify-content:center';
-    menu.innerHTML='<div style="background:#101010;border:1px solid #2a2a2a;border-radius:18px;padding:14px;width:min(320px,88vw);max-height:80vh;overflow:auto">'+
-      LANGS.map(function(l){return '<button data-lang="'+l[0]+'" style="display:block;width:100%;text-align:start;background:none;border:none;color:#fff;padding:12px 10px;font-size:16px;border-bottom:1px solid #222;cursor:pointer">'+l[1]+'</button>';}).join('')+'</div>';
-    document.body.appendChild(menu);
-    wl.addEventListener('click',function(){menu.style.display='flex';});
-    menu.addEventListener('click',function(e){
-      var b=e.target.closest('[data-lang]');
-      if(b){apply(b.getAttribute('data-lang'),true);menu.style.display='none';}
-      else if(e.target===menu) menu.style.display='none';
-    });
   }
+  var prefBtn=document.getElementById('prefLanguageBtn');
+  var menu=document.createElement('div');
+  menu.id='langMenu';
+  menu.setAttribute('role','dialog'); menu.setAttribute('aria-modal','true');
+  menu.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:999;align-items:center;justify-content:center';
+  menu.innerHTML='<div style="background:#101010;border:1px solid #2a2a2a;border-radius:18px;padding:14px;width:min(320px,88vw);max-height:80vh;overflow:auto">'+
+    LANGS.map(function(l){return '<button type="button" data-lang="'+l[0]+'" aria-selected="false" style="display:block;width:100%;text-align:start;background:none;border:none;color:#fff;padding:12px 10px;font-size:16px;border-bottom:1px solid #222;cursor:pointer;font-family:inherit">'+l[1]+'</button>';}).join('')+'</div>';
+  document.body.appendChild(menu);
+  function openMenu(){ menu.style.display='flex'; if(prefBtn) prefBtn.setAttribute('aria-expanded','true'); }
+  function closeMenu(){
+    if(menu.style.display==='none') return false;
+    menu.style.display='none'; if(prefBtn) prefBtn.setAttribute('aria-expanded','false');
+    return true;
+  }
+  window.__madarCloseLangMenu=closeMenu;
+  if(wl) wl.addEventListener('click',openMenu);
+  if(prefBtn) prefBtn.addEventListener('click',openMenu);
+  menu.addEventListener('click',function(e){
+    var b=e.target.closest('[data-lang]');
+    if(b){apply(b.getAttribute('data-lang'),true);closeMenu();}
+    else if(e.target===menu) closeMenu();
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
   var saved=null; try{saved=localStorage.getItem('madar_sb_language');}catch(e){}
   apply(saved||deviceLang(),false);
   window.addEventListener('resize',fitWelcomeConsent);
