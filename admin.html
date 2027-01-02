@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2027-01-02.1">
+<meta name="madar-admin-version" content="2027-01-02.2">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -846,13 +846,27 @@ $('resendBtn').addEventListener('click', async () => {
   catch (err) { showMsg($('setupMsg'), 'تعذر إرسال الرمز. حاول مجدداً بعد قليل.', true); }
 });
 
+let setupAutoSubmitted = '';
+let setupSubmitting = false;
+function maybeAutoSubmitSetup() {
+  const code = $('otp').value.trim();
+  const pw = $('newPassword').value;
+  if (setupSubmitting || !/^\d{6}$/.test(code) || pw.length < 8 || pw !== $('newPassword2').value) return;
+  const signature = code + '|' + pw;
+  if (setupAutoSubmitted === signature) return;
+  setupAutoSubmitted = signature;
+  $('setupForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+}
+['otp','newPassword','newPassword2'].forEach(id => $(id).addEventListener('input', maybeAutoSubmitSetup));
 $('setupForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (setupSubmitting) return;
   const code = $('otp').value.trim();
   const pw = $('newPassword').value;
   if (!/^\d{6}$/.test(code)) { showMsg($('setupMsg'), 'اكتب رمز التحقق من 6 أرقام.', true); return; }
   if (pw.length < 8) { showMsg($('setupMsg'), 'كلمة السر 8 أحرف على الأقل.', true); return; }
   if (pw !== $('newPassword2').value) { showMsg($('setupMsg'), 'كلمتا السر غير متطابقتين.', true); return; }
+  setupSubmitting = true;
   $('setPasswordBtn').disabled = true;
   showMsg($('setupMsg'), '');
   try {
@@ -873,7 +887,7 @@ $('setupForm').addEventListener('submit', async e => {
     await enter();
   } catch (err) {
     showMsg($('setupMsg'), 'تعذر التأكيد. تحقق من الرمز أو اطلب رمزاً جديداً.', true);
-  } finally { $('setPasswordBtn').disabled = false; }
+  } finally { setupSubmitting = false; $('setPasswordBtn').disabled = false; }
 });
 
 async function saveKycDetails(id) {
