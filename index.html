@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u2";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u3";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2589,6 +2589,32 @@ body:has(#screen-two-factor.active) #bottomNav .bar{background:#000;border-color
 #app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
 #app .screen#screen-two-factor .tf-status b{color:#FFB800}
 @media(max-width:360px){#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box{height:52px;font-size:21px}}
+/* two-factor setup wizard: FXMT Global steps/order, Madar pure-black theme */
+#app .screen#screen-two-factor .tf-page[hidden]{display:none}
+#app .screen#screen-two-factor .tf-hero{display:block;width:132px;height:132px;margin:10px auto 18px}
+#app .screen#screen-two-factor .tf-h1{font-size:24px;font-weight:800;text-align:center;margin:0 0 10px;color:#fff}
+#app .screen#screen-two-factor .tf-lead{color:#9A9996;font-size:14.5px;line-height:1.7;text-align:center;margin:0 0 22px}
+#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:30px;margin:0 0 10px}
+#app .screen#screen-two-factor .tf-step{direction:ltr;text-align:left}
+html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
+#app .screen#screen-two-factor .tf-step span{color:#9A9996;font-weight:600}
+#app .screen#screen-two-factor .tf-h2{font-size:20px;font-weight:800;margin:0 0 8px;color:#fff}
+#app .screen#screen-two-factor .tf-app{display:flex;align-items:center;gap:14px;padding:16px 4px;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;text-decoration:none}
+#app .screen#screen-two-factor .tf-app strong{flex:1;font-size:16px}
+#app .screen#screen-two-factor .tf-app .tf-dl{color:#FFB800;flex:0 0 auto}
+#app .screen#screen-two-factor .tf-foot-note{color:#9A9996;font-size:13.5px;text-align:center;margin:18px 0 12px}
+#app .screen#screen-two-factor .tf-timeline{list-style:none;margin:0;padding:0}
+#app .screen#screen-two-factor .tf-tl{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#app .screen#screen-two-factor .tf-tl:last-child{border-bottom:none}
+#app .screen#screen-two-factor .tf-tl-num{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1.5px solid #FFB800;color:#FFB800;display:grid;place-items:center;font-weight:800;font-size:13px;margin-top:2px}
+#app .screen#screen-two-factor .tf-tl-body{flex:1;min-width:0}
+#app .screen#screen-two-factor .tf-tl-body h3{font-size:15.5px;font-weight:800;margin:0 0 6px;color:#fff}
+#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:13.5px;line-height:1.65;margin:0 0 10px}
+#app .screen#screen-two-factor .tf-plus{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#000}
+#app .screen#screen-two-factor .tf-ok{display:block;width:104px;height:104px;margin:16px auto 18px}
+#app .screen#screen-two-factor .tf-pw{width:100%;box-sizing:border-box;background:#000;border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:14px;font-size:15px}
+#app .screen#screen-two-factor .tf-pw:focus{outline:none;border:2px solid #F0B90B}
+
 
 
 /* Login: pure-black theme only; layout, text and behaviour unchanged. */
@@ -3802,29 +3828,82 @@ try{
 <section class="screen" id="screen-two-factor" aria-labelledby="twoFactorTitle">
   <div class="page-head">
     <button class="back-btn" data-back aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
-    <h1 id="twoFactorTitle" tabindex="-1">التحقق بخطوتين</h1>
+    <h1 id="twoFactorTitle" tabindex="-1">إدارة المصادقة</h1>
   </div>
   <div class="form-card">
     <div class="form-msg" id="twoFactorMsg" role="alert"></div>
     <div class="tf-status"><span>التحقق بخطوتين</span><b id="twoFactorStatus">جارٍ التحقق من حالة التحقق بخطوتين…</b></div>
-    <div id="twoFactorOff">
-      <p class="tf-help">فعّل التحقق بخطوتين لحماية حسابك. بعد تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.</p>
-      <button class="btn btn-primary" type="button" id="twoFactorStart">تفعيل التحقق بخطوتين</button>
+
+    <div class="tf-page" data-tf-page="intro" id="twoFactorOff">
+      <svg class="tf-hero" viewBox="0 0 48 48" aria-hidden="true"><g stroke-width="7" stroke-linecap="round"><path d="M24 24L24 5" stroke="#4285f4"/><path d="M24 24L41 34" stroke="#ea4335"/><path d="M24 24L7 34" stroke="#fbbc05"/><path d="M24 24L41 14" stroke="#34a853"/><path d="M24 24L24 43" stroke="#ea4335"/><path d="M24 24L7 14" stroke="#4285f4"/></g></svg>
+      <h2 class="tf-h1">إعداد المصادقة الثنائية</h2>
+      <p class="tf-lead">يولّد تطبيق المصادقة رمزًا جديدًا كل 30 ثانية. استخدمه للتحقق عند تسجيل الدخول.</p>
+      <button class="btn btn-primary" type="button" id="twoFactorStart">بدء الإعداد</button>
     </div>
-    <form id="twoFactorEnrollForm" novalidate hidden>
-      <p class="tf-help">امسح رمز QR بتطبيق المصادقة، ثم أدخل الرمز المكوّن من 6 أرقام لتأكيد التفعيل.</p>
-      <img class="tf-qr" id="twoFactorQr" alt="رمز QR">
-      <div class="field"><label>المفتاح اليدوي</label>
-        <div class="tf-secret"><code class="copyable" id="twoFactorSecret"></code>
-        <button type="button" class="dep-copy" id="twoFactorSecretCopy" aria-label="نسخ المفتاح">⧉</button></div>
+
+    <form class="tf-page" data-tf-page="password" id="twoFactorPasswordForm" novalidate hidden>
+      <h2 class="tf-h2">تأكيد هويتك</h2>
+      <p class="tf-help">أدخل كلمة مرور حسابك لبدء الإعداد. لا تشاركها مع أي شخص.</p>
+      <div class="field" data-field="password"><label for="twoFactorPassword">كلمة المرور الحالية</label>
+        <input class="tf-pw" id="twoFactorPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة مرور حسابك">
+        <p class="field-error">أدخل كلمة المرور</p>
       </div>
+      <p class="tf-help" id="twoFactorCreating" hidden>جارٍ إنشاء المفتاح بأمان...</p>
+      <button class="btn btn-primary" type="submit" id="twoFactorPasswordNext">متابعة</button>
+    </form>
+
+    <div class="tf-page" data-tf-page="download" hidden>
+      <p class="tf-step">1 <span>/ 3</span></p>
+      <h2 class="tf-h2">ثبّت تطبيق مصادقة</h2>
+      <p class="tf-help">اختر تطبيقًا لإعداد رموز التحقق. يتوفر Google Authenticator وMicrosoft Authenticator.</p>
+      <a class="tf-app" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g stroke-width="8" stroke-linecap="round"><path d="M24 24L24 6" stroke="#4285f4"/><path d="M24 24L40 33" stroke="#ea4335"/><path d="M24 24L8 33" stroke="#fbbc05"/></g><path d="M24 24L40 15" stroke="#34a853" stroke-width="8" stroke-linecap="round"/><path d="M24 24L24 42" stroke="#ea4335" stroke-width="8" stroke-linecap="round"/><path d="M24 24L8 15" stroke="#4285f4" stroke-width="8" stroke-linecap="round"/></svg><strong dir="ltr">Google Authenticator</strong><svg class="tf-dl" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+      <a class="tf-app" href="https://play.google.com/store/apps/details?id=com.azure.authenticator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 4c-7 0-12 5-12 11v4h-2v20c0 3 2 5 5 5h18c3 0 5-2 5-5V19h-2v-4c0-6-5-11-12-11z" fill="#1d6fe0"/><circle cx="24" cy="27" r="5" fill="#53c1f5"/><path d="M15 39c1-6 5-8 9-8s8 2 9 8z" fill="#53c1f5"/></svg><strong dir="ltr">Microsoft Authenticator</strong><svg class="tf-dl" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+      <p class="tf-foot-note">هل ثبّت التطبيق؟ اضغط «التالي».</p>
+      <button class="btn btn-primary" type="button" id="twoFactorDownloadNext">التالي</button>
+    </div>
+
+    <div class="tf-page" data-tf-page="connect" hidden>
+      <p class="tf-step">2 <span>/ 3</span></p>
+      <ol class="tf-timeline">
+        <li class="tf-tl"><span class="tf-tl-num">1</span><div class="tf-tl-body">
+          <h3>امسح رمز QR أو انسخ مفتاح الإعداد</h3>
+          <p>احتفظ بالمفتاح في مكان آمن لاستعادة الإعداد عند تغيير جهازك.</p>
+          <div class="tf-secret"><code class="copyable" id="twoFactorSecret"></code>
+          <button type="button" class="dep-copy" id="twoFactorSecretCopy" aria-label="نسخ المفتاح">نسخ ⧉</button></div>
+          <img class="tf-qr" id="twoFactorQr" alt="رمز QR لإعداد المصادقة الثنائية">
+        </div></li>
+        <li class="tf-tl"><span class="tf-tl-num">2</span><div class="tf-tl-body">
+          <h3>أضف حسابك إلى تطبيق المصادقة</h3>
+          <p>اضغط +، ثم امسح رمز QR أو أدخل مفتاح الإعداد يدويًا.</p>
+          <span class="tf-plus"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 4v9" stroke="#ea4335" stroke-width="5" stroke-linecap="round"/><path d="M28 16h-9" stroke="#4285f4" stroke-width="5" stroke-linecap="round"/><path d="M16 28v-9" stroke="#34a853" stroke-width="5" stroke-linecap="round"/><path d="M4 16h9" stroke="#fbbc05" stroke-width="5" stroke-linecap="round"/></svg></span>
+        </div></li>
+        <li class="tf-tl"><span class="tf-tl-num">3</span><div class="tf-tl-body">
+          <h3>ارجع إلى Madar وأدخل الرمز</h3>
+          <p>اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق.</p>
+        </div></li>
+      </ol>
+      <button class="btn btn-primary" type="button" id="twoFactorConnectNext">التالي</button>
+    </div>
+
+    <form class="tf-page" data-tf-page="verify" id="twoFactorEnrollForm" novalidate hidden>
+      <p class="tf-step">3 <span>/ 3</span></p>
+      <h2 class="tf-h2">التحقق من الإعداد</h2>
+      <p class="tf-help">أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة. يتجدد الرمز كل 30 ثانية.</p>
       <div class="field" data-field="code"><label>رمز تطبيق المصادقة</label>
         <div class="code-boxes tf-code-boxes" id="twoFactorEnrollBoxes"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"></div>
         <p class="field-error">أدخل الرمز المكوّن من 6 أرقام</p>
       </div>
-      <button class="btn btn-primary" type="submit" id="twoFactorConfirm">تأكيد التفعيل</button>
+      <button class="btn btn-primary" type="submit" id="twoFactorConfirm" disabled>تفعيل المصادقة</button>
     </form>
-    <form id="twoFactorDisableForm" novalidate hidden>
+
+    <div class="tf-page" data-tf-page="success" hidden>
+      <svg class="tf-ok" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="#FFB800" stroke-width="6"/><path d="M40 62l14 14 28-32" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2 class="tf-h1">تم تفعيل المصادقة الثنائية</h2>
+      <p class="tf-lead">استخدم رمز التطبيق عند تسجيل الدخول إلى حسابك.</p>
+      <button class="btn btn-primary" type="button" id="twoFactorDone">تم</button>
+    </div>
+
+    <form class="tf-page" data-tf-page="enabled" id="twoFactorDisableForm" novalidate hidden>
       <p class="tf-help">التحقق بخطوتين مفعّل على حسابك. عند تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.</p>
       <p class="tf-help">لإيقاف التحقق بخطوتين، أدخل رمزًا حاليًا من تطبيق المصادقة.</p>
       <div class="field" data-field="code"><label>رمز تطبيق المصادقة</label>
@@ -4709,6 +4788,21 @@ async function api(action, payload) {
         const verified = (await sbMfaFactors(session)).find(f => f.status === 'verified');
         return { ok: true, enabled: !!verified };
       }
+      case 'twoFactorVerifyPassword': {
+        const session = await sbValidSession(payload.session_token);
+        const user = await sbAuthReq('GET', '/user', null, session.access_token);
+        if (!user || !user.email) throw sbError('SESSION_EXPIRED', 'انتهت الجلسة، سجّل الدخول مجددًا.');
+        try {
+          const fresh = await sbAuth('/token?grant_type=password', {
+            email: String(user.email).trim().toLowerCase(), password: String(payload.password || '')
+          });
+          if (!fresh.user || fresh.user.id !== user.id) throw sbError('INVALID_CREDENTIALS', 'كلمة المرور غير صحيحة.');
+        } catch (e) {
+          if (e && e.code === 'INVALID_CREDENTIALS') throw sbError('INVALID_CREDENTIALS', 'كلمة المرور غير صحيحة.');
+          throw e;
+        }
+        return { ok: true };
+      }
       case 'twoFactorEnroll': {
         const session = await sbValidSession(payload.session_token);
         const factors = await sbMfaFactors(session);
@@ -5138,6 +5232,7 @@ function showScreen(id, push) {
 }
 function goBack() {
   if (state.screen === 'kyc' && window.__madarKycBack && window.__madarKycBack()) return;
+  if (state.screen === 'two-factor' && window.__madarTfBack && window.__madarTfBack()) return;
   if (closeCoinPicker()) return;
   const gp = $('#googlePendingBackdrop');
   if (gp && !gp.hidden) { closeGooglePending(); return; }
@@ -6954,34 +7049,64 @@ function tfFocus(id) { const b = tfBoxes(id)[0]; if (b) setTimeout(() => b.focus
     });
   });
 });
+let tfCurrentPage = 'intro';
+const TF_PAGE_ORDER = ['intro', 'password', 'download', 'connect', 'verify', 'success'];
+function tfShowPage(page) {
+  tfCurrentPage = page;
+  document.querySelectorAll('#screen-two-factor [data-tf-page]').forEach(el => {
+    el.hidden = el.dataset.tfPage !== page;
+  });
+  window.scrollTo({ top: 0 });
+}
+window.__madarTfBack = function() {
+  if (state.screen !== 'two-factor') return false;
+  const i = TF_PAGE_ORDER.indexOf(tfCurrentPage);
+  if (i > 0 && tfCurrentPage !== 'success') { tfShowPage(TF_PAGE_ORDER[i - 1]); return true; }
+  return false;
+};
 function renderTwoFactorStatus(enabled) {
   $('#twoFactorStatus').textContent = enabled ? 'مفعّل' : 'غير مفعّل';
   const menu = $('#twoFactorMenuStatus');
   if (menu) menu.textContent = enabled ? 'الحالة: مفعّل' : 'الحالة: غير مفعّل';
-  $('#twoFactorOff').hidden = enabled;
-  $('#twoFactorDisableForm').hidden = !enabled;
-  if (enabled) $('#twoFactorEnrollForm').hidden = true;
+  if (tfCurrentPage !== 'success') tfShowPage(enabled ? 'enabled' : 'intro');
 }
 async function loadTwoFactorStatus() {
   if (!state.sessionToken) return;
   const data = await api('twoFactorStatus', { session_token: state.sessionToken });
   renderTwoFactorStatus(!!data.enabled);
 }
-$('#twoFactorStart').addEventListener('click', async () => {
-  const btn = $('#twoFactorStart');
-  clearMsg('twoFactorMsg'); setLoading(btn, true);
+$('#twoFactorStart').addEventListener('click', () => {
+  clearMsg('twoFactorMsg');
+  $('#twoFactorPassword').value = '';
+  tfShowPage('password');
+  setTimeout(() => $('#twoFactorPassword').focus({ preventScroll: true }), 60);
+});
+$('#twoFactorPasswordForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target; clearMsg('twoFactorMsg');
+  const password = $('#twoFactorPassword').value;
+  if (!markField(form, 'password', !!password)) return;
+  const btn = $('#twoFactorPasswordNext'); setLoading(btn, true);
+  $('#twoFactorCreating').hidden = false;
   try {
+    await api('twoFactorVerifyPassword', { session_token: state.sessionToken, password });
     const data = await api('twoFactorEnroll', { session_token: state.sessionToken });
     twoFactorEnrollId = data.factor_id;
     $('#twoFactorQr').src = data.qr_code || '';
     $('#twoFactorSecret').textContent = data.secret || '';
-    $('#twoFactorOff').hidden = true;
-    $('#twoFactorEnrollForm').hidden = false;
-    tfClear('twoFactorEnrollBoxes'); tfFocus('twoFactorEnrollBoxes');
+    $('#twoFactorPassword').value = '';
+    tfClear('twoFactorEnrollBoxes');
+    tfShowPage('download');
   } catch (err) {
-    setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'تعذر تفعيل التحقق بخطوتين. حاول مجددًا.'));
-  } finally { setLoading(btn, false); }
+    setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'كلمة المرور غير صحيحة.'));
+  } finally { setLoading(btn, false); $('#twoFactorCreating').hidden = true; }
 });
+$('#twoFactorDownloadNext').addEventListener('click', () => tfShowPage('connect'));
+$('#twoFactorConnectNext').addEventListener('click', () => { tfShowPage('verify'); tfFocus('twoFactorEnrollBoxes'); });
+$('#twoFactorDone').addEventListener('click', () => { tfShowPage('enabled'); });
+document.querySelectorAll('.tf-enroll-box').forEach(b => b.addEventListener('input', () => {
+  $('#twoFactorConfirm').disabled = tfCode('twoFactorEnrollBoxes').length !== 6;
+}));
 $('#twoFactorSecretCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#twoFactorSecret').textContent); toast('تم نسخ المفتاح.'); } catch (e) {}
 });
@@ -6995,8 +7120,10 @@ $('#twoFactorEnrollForm').addEventListener('submit', async e => {
     const data = await api('twoFactorConfirm', { session_token: state.sessionToken, factor_id: twoFactorEnrollId, code });
     if (data.session_token) { state.sessionToken = data.session_token; saveSessionToken(data.session_token); }
     twoFactorEnrollId = ''; tfClear('twoFactorEnrollBoxes');
-    renderTwoFactorStatus(true);
-    setMsg('twoFactorMsg', 'success', 'تم تفعيل التحقق بخطوتين.');
+    $('#twoFactorStatus').textContent = 'مفعّل';
+    const menu = $('#twoFactorMenuStatus');
+    if (menu) menu.textContent = 'الحالة: مفعّل';
+    tfShowPage('success');
   } catch (err) {
     setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'رمز التحقق غير صحيح أو منتهٍ. حاول مجددًا.'));
   } finally { setLoading(btn, false); }
@@ -7011,6 +7138,7 @@ $('#twoFactorDisableForm').addEventListener('submit', async e => {
     const data = await api('twoFactorDisable', { session_token: state.sessionToken, code });
     if (data.session_token) { state.sessionToken = data.session_token; saveSessionToken(data.session_token); }
     tfClear('twoFactorDisableBoxes');
+    tfCurrentPage = 'intro';
     renderTwoFactorStatus(false);
     setMsg('twoFactorMsg', 'success', 'تم إيقاف التحقق بخطوتين.');
   } catch (err) {
@@ -9529,6 +9657,8 @@ MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"أضف الوجه الأمامي أولاً": ["Add the front side first", "Añade primero el frente", "Ajoutez d'abord le recto", "Füge zuerst die Vorderseite hinzu", "Önce ön yüzü ekle", "Сначала добавьте лицевую сторону", "Adicione primeiro a frente", "请先添加正面", "पहले सामने वाला भाग जोड़ें", "پہلے سامنے والا رخ شامل کریں"], "أضف الوجه الخلفي أولاً": ["Add the back side first", "Añade primero el reverso", "Ajoutez d'abord le verso", "Füge zuerst die Rückseite hinzu", "Önce arka yüzü ekle", "Сначала добавьте обратную сторону", "Adicione primeiro o verso", "请先添加背面", "पहले पीछे वाला भाग जोड़ें", "پہلے پچھلا رخ شامل کریں"], "أضف صفحة البيانات أولاً": ["Add the data page first", "Añade primero la página de datos", "Ajoutez d'abord la page des données", "Füge zuerst die Datenseite hinzu", "Önce veri sayfasını ekle", "Сначала добавьте страницу с данными", "Adicione primeiro a página de dados", "请先添加数据页", "पहले डेटा पेज जोड़ें", "پہلے ڈیٹا صفحہ شامل کریں"], "أضف صور الوثيقة أولاً": ["Add the document photos first", "Añade primero las fotos del documento", "Ajoutez d'abord les photos du document", "Füge zuerst die Dokumentfotos hinzu", "Önce belge fotoğraflarını ekle", "Сначала добавьте фото документа", "Adicione primeiro as fotos do documento", "请先添加证件照片", "पहले दस्तावेज़ की तस्वीरें जोड़ें", "پہلے دستاویز کی تصاویر شامل کریں"], "التقاط بالكاميرا": ["Take with camera", "Tomar con la cámara", "Prendre avec l'appareil photo", "Mit Kamera aufnehmen", "Kamerayla çek", "Сфотографировать камерой", "Tirar com a câmera", "用相机拍摄", "कैमरे से फोटो लें", "کیمرے سے تصویر لیں"], "اختيار من المعرض": ["Choose from gallery", "Elegir de la galería", "Choisir dans la galerie", "Aus Galerie auswählen", "Galeriden seç", "Выбрать из галереи", "Escolher da galeria", "从相册选择", "गैलरी से चुनें", "گیلری سے منتخب کریں"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"الحد الأقصى 10 ميغا للصورة": ["Maximum 10 MB per photo", "Máximo 10 MB por foto", "10 Mo maximum par photo", "Maximal 10 MB pro Foto", "Foto başına en fazla 10 MB", "Максимум 10 МБ на фото", "Máximo de 10 MB por foto", "每张照片最大 10 MB", "प्रति तस्वीर अधिकतम 10 MB", "فی تصویر زیادہ سے زیادہ 10 MB"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"جارٍ إرسال الوثيقة...": ["Sending your document...", "Enviando tu documento...", "Envoi de votre document...", "Dokument wird gesendet...", "Belgeniz gönderiliyor...", "Отправка документа...", "Enviando seu documento...", "正在发送证件...", "दस्तावेज़ भेजा जा रहा है...", "دستاویز بھیجی جا رہی ہے..."], "لا تغلق التطبيق حتى يكتمل الإرسال": ["Do not close the app until sending is complete", "No cierres la app hasta completar el envío", "Ne fermez pas l'application avant la fin de l'envoi", "Schließen Sie die App nicht, bis der Versand abgeschlossen ist", "Gönderim tamamlanana kadar uygulamayı kapatmayın", "Не закрывайте приложение до завершения отправки", "Não feche o app até o envio terminar", "发送完成前请勿关闭应用", "भेजना पूरा होने तक ऐप बंद न करें", "بھیجنا مکمل ہونے تک ایپ بند نہ کریں"], "جارٍ الإرسال": ["Sending", "Enviando", "Envoi en cours", "Wird gesendet", "Gönderiliyor", "Отправка", "Enviando", "发送中", "भेजा जा रहा है", "بھیجا جا رہا ہے"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"إعداد المصادقة الثنائية": ["Set up two-factor authentication", "Configurar la verificación en dos pasos", "Configurer la validation en deux étapes", "Zwei-Faktor-Authentifizierung einrichten", "İki adımlı doğrulamayı ayarla", "Настройка двухэтапной проверки", "Configurar a verificação em duas etapas", "设置两步验证", "दो-चरण सत्यापन सेट करें", "دو مرحلہ تصدیق ترتیب دیں"], "يولّد تطبيق المصادقة رمزًا جديدًا كل 30 ثانية. استخدمه للتحقق عند تسجيل الدخول.": ["The authenticator app generates a new code every 30 seconds. Use it to verify when you sign in.", "La aplicación de autenticación genera un código nuevo cada 30 segundos. Úsalo para verificar al iniciar sesión.", "L'application d'authentification génère un nouveau code toutes les 30 secondes. Utilisez-le pour vous vérifier lors de la connexion.", "Die Authenticator-App erzeugt alle 30 Sekunden einen neuen Code. Verwende ihn zur Bestätigung bei der Anmeldung.", "Kimlik doğrulama uygulaması her 30 saniyede yeni bir kod üretir. Giriş yaparken doğrulamak için kullan.", "Приложение-аутентификатор создаёт новый код каждые 30 секунд. Используйте его для проверки при входе.", "O aplicativo autenticador gera um novo código a cada 30 segundos. Use-o para verificar ao entrar.", "身份验证器应用每 30 秒生成一个新代码。登录时用它进行验证。", "प्रमाणक ऐप हर 30 सेकंड में नया कोड बनाता है। लॉगिन करते समय सत्यापन के लिए इसका उपयोग करें।", "تصدیق ایپ ہر 30 سیکنڈ میں نیا کوڈ بناتی ہے۔ لاگ ان کے وقت تصدیق کے لیے اسے استعمال کریں۔"], "بدء الإعداد": ["Start setup", "Iniciar configuración", "Commencer la configuration", "Einrichtung starten", "Kuruluma başla", "Начать настройку", "Iniciar configuração", "开始设置", "सेटअप शुरू करें", "ترتیب شروع کریں"], "تأكيد هويتك": ["Confirm your identity", "Confirma tu identidad", "Confirmez votre identité", "Bestätige deine Identität", "Kimliğini doğrula", "Подтвердите свою личность", "Confirme sua identidade", "确认您的身份", "अपनी पहचान की पुष्टि करें", "اپنی شناخت کی تصدیق کریں"], "أدخل كلمة مرور حسابك لبدء الإعداد. لا تشاركها مع أي شخص.": ["Enter your account password to start setup. Do not share it with anyone.", "Introduce la contraseña de tu cuenta para iniciar la configuración. No la compartas con nadie.", "Saisissez le mot de passe de votre compte pour commencer la configuration. Ne le partagez avec personne.", "Gib dein Kontopasswort ein, um die Einrichtung zu starten. Teile es mit niemandem.", "Kuruluma başlamak için hesap şifreni gir. Kimseyle paylaşma.", "Введите пароль аккаунта, чтобы начать настройку. Никому его не сообщайте.", "Digite a senha da sua conta para iniciar a configuração. Não a compartilhe com ninguém.", "输入您的账户密码以开始设置。不要与任何人分享。", "सेटअप शुरू करने के लिए अपने खाते का पासवर्ड डालें। इसे किसी के साथ साझा न करें।", "ترتیب شروع کرنے کے لیے اپنے اکاؤنٹ کا پاس ورڈ درج کریں۔ اسے کسی کے ساتھ شیئر نہ کریں۔"], "أدخل كلمة مرور حسابك": ["Enter your account password", "Introduce la contraseña de tu cuenta", "Saisissez le mot de passe de votre compte", "Gib dein Kontopasswort ein", "Hesap şifreni gir", "Введите пароль аккаунта", "Digite a senha da sua conta", "输入您的账户密码", "अपने खाते का पासवर्ड डालें", "اپنے اکاؤنٹ کا پاس ورڈ درج کریں"], "أدخل كلمة المرور": ["Enter the password", "Introduce la contraseña", "Saisissez le mot de passe", "Gib das Passwort ein", "Şifreyi gir", "Введите пароль", "Digite a senha", "输入密码", "पासवर्ड डालें", "پاس ورڈ درج کریں"], "كلمة المرور غير صحيحة.": ["Incorrect password.", "Contraseña incorrecta.", "Mot de passe incorrect.", "Falsches Passwort.", "Şifre yanlış.", "Неверный пароль.", "Senha incorreta.", "密码不正确。", "गलत पासवर्ड।", "پاس ورڈ غلط ہے۔"], "تنزيل تطبيق المصادقة": ["Download the authenticator app", "Descarga la aplicación de autenticación", "Téléchargez l'application d'authentification", "Authenticator-App herunterladen", "Kimlik doğrulama uygulamasını indir", "Скачайте приложение-аутентификатор", "Baixe o aplicativo autenticador", "下载身份验证器应用", "प्रमाणक ऐप डाउनलोड करें", "تصدیق ایپ ڈاؤن لوڈ کریں"], "نوصي بتنزيل أحد التطبيقات أدناه. إذا كان تطبيق Google Authenticator غير متاح، فيرجى تجربة Microsoft Authenticator.": ["We recommend downloading one of the apps below. If Google Authenticator is unavailable, try Microsoft Authenticator.", "Recomendamos descargar una de las aplicaciones siguientes. Si Google Authenticator no está disponible, prueba Microsoft Authenticator.", "Nous recommandons de télécharger l'une des applications ci-dessous. Si Google Authenticator n'est pas disponible, essayez Microsoft Authenticator.", "Wir empfehlen, eine der unten stehenden Apps herunterzuladen. Wenn Google Authenticator nicht verfügbar ist, versuche Microsoft Authenticator.", "Aşağıdaki uygulamalardan birini indirmeni öneririz. Google Authenticator kullanılamıyorsa Microsoft Authenticator'ı dene.", "Рекомендуем скачать одно из приложений ниже. Если Google Authenticator недоступен, попробуйте Microsoft Authenticator.", "Recomendamos baixar um dos aplicativos abaixo. Se o Google Authenticator não estiver disponível, tente o Microsoft Authenticator.", "建议下载以下应用之一。如果 Google Authenticator 不可用，请尝试 Microsoft Authenticator。", "नीचे दिए गए ऐप्स में से एक डाउनलोड करने की सलाह देते हैं। यदि Google Authenticator उपलब्ध नहीं है, तो Microsoft Authenticator आज़माएँ।", "ہم نیچے دی گئی ایپس میں سے ایک ڈاؤن لوڈ کرنے کی تجویز دیتے ہیں۔ اگر Google Authenticator دستیاب نہ ہو تو Microsoft Authenticator آزمائیں۔"], "هل ثبّت التطبيق؟ اضغط «التالي».": ["Installed the app? Tap “Next”.", "¿Instalaste la aplicación? Toca «Siguiente».", "Application installée ? Touchez « Suivant ».", "App installiert? Tippe auf „Weiter“.", "Uygulamayı kurdun mu? «İleri»ye dokun.", "Установили приложение? Нажмите «Далее».", "Instalou o aplicativo? Toque em “Avançar”.", "已安装应用？点按“下一步”。", "ऐप इंस्टॉल कर लिया? «आगे» दबाएँ।", "ایپ انسٹال کر لی؟ «اگلا» دبائیں۔"], "امسح رمز QR أو انسخ مفتاح الإعداد": ["Scan the QR code or copy the setup key", "Escanea el código QR o copia la clave de configuración", "Scannez le code QR ou copiez la clé de configuration", "QR-Code scannen oder Einrichtungsschlüssel kopieren", "QR kodunu tara veya kurulum anahtarını kopyala", "Отсканируйте QR-код или скопируйте ключ настройки", "Escaneie o código QR ou copie a chave de configuração", "扫描二维码或复制设置密钥", "QR कोड स्कैन करें या सेटअप कुंजी कॉपी करें", "QR کوڈ اسکین کریں یا سیٹ اپ کلید کاپی کریں"], "احتفظ بالمفتاح في مكان آمن لاستعادة الإعداد عند تغيير جهازك.": ["Keep the key in a safe place to restore setup when you change your device.", "Guarda la clave en un lugar seguro para restaurar la configuración al cambiar de dispositivo.", "Conservez la clé en lieu sûr pour restaurer la configuration si vous changez d'appareil.", "Bewahre den Schlüssel an einem sicheren Ort auf, um die Einrichtung bei einem Gerätewechsel wiederherzustellen.", "Cihazını değiştirdiğinde kurulumu geri yüklemek için anahtarı güvenli bir yerde sakla.", "Храните ключ в безопасном месте, чтобы восстановить настройку при смене устройства.", "Guarde a chave em um lugar seguro para restaurar a configuração ao trocar de aparelho.", "将密钥保存在安全的地方，以便更换设备时恢复设置。", "डिवाइस बदलने पर सेटअप बहाल करने के लिए कुंजी को सुरक्षित स्थान पर रखें।", "ڈیوائس بدلنے پر ترتیب بحال کرنے کے لیے کلید کو محفوظ جگہ رکھیں۔"], "رمز QR لإعداد المصادقة الثنائية": ["QR code for two-factor setup", "Código QR para configurar la verificación en dos pasos", "Code QR de configuration de la validation en deux étapes", "QR-Code für die Zwei-Faktor-Einrichtung", "İki adımlı kurulum için QR kodu", "QR-код для настройки двухэтапной проверки", "Código QR para configurar a verificação em duas etapas", "两步验证设置二维码", "दो-चरण सेटअप के लिए QR कोड", "دو مرحلہ ترتیب کے لیے QR کوڈ"], "أضف حسابك إلى تطبيق المصادقة": ["Add your account to the authenticator app", "Añade tu cuenta a la aplicación de autenticación", "Ajoutez votre compte à l'application d'authentification", "Füge dein Konto zur Authenticator-App hinzu", "Hesabını kimlik doğrulama uygulamasına ekle", "Добавьте аккаунт в приложение-аутентификатор", "Adicione sua conta ao aplicativo autenticador", "将您的账户添加到身份验证器应用", "अपना खाता प्रमाणक ऐप में जोड़ें", "اپنا اکاؤنٹ تصدیق ایپ میں شامل کریں"], "اضغط +، ثم امسح رمز QR أو أدخل مفتاح الإعداد يدويًا.": ["Tap +, then scan the QR code or enter the setup key manually.", "Toca +, luego escanea el código QR o introduce la clave de configuración manualmente.", "Touchez +, puis scannez le code QR ou saisissez la clé de configuration manuellement.", "Tippe auf +, scanne dann den QR-Code oder gib den Einrichtungsschlüssel manuell ein.", "+'ya dokun, sonra QR kodunu tara veya kurulum anahtarını elle gir.", "Нажмите +, затем отсканируйте QR-код или введите ключ настройки вручную.", "Toque em +, depois escaneie o código QR ou digite a chave de configuração manualmente.", "点按 +，然后扫描二维码或手动输入设置密钥。", "+ दबाएँ, फिर QR कोड स्कैन करें या सेटअप कुंजी स्वयं डालें۔", "+ دبائیں، پھر QR کوڈ اسکین کریں یا سیٹ اپ کلید دستی طور پر درج کریں۔"], "ارجع إلى Madar وأدخل الرمز": ["Return to Madar and enter the code", "Vuelve a Madar e introduce el código", "Revenez à Madar et saisissez le code", "Kehre zu Madar zurück und gib den Code ein", "Madar'a dön ve kodu gir", "Вернитесь в Madar и введите код", "Volte ao Madar e digite o código", "返回 Madar 并输入代码", "Madar पर वापस जाएँ और कोड डालें", "Madar پر واپس جائیں اور کوڈ درج کریں"], "اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق.": ["Type the 6-digit code shown in the app.", "Escribe el código de 6 dígitos que se muestra en la aplicación.", "Saisissez le code à 6 chiffres affiché dans l'application.", "Gib den 6-stelligen Code aus der App ein.", "Uygulamada gösterilen 6 haneli kodu yaz.", "Введите 6-значный код, показанный в приложении.", "Digite o código de 6 dígitos mostrado no aplicativo.", "输入应用中显示的 6 位代码。", "ऐप में दिखाया गया 6 अंकों का कोड लिखें।", "ایپ میں دکھایا گیا 6 ہندسوں کا کوڈ لکھیں۔"], "التحقق من الربط": ["Verify the link", "Verificar la vinculación", "Vérifier la liaison", "Verknüpfung bestätigen", "Bağlantıyı doğrula", "Проверка привязки", "Verificar o vínculo", "验证绑定", "लिंक सत्यापित करें", "ربط کی تصدیق"], "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة. يتجدد الرمز كل 30 ثانية.": ["Enter the 6-digit code from the authenticator app. The code refreshes every 30 seconds.", "Introduce el código de 6 dígitos de la aplicación de autenticación. El código se renueva cada 30 segundos.", "Saisissez le code à 6 chiffres de l'application d'authentification. Le code se renouvelle toutes les 30 secondes.", "Gib den 6-stelligen Code aus der Authenticator-App ein. Der Code erneuert sich alle 30 Sekunden.", "Kimlik doğrulama uygulamasındaki 6 haneli kodu gir. Kod her 30 saniyede yenilenir.", "Введите 6-значный код из приложения-аутентификатора. Код обновляется каждые 30 секунд.", "Digite o código de 6 dígitos do aplicativo autenticador. O código é renovado a cada 30 segundos.", "输入身份验证器应用中的 6 位代码。代码每 30 秒刷新一次。", "प्रमाणक ऐप से 6 अंकों का कोड डालें। कोड हर 30 सेकंड में बदलता है।", "تصدیق ایپ سے 6 ہندسوں کا کوڈ درج کریں۔ کوڈ ہر 30 سیکنڈ میں نیا ہوتا ہے۔"], "تفعيل المصادقة": ["Enable authentication", "Activar la autenticación", "Activer l'authentification", "Authentifizierung aktivieren", "Kimlik doğrulamayı etkinleştir", "Включить аутентификацию", "Ativar a autenticação", "启用验证", "प्रमाणीकरण सक्रिय करें", "تصدیق فعال کریں"], "استخدم رمز التطبيق عند تسجيل الدخول إلى حسابك.": ["Use the app code when signing in to your account.", "Usa el código de la aplicación al iniciar sesión en tu cuenta.", "Utilisez le code de l'application lors de la connexion à votre compte.", "Verwende den App-Code bei der Anmeldung in deinem Konto.", "Hesabına giriş yaparken uygulama kodunu kullan.", "Используйте код из приложения при входе в аккаунт.", "Use o código do aplicativo ao entrar na sua conta.", "登录账户时使用应用代码。", "अपने खाते में लॉगिन करते समय ऐप कोड का उपयोग करें।", "اپنے اکاؤنٹ میں لاگ ان کرتے وقت ایپ کوڈ استعمال کریں۔"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"إدارة المصادقة": ["Manage authentication", "Gestionar la autenticación", "Gérer l'authentification", "Authentifizierung verwalten", "Kimlik doğrulamayı yönet", "Управление аутентификацией", "Gerenciar autenticação", "管理验证", "प्रमाणीकरण प्रबंधित करें", "تصدیق کا انتظام"], "كلمة المرور الحالية": ["Current password", "Contraseña actual", "Mot de passe actuel", "Aktuelles Passwort", "Mevcut şifre", "Текущий пароль", "Senha atual", "当前密码", "वर्तमान पासवर्ड", "موجودہ پاس ورڈ"], "جارٍ إنشاء المفتاح بأمان...": ["Creating the key securely...", "Creando la clave de forma segura...", "Création sécurisée de la clé...", "Schlüssel wird sicher erstellt...", "Anahtar güvenle oluşturuluyor...", "Безопасное создание ключа...", "Criando a chave com segurança...", "正在安全创建密钥...", "कुंजी सुरक्षित रूप से बनाई जा रही है...", "کلید محفوظ طریقے سے بنائی جا رہی ہے..."], "ثبّت تطبيق مصادقة": ["Install an authenticator app", "Instala una aplicación de autenticación", "Installez une application d'authentification", "Authenticator-App installieren", "Bir kimlik doğrulama uygulaması kur", "Установите приложение-аутентификатор", "Instale um aplicativo autenticador", "安装身份验证器应用", "प्रमाणक ऐप इंस्टॉल करें", "تصدیق ایپ انسٹال کریں"], "اختر تطبيقًا لإعداد رموز التحقق. يتوفر Google Authenticator وMicrosoft Authenticator.": ["Choose an app to set up verification codes. Google Authenticator and Microsoft Authenticator are available.", "Elige una aplicación para configurar los códigos de verificación. Están disponibles Google Authenticator y Microsoft Authenticator.", "Choisissez une application pour configurer les codes de vérification. Google Authenticator et Microsoft Authenticator sont disponibles.", "Wähle eine App zum Einrichten der Bestätigungscodes. Google Authenticator und Microsoft Authenticator sind verfügbar.", "Doğrulama kodlarını ayarlamak için bir uygulama seç. Google Authenticator ve Microsoft Authenticator kullanılabilir.", "Выберите приложение для настройки кодов подтверждения. Доступны Google Authenticator и Microsoft Authenticator.", "Escolha um aplicativo para configurar os códigos de verificação. Google Authenticator e Microsoft Authenticator estão disponíveis.", "选择一个应用来设置验证码。可使用 Google Authenticator 和 Microsoft Authenticator。", "सत्यापन कोड सेट करने के लिए ऐप चुनें। Google Authenticator और Microsoft Authenticator उपलब्ध हैं।", "تصدیقی کوڈ ترتیب دینے کے لیے ایپ منتخب کریں۔ Google Authenticator اور Microsoft Authenticator دستیاب ہیں۔"], "التحقق من الإعداد": ["Verify setup", "Verificar la configuración", "Vérifier la configuration", "Einrichtung bestätigen", "Kurulumu doğrula", "Проверка настройки", "Verificar a configuração", "验证设置", "सेटअप सत्यापित करें", "ترتیب کی تصدیق"], "نسخ": ["Copy", "Copiar", "Copier", "Kopieren", "Kopyala", "Копировать", "Copiar", "复制", "कॉपी", "کاپی"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 var cur='ar';
 function tr(s){ if(cur==='ar'||s==null) return s; var i=MAP[s]; return i==null?s:(DATA.t[cur][i]||s); }
