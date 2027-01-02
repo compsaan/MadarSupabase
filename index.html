@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u4";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u5";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2586,21 +2586,21 @@ body:has(#screen-two-factor.active) #bottomNav .bar{background:#000;border-color
 #app .screen#screen-two-factor .tf-qr{display:block;width:160px;height:160px;margin:4px auto 14px;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box}
 #app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:16px}
 #app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 12px;color:#fff;font-size:13px}
-#app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
-#app .screen#screen-two-factor .tf-status b{color:#FFB800}
+#app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px;font-size:13.5px}
+#app .screen#screen-two-factor .tf-status b{color:#FFB800;font-size:13.5px;white-space:nowrap}
 @media(max-width:360px){#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box{height:52px;font-size:21px}}
 /* two-factor setup wizard: FXMT Global steps/order, Madar pure-black theme */
 #app .screen#screen-two-factor .tf-page[hidden]{display:none}
 #app .screen#screen-two-factor .tf-hero{display:block;width:132px;height:132px;margin:10px auto 18px}
-#app .screen#screen-two-factor .tf-h1{font-size:24px;font-weight:800;text-align:center;margin:0 0 10px;color:#fff}
-#app .screen#screen-two-factor .tf-lead{color:#9A9996;font-size:14.5px;line-height:1.7;text-align:center;margin:0 0 22px}
-#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:30px;margin:0 0 10px}
+#app .screen#screen-two-factor .tf-h1{font-size:20px;font-weight:800;text-align:center;margin:0 0 10px;color:#fff}
+#app .screen#screen-two-factor .tf-lead{color:#9A9996;font-size:13.5px;line-height:1.7;text-align:center;margin:0 0 22px}
+#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:24px;margin:0 0 10px}
 #app .screen#screen-two-factor .tf-step{direction:ltr;text-align:left}
 html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
 #app .screen#screen-two-factor .tf-step span{color:#9A9996;font-weight:600}
-#app .screen#screen-two-factor .tf-h2{font-size:20px;font-weight:800;margin:0 0 8px;color:#fff}
+#app .screen#screen-two-factor .tf-h2{font-size:17px;font-weight:800;margin:0 0 8px;color:#fff}
 #app .screen#screen-two-factor .tf-app{display:flex;align-items:center;gap:14px;padding:16px 4px;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;text-decoration:none}
-#app .screen#screen-two-factor .tf-app strong{flex:1;font-size:16px}
+#app .screen#screen-two-factor .tf-app strong{flex:1;font-size:14.5px}
 #app .screen#screen-two-factor .tf-app .tf-dl{color:#FFB800;flex:0 0 auto}
 #app .screen#screen-two-factor .tf-foot-note{color:#9A9996;font-size:13.5px;text-align:center;margin:18px 0 12px}
 #app .screen#screen-two-factor .tf-timeline{list-style:none;margin:0;padding:0}
@@ -2608,8 +2608,8 @@ html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
 #app .screen#screen-two-factor .tf-tl:last-child{border-bottom:none}
 #app .screen#screen-two-factor .tf-tl-num{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1.5px solid #FFB800;color:#FFB800;display:grid;place-items:center;font-weight:800;font-size:13px;margin-top:2px}
 #app .screen#screen-two-factor .tf-tl-body{flex:1;min-width:0}
-#app .screen#screen-two-factor .tf-tl-body h3{font-size:15.5px;font-weight:800;margin:0 0 6px;color:#fff}
-#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:13.5px;line-height:1.65;margin:0 0 10px}
+#app .screen#screen-two-factor .tf-tl-body h3{font-size:14.5px;font-weight:800;margin:0 0 6px;color:#fff}
+#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:12.5px;line-height:1.65;margin:0 0 10px}
 #app .screen#screen-two-factor .tf-plus{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#000}
 #app .screen#screen-two-factor .tf-ok{display:block;width:104px;height:104px;margin:16px auto 18px}
 #app .screen#screen-two-factor .tf-pw{width:100%;box-sizing:border-box;background:#000;border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:14px;font-size:15px}
@@ -3832,7 +3832,7 @@ try{
   </div>
   <div class="form-card">
     <div class="form-msg" id="twoFactorMsg" role="alert"></div>
-    <div class="tf-status"><span>التحقق بخطوتين</span><b id="twoFactorStatus">جارٍ التحقق من حالة التحقق بخطوتين…</b></div>
+    <div class="tf-status"><span>التحقق بخطوتين</span><b id="twoFactorStatus">غير مفعّل</b></div>
 
     <div class="tf-page" data-tf-page="intro" id="twoFactorOff">
       <svg class="tf-hero" viewBox="0 0 48 48" aria-hidden="true"><g stroke-width="7" stroke-linecap="round"><path d="M24 24L24 5" stroke="#4285f4"/><path d="M24 24L41 34" stroke="#ea4335"/><path d="M24 24L7 34" stroke="#fbbc05"/><path d="M24 24L41 14" stroke="#34a853"/><path d="M24 24L24 43" stroke="#ea4335"/><path d="M24 24L7 14" stroke="#4285f4"/></g></svg>
@@ -6597,6 +6597,7 @@ function clearSessionToken() {
   try { if (window.MadarNative) window.MadarNative.clearSessionToken(); } catch (e) { /* ignore */ }
   try { localStorage.removeItem('madar_sb_session'); } catch (e) { /* ignore */ }
   try { localStorage.removeItem('madar_sb_profile'); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem('madar_sb_two_factor'); } catch (e) { /* ignore */ }
   try { sessionStorage.removeItem('madar_sb_session'); } catch (e) { /* ignore */ }
 }
 /* cached profile for instant home render; refreshed from server in background */
@@ -6631,6 +6632,7 @@ function onLoggedIn(token, profile, opts) {
   if(typeof renderCachedAccountData==='function') renderCachedAccountData();
   if(typeof fetchNotifications==='function') fetchNotifications().catch(()=>{});
   if(typeof fetchTransactions==='function') fetchTransactions().catch(()=>{});
+  if(typeof loadTwoFactorStatus==='function') loadTwoFactorStatus().catch(()=>{});
   if(!(opts&&opts.dashboard)&&typeof loadMarkets==='function') loadMarkets().catch(()=>{});
 }
 function renderProfile() {
@@ -7064,16 +7066,30 @@ window.__madarTfBack = function() {
   if (i > 0 && tfCurrentPage !== 'success') { tfShowPage(TF_PAGE_ORDER[i - 1]); return true; }
   return false;
 };
+let twoFactorEnabled = null;
+let twoFactorStatusPromise = null;
 function renderTwoFactorStatus(enabled) {
+  twoFactorEnabled = !!enabled;
+  try { localStorage.setItem('madar_sb_two_factor', enabled ? '1' : '0'); } catch (e) {}
   $('#twoFactorStatus').textContent = enabled ? 'مفعّل' : 'غير مفعّل';
   const menu = $('#twoFactorMenuStatus');
   if (menu) menu.textContent = enabled ? 'الحالة: مفعّل' : 'الحالة: غير مفعّل';
-  if (tfCurrentPage !== 'success') tfShowPage(enabled ? 'enabled' : 'intro');
+  /* only settle intro/enabled; never yank a setup step in progress */
+  if (tfCurrentPage === 'intro' || tfCurrentPage === 'enabled') tfShowPage(enabled ? 'enabled' : 'intro');
+}
+function renderCachedTwoFactorStatus() {
+  let cached = null;
+  try { cached = localStorage.getItem('madar_sb_two_factor'); } catch (e) {}
+  if (cached === '1' || cached === '0') renderTwoFactorStatus(cached === '1');
 }
 async function loadTwoFactorStatus() {
   if (!state.sessionToken) return;
+  if (twoFactorStatusPromise) return twoFactorStatusPromise;
+  twoFactorStatusPromise = (async () => {
   const data = await api('twoFactorStatus', { session_token: state.sessionToken });
   renderTwoFactorStatus(!!data.enabled);
+  })().catch(() => {}).finally(() => { twoFactorStatusPromise = null; });
+  return twoFactorStatusPromise;
 }
 $('#twoFactorStart').addEventListener('click', () => {
   clearMsg('twoFactorMsg');
@@ -7151,7 +7167,7 @@ $('#twoFactorEnrollForm').addEventListener('submit', async e => {
     const data = await api('twoFactorConfirm', { session_token: state.sessionToken, factor_id: twoFactorEnrollId, code });
     if (data.session_token) { state.sessionToken = data.session_token; saveSessionToken(data.session_token); }
     twoFactorEnrollId = ''; tfClear('twoFactorEnrollBoxes');
-    $('#twoFactorStatus').textContent = 'مفعّل';
+    renderTwoFactorStatus(true);
     const menu = $('#twoFactorMenuStatus');
     if (menu) menu.textContent = 'الحالة: مفعّل';
     tfShowPage('success');
@@ -9259,6 +9275,7 @@ window.addEventListener('offline', renderOnline);
     try { applyAccountPreferences({}, state.profile); } catch (e) {}
     renderBalance();
     renderProfile();
+    if (typeof renderCachedTwoFactorStatus === 'function') renderCachedTwoFactorStatus();
     if (typeof renderCachedAccountData === 'function') renderCachedAccountData();
     /* instant entry: a saved session opens home immediately from cache;
        server verification runs in the background below and only a
@@ -9279,6 +9296,7 @@ window.addEventListener('offline', renderOnline);
     const wait = Math.max(0, 1600 - performance.now());
     setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 400); }, wait);
   }
+  if (token && typeof loadTwoFactorStatus === 'function') loadTwoFactorStatus().catch(() => {});
   if (token && MADAR_API_URL) {
     api('restoreSession', { session_token: token }).then(data => {
       onLoggedIn(token, data.profile, {dashboard:true});
