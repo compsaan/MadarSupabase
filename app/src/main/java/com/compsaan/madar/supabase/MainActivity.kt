@@ -118,13 +118,19 @@ class MainActivity : ComponentActivity() {
     // minute so a platform published mid-session is picked up
     // without waiting for a reopen; also retries applying a
     // downloaded platform that was deferred for a safe screen.
+    private var platformRecheckTick = 0
     private val platformRecheck = object : Runnable {
         override fun run() {
             if (pageLoaded) {
+                // Applying a downloaded platform is retried every
+                // 15s so returning to a safe screen picks the edit
+                // up promptly; the network re-check stays minutely.
                 applyPendingPlatformIfSafe()
-                checkPlatformUpdateInBackground(force = true)
+                if (++platformRecheckTick % 4 == 0) {
+                    checkPlatformUpdateInBackground(force = true)
+                }
             }
-            splashHandler.postDelayed(this, 60000L)
+            splashHandler.postDelayed(this, 15000L)
         }
     }
     private var pageLoaded = false
@@ -476,7 +482,7 @@ class MainActivity : ComponentActivity() {
             loadPlatform()
         }
         if (hasConnection()) checkForUpdate()
-        splashHandler.postDelayed(platformRecheck, 60000L)
+        splashHandler.postDelayed(platformRecheck, 15000L)
     }
 
 
@@ -1489,6 +1495,16 @@ class MainActivity : ComponentActivity() {
         lastPlatformCheckAt = now
         Thread {
             try {
+                // Refresh the mirror pin in parallel from the very
+                // start: previously, when the direct version probe
+                // answered, the pin was never refreshed before the
+                // download, so the mirror source still pointed at
+                // the previous publish and its copy was rejected as
+                // stale — on a network where only the mirror answers
+                // the edit then never arrived.
+                Thread {
+                    try { refreshMirrorPinBlocking() } catch (e: Exception) { }
+                }.apply { isDaemon = true; start() }
                 // Direct source first: Pages + raw GitHub. The
                 // mirror pin is refreshed and the mirror probed
                 // ONLY when no direct source answers, so a stale
@@ -1541,11 +1557,14 @@ class MainActivity : ComponentActivity() {
                 // source, add raw GitHub only if it has not
                 // delivered within a few seconds, then the mirror
                 // as backup; disconnect the losers.
-                val urls = listOf(
-                    PRIMARY_URL,
-                    "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html",
-                    mirrorUrl(),
-                    "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/index.html"
+                // The mirror URL is resolved lazily when its turn
+                // comes, after the parallel pin refresh above has
+                // had time to land, never captured stale up front.
+                val urls = listOf<() -> String>(
+                    { PRIMARY_URL },
+                    { "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/index.html" },
+                    { mirrorUrl() },
+                    { "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@main/index.html" }
                 )
                 val threads = mutableListOf<Thread>()
                 var html: String? = null
@@ -1555,7 +1574,7 @@ class MainActivity : ComponentActivity() {
                 while (html == null && System.currentTimeMillis() < deadline) {
                     if (nextSource < urls.size &&
                         System.currentTimeMillis() >= nextSourceAt) {
-                        val url = urls[nextSource++]
+                        val url = urls[nextSource++]()
                         threads.add(
                             Thread { fetchPlatform(url)?.let { results.offer(it) } }
                                 .apply { isDaemon = true; start() })
@@ -1899,13 +1918,13 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20270101u24"
+        private const val EMBEDDED_PLATFORM_VERSION = "20270102u23"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
         // hidden_files/update-mirror-pin.py before each real release.
-        private const val MIRROR_COMMIT = "4a654077a2d214695938e99f2850842670816f6f"
-        private const val MIRROR_PIN_PUBLISHED_AT = 1798816390893L
+        private const val MIRROR_COMMIT = "dd5738295bd964d9799c835d0f90accdfcc6e554"
+        private const val MIRROR_PIN_PUBLISHED_AT = 1798894542118L
         private val MIRROR_PIN_URLS = listOf(
             "https://compsaan.github.io/MadarSupabase/platform-mirror.json",
             "https://raw.githubusercontent.com/compsaan/MadarSupabase/main/platform-mirror.json",
