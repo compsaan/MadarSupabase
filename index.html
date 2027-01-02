@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u1";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u2";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2566,6 +2566,30 @@ body:has(#screen-change-password.active) #bottomNav .bar{background:#000;border-
 #app .screen#screen-change-password .change-pw-warning p{margin:0;font-size:13.5px;line-height:1.65}
 #app .screen#screen-change-password .change-pw-warning strong{color:#FFFFFF}
 @media(max-width:360px){#app .screen#screen-change-password .change-pw-code-box{height:52px;font-size:21px}#app .screen#screen-change-password .change-pw-send{min-width:96px;padding-inline:12px}}
+/* two-factor: same pure-black format as change password */
+body:has(#screen-two-factor.active),body:has(#screen-two-factor-login.active){background:#000}
+body:has(#screen-two-factor.active)::before,body:has(#screen-two-factor-login.active)::before{display:none}
+body:has(#screen-two-factor.active) #bottomNav .bar{background:#000;border-color:#242424;box-shadow:none}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login){--card:#000;--card2:#000;--surface:#000;--border-soft:rgba(255,255,255,.1);--muted:#9A9996;--text:#FFFFFF;color:#FFFFFF;background:#000}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .page-head{padding-top:max(26px,env(safe-area-inset-top));margin-bottom:12px;gap:14px}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .page-head h1{color:#FFFFFF}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .page-head h1:focus{outline:none}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .back-btn{background:#000;border:1px solid #242424;color:#FFFFFF;box-shadow:none}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .form-card{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:none;padding:22px}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .field label{color:#FFFFFF}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-help{color:#9A9996;font-size:13.5px;line-height:1.65;margin:0 0 14px}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-boxes{display:flex;gap:8px;justify-content:center;direction:ltr;margin:0}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box{flex:1 1 0;min-width:0;width:auto;height:58px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#000;color:#fff;font-size:24px;font-weight:700;text-align:center;-webkit-tap-highlight-color:transparent;padding:0}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box:focus{outline:none;border:2px solid #F0B90B;background:#000;box-shadow:none}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .field.invalid .tf-code-box{border-color:#E36B7B}
+#app .screen:is(#screen-two-factor,#screen-two-factor-login) .btn-primary{background:#FFB800;color:#000;box-shadow:none}
+#app .screen#screen-two-factor .tf-qr{display:block;width:208px;height:208px;margin:4px auto 14px;background:#fff;border-radius:16px;padding:10px;box-sizing:border-box}
+#app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+#app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 12px;color:#fff;font-size:13px}
+#app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+#app .screen#screen-two-factor .tf-status b{color:#FFB800}
+@media(max-width:360px){#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box{height:52px;font-size:21px}}
+
 
 /* Login: pure-black theme only; layout, text and behaviour unchanged. */
 body:has(#screen-login.active){background:#000}
@@ -3622,7 +3646,7 @@ try{
     <button class="menu-item" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span class="grow">المعلومات الشخصية</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="kyc"><svg class="icon"><use href="#i-shield"/></svg><span class="grow">التحقق من الهوية<small id="kycMenuStatus">الحالة: لم يبدأ</small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="change-password"><svg class="icon"><use href="#i-lock"/></svg><span class="grow">تغيير كلمة المرور</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
-    <button class="menu-item" data-unavailable="التحقق بخطوتين سيُفعَّل عند دعمه من خدمة الحسابات وربطه فعليًا."><svg class="icon"><use href="#i-shield"/></svg><span class="grow">التحقق بخطوتين<small>غير متاح حاليًا</small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
+    <button class="menu-item" data-nav="two-factor"><svg class="icon"><use href="#i-shield"/></svg><span class="grow">التحقق بخطوتين<small id="twoFactorMenuStatus">الحالة: غير مفعّل</small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-unavailable="إدارة الجلسات والأجهزة ستظهر هنا عند تسجيل الدخول بحساب حقيقي."><svg class="icon"><use href="#i-device"/></svg><span class="grow">الجلسات والأجهزة<small>تتطلب حسابًا مسجلًا</small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="notifications"><svg class="icon"><use href="#i-bell"/></svg><span class="grow">الإشعارات وتفضيلاتها</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="transactions"><svg class="icon"><use href="#i-list"/></svg><span class="grow">المعاملات والأوامر</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
@@ -3770,6 +3794,63 @@ try{
       <span class="change-pw-warning-icon" aria-hidden="true">!</span>
       <p>لحماية حسابك، <strong>سيتم تسجيل خروجك</strong> بعد تغيير كلمة المرور، وستحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.</p>
     </div>
+  </form>
+</section>
+
+
+<!-- ============ TWO FACTOR ============ -->
+<section class="screen" id="screen-two-factor" aria-labelledby="twoFactorTitle">
+  <div class="page-head">
+    <button class="back-btn" data-back aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
+    <h1 id="twoFactorTitle" tabindex="-1">التحقق بخطوتين</h1>
+  </div>
+  <div class="form-card">
+    <div class="form-msg" id="twoFactorMsg" role="alert"></div>
+    <div class="tf-status"><span>التحقق بخطوتين</span><b id="twoFactorStatus">جارٍ التحقق من حالة التحقق بخطوتين…</b></div>
+    <div id="twoFactorOff">
+      <p class="tf-help">فعّل التحقق بخطوتين لحماية حسابك. بعد تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.</p>
+      <button class="btn btn-primary" type="button" id="twoFactorStart">تفعيل التحقق بخطوتين</button>
+    </div>
+    <form id="twoFactorEnrollForm" novalidate hidden>
+      <p class="tf-help">امسح رمز QR بتطبيق المصادقة، ثم أدخل الرمز المكوّن من 6 أرقام لتأكيد التفعيل.</p>
+      <img class="tf-qr" id="twoFactorQr" alt="رمز QR">
+      <div class="field"><label>المفتاح اليدوي</label>
+        <div class="tf-secret"><code class="copyable" id="twoFactorSecret"></code>
+        <button type="button" class="dep-copy" id="twoFactorSecretCopy" aria-label="نسخ المفتاح">⧉</button></div>
+      </div>
+      <div class="field" data-field="code"><label>رمز تطبيق المصادقة</label>
+        <div class="code-boxes tf-code-boxes" id="twoFactorEnrollBoxes"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-enroll-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"></div>
+        <p class="field-error">أدخل الرمز المكوّن من 6 أرقام</p>
+      </div>
+      <button class="btn btn-primary" type="submit" id="twoFactorConfirm">تأكيد التفعيل</button>
+    </form>
+    <form id="twoFactorDisableForm" novalidate hidden>
+      <p class="tf-help">التحقق بخطوتين مفعّل على حسابك. عند تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.</p>
+      <p class="tf-help">لإيقاف التحقق بخطوتين، أدخل رمزًا حاليًا من تطبيق المصادقة.</p>
+      <div class="field" data-field="code"><label>رمز تطبيق المصادقة</label>
+        <div class="code-boxes tf-code-boxes" id="twoFactorDisableBoxes"><input class="code-box tf-code-box tf-disable-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-disable-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-disable-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-disable-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-disable-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-disable-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"></div>
+        <p class="field-error">أدخل الرمز المكوّن من 6 أرقام</p>
+      </div>
+      <button class="btn btn-primary" type="submit" id="twoFactorDisable">إيقاف التحقق بخطوتين</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ TWO FACTOR LOGIN ============ -->
+<section class="screen" id="screen-two-factor-login" aria-labelledby="twoFactorLoginTitle">
+  <div class="page-head">
+    <button class="back-btn" id="twoFactorLoginCancel" aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
+    <h1 id="twoFactorLoginTitle" tabindex="-1">أدخل رمز التحقق</h1>
+  </div>
+  <form class="form-card" id="twoFactorLoginForm" novalidate>
+    <div class="form-msg" id="twoFactorLoginMsg" role="alert"></div>
+    <p class="tf-help">افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام لإكمال تسجيل الدخول.</p>
+    <div class="field" data-field="code"><label>رمز تطبيق المصادقة</label>
+      <div class="code-boxes tf-code-boxes" id="twoFactorLoginBoxes"><input class="code-box tf-code-box tf-login-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-login-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-login-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-login-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-login-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"><input class="code-box tf-code-box tf-login-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="رمز التحقق"></div>
+      <p class="field-error">أدخل الرمز المكوّن من 6 أرقام</p>
+    </div>
+    <button class="btn btn-primary" type="submit" id="twoFactorLoginSubmit">تأكيد الرمز</button>
+    <button class="btn btn-ghost" type="button" id="twoFactorLoginCancelBtn" style="margin-top:12px">إلغاء تسجيل الدخول</button>
   </form>
 </section>
 
@@ -3922,10 +4003,10 @@ const state = {
 Object.defineProperty(state,'hideBalances',{get:function(){return false;},set:function(){},enumerable:true});
 
 const APP_SCREENS = ['home','wallet','markets','asset-details','investments','deposit','withdraw','transfer','swap',
-  'transactions','profit','rewards','referral','kyc','account','notifications','profile','change-password','help','legal'];
+  'transactions','profit','rewards','referral','kyc','account','notifications','profile','change-password','two-factor','help','legal'];
 const TAB_OF = { home:'home', markets:'markets', 'asset-details':'markets', investments:'investments',
   wallet:'wallet', deposit:'wallet', withdraw:'wallet', transfer:'wallet', swap:'swap', transactions:'wallet', profit:'wallet', rewards:'home', referral:'home',
-  account:'account', notifications:'account', profile:'account', 'change-password':'account', kyc:'account', help:'account', legal:'account' };
+  account:'account', notifications:'account', profile:'account', 'change-password':'account', 'two-factor':'account', kyc:'account', help:'account', legal:'account' };
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -4060,6 +4141,44 @@ async function sbAuth(path, body, accessToken) {
   });
   if (!res.ok) throw sbAuthError(data);
   return data;
+}
+
+async function sbAuthReq(method, path, body, accessToken) {
+  const headers = {};
+  if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+  const { res, data } = await sbFetch('/auth/v1' + path, {
+    method, headers, body: body == null ? undefined : JSON.stringify(body)
+  });
+  if (!res.ok) throw sbAuthError(data);
+  return data;
+}
+function sbJwtAal(accessToken) {
+  try {
+    const part = String(accessToken || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4)));
+    return claims.aal || 'aal1';
+  } catch (e) { return 'aal1'; }
+}
+async function sbMfaFactors(session) {
+  const user = await sbAuthReq('GET', '/user', null, session.access_token);
+  return (user && user.factors || []).filter(f => f.factor_type === 'totp');
+}
+async function sbMfaGate(session, out) {
+  const verified = (await sbMfaFactors(session)).find(f => f.status === 'verified');
+  if (verified && sbJwtAal(session.access_token) !== 'aal2') {
+    return { ok: true, status: 'mfa_required', pending_token: sbSessionString(session),
+      factor_id: verified.id, after_status: out.status || 'signed_in' };
+  }
+  return out;
+}
+async function sbMfaVerify(session, factorId, code) {
+  const challenge = await sbAuthReq('POST', '/factors/' + encodeURIComponent(factorId) + '/challenge', {}, session.access_token);
+  try {
+    return await sbAuthReq('POST', '/factors/' + encodeURIComponent(factorId) + '/verify',
+      { challenge_id: challenge.id, code: String(code || '').trim() }, session.access_token);
+  } catch (e) {
+    throw sbError('INVALID_MFA_CODE', 'رمز التحقق غير صحيح أو منتهٍ. حاول مجددًا.');
+  }
 }
 function sbSessionString(session) {
   return JSON.stringify({
@@ -4512,7 +4631,7 @@ async function api(action, payload) {
         if (!row.registration_complete) {
           throw sbError('ACCOUNT_NOT_ACTIVE', 'أكمل إنشاء حسابك أولًا.');
         }
-        return { ok: true, session_token: sbSessionString(session), profile: sbProfile(row, session.user) };
+        return await sbMfaGate(parsed, { ok: true, session_token: sbSessionString(session), profile: sbProfile(row, session.user) });
       }
       case 'googleSignIn': {
         sbConfigured();
@@ -4531,7 +4650,7 @@ async function api(action, payload) {
         const session = await sbGoogleSession(payload.id_token, payload.nonce);
         const out = await sbFinishGoogle(session, payload.referral_code, payload.language);
         out.status = status.registered ? 'linked' : 'created';
-        return out;
+        return await sbMfaGate(sbParseSession(out.session_token), out);
       }
       case 'googleCompletePending': {
         sbConfigured();
@@ -4547,7 +4666,8 @@ async function api(action, payload) {
           throw sbError('TERMS_REQUIRED', 'وافق على شروط الاستخدام وسياسة الخصوصية.');
         }
         const session = await sbGoogleSession(pending.id_token, pending.nonce);
-        return await sbFinishGoogle(session, payload.referral_code, payload.language);
+        const out = await sbFinishGoogle(session, payload.referral_code, payload.language);
+        return await sbMfaGate(sbParseSession(out.session_token), out);
       }
       case 'requestPasswordReset': {
         sbConfigured();
@@ -4582,6 +4702,46 @@ async function api(action, payload) {
           });
         } catch (e) { /* password already changed */ }
         return { ok: true };
+      }
+
+      case 'twoFactorStatus': {
+        const session = await sbValidSession(payload.session_token);
+        const verified = (await sbMfaFactors(session)).find(f => f.status === 'verified');
+        return { ok: true, enabled: !!verified };
+      }
+      case 'twoFactorEnroll': {
+        const session = await sbValidSession(payload.session_token);
+        const factors = await sbMfaFactors(session);
+        if (factors.some(f => f.status === 'verified')) throw sbError('MFA_ALREADY_ENABLED', 'التحقق بخطوتين مفعّل على حسابك. عند تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.');
+        for (const f of factors) {
+          try { await sbAuthReq('DELETE', '/factors/' + encodeURIComponent(f.id), null, session.access_token); } catch (e) {}
+        }
+        const enrolled = await sbAuthReq('POST', '/factors',
+          { factor_type: 'totp', friendly_name: 'Madar', issuer: 'Madar' }, session.access_token);
+        return { ok: true, factor_id: enrolled.id,
+          qr_code: enrolled.totp && enrolled.totp.qr_code, secret: enrolled.totp && enrolled.totp.secret };
+      }
+      case 'twoFactorConfirm': {
+        const session = await sbValidSession(payload.session_token);
+        const fresh = await sbMfaVerify(session, payload.factor_id, payload.code);
+        return { ok: true, session_token: sbSessionString(fresh) };
+      }
+      case 'twoFactorVerifyLogin': {
+        const session = sbParseSession(payload.pending_token);
+        if (!session) throw sbError('SESSION_EXPIRED', 'انتهت الجلسة، سجّل الدخول مجددًا.');
+        const fresh = await sbMfaVerify(session, payload.factor_id, payload.code);
+        const parsed = sbParseSession(sbSessionString(fresh));
+        const row = await sbOwnProfile(parsed);
+        if (!row.registration_complete) throw sbError('ACCOUNT_NOT_ACTIVE', 'أكمل إنشاء حسابك أولًا.');
+        return { ok: true, session_token: sbSessionString(fresh), profile: sbProfile(row, fresh.user) };
+      }
+      case 'twoFactorDisable': {
+        const session = await sbValidSession(payload.session_token);
+        const verified = (await sbMfaFactors(session)).find(f => f.status === 'verified');
+        if (!verified) return { ok: true, session_token: payload.session_token };
+        const fresh = await sbMfaVerify(session, verified.id, payload.code);
+        await sbAuthReq('DELETE', '/factors/' + encodeURIComponent(verified.id), null, fresh.access_token);
+        return { ok: true, session_token: sbSessionString(fresh) };
       }
       case 'restoreSession':
       case 'getDashboard': {
@@ -4969,6 +5129,7 @@ function showScreen(id, push) {
   window.scrollTo({ top: 0 });
   if (id === 'notifications' && state.sessionToken) fetchNotifications().catch(() => {});
   if (id === 'kyc' && state.sessionToken && typeof loadKycStatus === 'function') loadKycStatus().catch(() => {});
+  if (id === 'two-factor' && state.sessionToken && typeof loadTwoFactorStatus === 'function') loadTwoFactorStatus().catch(() => {});
   if (id === 'transactions' && state.sessionToken && typeof fetchTransactions === 'function') fetchTransactions().catch(() => {});
   if (id === 'withdraw' && typeof wdReset === 'function') wdReset();
   if (id === 'transfer' && typeof trReset === 'function') trReset();
@@ -5907,6 +6068,7 @@ $('#loginForm').addEventListener('submit', async e => {
   setLoading(btn, true);
   try {
     const data = await api('login', { email, password, ...madarDevicePayload() });
+    if (data.status === 'mfa_required') { startTwoFactorLogin(data); return; }
     onLoggedIn(data.session_token, data.profile);
     toast('تم تسجيل دخولك بنجاح.');
     showScreen('home', false);
@@ -6048,6 +6210,7 @@ async function finishGoogleData(data) {
   if (data.status === 'link_required') { openGooglePending('link', data); return; }
   if (data.status === 'consent_required') { openGooglePending('consent', data); return; }
   closeGooglePending();
+  if (data.status === 'mfa_required') { startTwoFactorLogin(data); return; }
   onLoggedIn(data.session_token, data.profile);
   toast(data.status === 'created' ? 'تم إنشاء حسابك بنجاح.' :
     data.status === 'linked' ? 'تم ربط حساب Google بنجاح.' : 'تم تسجيل دخولك بنجاح.');
@@ -6758,6 +6921,134 @@ $('#changePwForm').addEventListener('submit', async e => {
     finishLocalLogout('login', email, 'تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.');
   } catch (err) {
     setMsg('changePwMsg', 'error', authError(err, 'الرمز غير صحيح أو منتهٍ. اطلب رمزًا جديدًا.'));
+  } finally { setLoading(btn, false); }
+});
+
+
+/* ---------- two-factor (authenticator app) ---------- */
+let pendingTwoFactor = null;
+let twoFactorEnrollId = '';
+function tfBoxes(id) { return Array.from(document.querySelectorAll('#' + id + ' .tf-code-box')); }
+function tfCode(id) { return tfBoxes(id).map(b => b.value).join(''); }
+function tfClear(id) { tfBoxes(id).forEach(b => { b.value = ''; b.classList.remove('invalid'); }); }
+function tfFocus(id) { const b = tfBoxes(id)[0]; if (b) setTimeout(() => b.focus({ preventScroll: true }), 60); }
+['twoFactorEnrollBoxes','twoFactorDisableBoxes','twoFactorLoginBoxes'].forEach(id => {
+  tfBoxes(id).forEach((box, i, boxes) => {
+    box.addEventListener('paste', e => {
+      const t = e.clipboardData || window.clipboardData;
+      const d = t ? normalizeCodeDigits(t.getData('text')) : '';
+      if (d) { e.preventDefault(); d.slice(0, 6).split('').forEach((ch, j) => { if (boxes[j]) boxes[j].value = ch; }); }
+    });
+    box.addEventListener('input', () => {
+      const raw = normalizeCodeDigits(box.value);
+      if (raw.length > 1) {
+        raw.slice(0, 6).split('').forEach((ch, j) => { if (boxes[j]) boxes[j].value = ch; });
+        const next = boxes[Math.min(5, raw.length)]; if (next) next.focus({ preventScroll: true });
+        return;
+      }
+      box.value = raw.slice(-1);
+      if (box.value && i < 5) boxes[i + 1].focus({ preventScroll: true });
+    });
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !box.value && i > 0) { e.preventDefault(); boxes[i - 1].focus({ preventScroll: true }); }
+    });
+  });
+});
+function renderTwoFactorStatus(enabled) {
+  $('#twoFactorStatus').textContent = enabled ? 'مفعّل' : 'غير مفعّل';
+  const menu = $('#twoFactorMenuStatus');
+  if (menu) menu.textContent = enabled ? 'الحالة: مفعّل' : 'الحالة: غير مفعّل';
+  $('#twoFactorOff').hidden = enabled;
+  $('#twoFactorDisableForm').hidden = !enabled;
+  if (enabled) $('#twoFactorEnrollForm').hidden = true;
+}
+async function loadTwoFactorStatus() {
+  if (!state.sessionToken) return;
+  const data = await api('twoFactorStatus', { session_token: state.sessionToken });
+  renderTwoFactorStatus(!!data.enabled);
+}
+$('#twoFactorStart').addEventListener('click', async () => {
+  const btn = $('#twoFactorStart');
+  clearMsg('twoFactorMsg'); setLoading(btn, true);
+  try {
+    const data = await api('twoFactorEnroll', { session_token: state.sessionToken });
+    twoFactorEnrollId = data.factor_id;
+    $('#twoFactorQr').src = data.qr_code || '';
+    $('#twoFactorSecret').textContent = data.secret || '';
+    $('#twoFactorOff').hidden = true;
+    $('#twoFactorEnrollForm').hidden = false;
+    tfClear('twoFactorEnrollBoxes'); tfFocus('twoFactorEnrollBoxes');
+  } catch (err) {
+    setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'تعذر تفعيل التحقق بخطوتين. حاول مجددًا.'));
+  } finally { setLoading(btn, false); }
+});
+$('#twoFactorSecretCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#twoFactorSecret').textContent); toast('تم نسخ المفتاح.'); } catch (e) {}
+});
+$('#twoFactorEnrollForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target; clearMsg('twoFactorMsg');
+  const code = tfCode('twoFactorEnrollBoxes');
+  if (!markField(form, 'code', validCode(code))) return;
+  const btn = $('#twoFactorConfirm'); setLoading(btn, true);
+  try {
+    const data = await api('twoFactorConfirm', { session_token: state.sessionToken, factor_id: twoFactorEnrollId, code });
+    if (data.session_token) { state.sessionToken = data.session_token; saveSessionToken(data.session_token); }
+    twoFactorEnrollId = ''; tfClear('twoFactorEnrollBoxes');
+    renderTwoFactorStatus(true);
+    setMsg('twoFactorMsg', 'success', 'تم تفعيل التحقق بخطوتين.');
+  } catch (err) {
+    setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'رمز التحقق غير صحيح أو منتهٍ. حاول مجددًا.'));
+  } finally { setLoading(btn, false); }
+});
+$('#twoFactorDisableForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target; clearMsg('twoFactorMsg');
+  const code = tfCode('twoFactorDisableBoxes');
+  if (!markField(form, 'code', validCode(code))) return;
+  const btn = $('#twoFactorDisable'); setLoading(btn, true);
+  try {
+    const data = await api('twoFactorDisable', { session_token: state.sessionToken, code });
+    if (data.session_token) { state.sessionToken = data.session_token; saveSessionToken(data.session_token); }
+    tfClear('twoFactorDisableBoxes');
+    renderTwoFactorStatus(false);
+    setMsg('twoFactorMsg', 'success', 'تم إيقاف التحقق بخطوتين.');
+  } catch (err) {
+    setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'تعذر إيقاف التحقق بخطوتين. حاول مجددًا.'));
+  } finally { setLoading(btn, false); }
+});
+function startTwoFactorLogin(data) {
+  pendingTwoFactor = { token: data.pending_token, factorId: data.factor_id, afterStatus: data.after_status };
+  clearMsg('twoFactorLoginMsg'); tfClear('twoFactorLoginBoxes');
+  state.history = [];
+  showScreen('two-factor-login', false);
+  tfFocus('twoFactorLoginBoxes');
+}
+function cancelTwoFactorLogin() {
+  pendingTwoFactor = null; tfClear('twoFactorLoginBoxes');
+  showScreen('login', false);
+}
+$('#twoFactorLoginCancel').addEventListener('click', cancelTwoFactorLogin);
+$('#twoFactorLoginCancelBtn').addEventListener('click', cancelTwoFactorLogin);
+$('#twoFactorLoginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target; clearMsg('twoFactorLoginMsg');
+  const code = tfCode('twoFactorLoginBoxes');
+  if (!markField(form, 'code', validCode(code))) return;
+  if (!pendingTwoFactor) { cancelTwoFactorLogin(); return; }
+  const btn = $('#twoFactorLoginSubmit'); setLoading(btn, true);
+  try {
+    const data = await api('twoFactorVerifyLogin', {
+      pending_token: pendingTwoFactor.token, factor_id: pendingTwoFactor.factorId, code });
+    const after = pendingTwoFactor.afterStatus;
+    pendingTwoFactor = null; tfClear('twoFactorLoginBoxes');
+    onLoggedIn(data.session_token, data.profile);
+    toast(after === 'created' ? 'تم إنشاء حسابك بنجاح.' :
+      after === 'linked' ? 'تم ربط حساب Google بنجاح.' : 'تم تسجيل دخولك بنجاح.');
+    showScreen('home', false);
+    refreshDashboard();
+  } catch (err) {
+    setMsg('twoFactorLoginMsg', 'error', apiErrorAr(err, 'رمز التحقق غير صحيح أو منتهٍ. حاول مجددًا.'));
   } finally { setLoading(btn, false); }
 });
 
@@ -9227,6 +9518,7 @@ var DATA={"keys":["الرئيسية","الأسواق","الاستثمارات","
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"استلمنا وثيقتك، وسنعلمك فور صدور النتيجة.": ["We received your document and will let you know as soon as the result is issued.", "Recibimos tu documento y te avisaremos en cuanto se emita el resultado.", "Nous avons reçu votre document et nous vous informerons dès que le résultat sera émis.", "Wir haben dein Dokument erhalten und informieren dich, sobald das Ergebnis vorliegt.", "Belgeni aldık, sonuç çıkar çıkmaz sana haber vereceğiz.", "Мы получили ваш документ и сообщим, как только появится результат.", "Recebemos seu documento e avisaremos assim que o resultado for emitido.", "我们已收到您的证件，结果一出便会通知您。", "हमें आपका दस्तावेज़ मिल गया है, परिणाम आते ही हम आपको सूचित करेंगे।", "ہمیں آپ کی دستاویز مل گئی ہے، نتیجہ آتے ہی آپ کو مطلع کریں گے۔"], "حسابك موثّق الآن، شكراً لإكمال التحقق من هويتك.": ["Your account is now verified. Thank you for completing identity verification.", "Tu cuenta ahora está verificada. Gracias por completar la verificación de identidad.", "Votre compte est maintenant vérifié. Merci d'avoir complété la vérification d'identité.", "Dein Konto ist jetzt verifiziert. Danke, dass du die Identitätsprüfung abgeschlossen hast.", "Hesabın artık doğrulandı. Kimlik doğrulamasını tamamladığın için teşekkürler.", "Ваш аккаунт теперь подтверждён. Спасибо за завершение подтверждения личности.", "Sua conta agora está verificada. Obrigado por concluir a verificação de identidade.", "您的账户现已验证，感谢您完成身份验证。", "आपका खाता अब सत्यापित है। पहचान सत्यापन पूरा करने के लिए धन्यवाद।", "آپ کا اکاؤنٹ اب تصدیق شدہ ہے۔ شناخت کی تصدیق مکمل کرنے کا شکریہ۔"], "يرجى إعادة الإرسال بوثيقة واضحة وسارية.": ["Please resend with a clear, valid document.", "Vuelve a enviarlo con un documento claro y válido.", "Veuillez renvoyer avec un document net et valide.", "Bitte sende es erneut mit einem klaren, gültigen Dokument.", "Lütfen net ve geçerli bir belgeyle tekrar gönder.", "Пожалуйста, отправьте повторно с чётким действующим документом.", "Reenvie com um documento nítido e válido.", "请使用清晰有效的证件重新提交。", "कृपया स्पष्ट और वैध दस्तावेज़ के साथ पुनः भेजें।", "براہ کرم واضح اور درست دستاویز کے ساتھ دوبارہ بھیجیں۔"], "الوثيقة:": ["Document:", "Documento:", "Document :", "Dokument:", "Belge:", "Документ:", "Documento:", "证件：", "दस्तावेज़:", "دستاویز:"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"تفاصيل الوثيقة": ["Document details", "Detalles del documento", "Détails du document", "Dokumentdetails", "Belge ayrıntıları", "Сведения о документе", "Detalhes do documento", "证件详情", "दस्तावेज़ विवरण", "دستاویز کی تفصیلات"], "الاسم": ["Name", "Nombre", "Nom", "Name", "İsim", "Имя", "Nome", "姓名", "नाम", "نام"], "الدولة": ["Country", "País", "Pays", "Land", "Ülke", "Страна", "País", "国家", "देश", "ملک"], "تاريخ الميلاد": ["Date of birth", "Fecha de nacimiento", "Date de naissance", "Geburtsdatum", "Doğum tarihi", "Дата рождения", "Data de nascimento", "出生日期", "जन्म तिथि", "تاریخ پیدائش"], "الرقم الوطني": ["National number", "Número nacional", "Numéro national", "Nationale Nummer", "Ulusal numara", "Национальный номер", "Número nacional", "国民号码", "राष्ट्रीय नंबर", "قومی نمبر"], "تم الاستلام": ["Received", "Recibido", "Reçu", "Erhalten", "Alındı", "Получено", "Recebido", "已收到", "प्राप्त हुआ", "موصول ہو گیا"], "الحالة": ["Status", "Estado", "Statut", "Status", "Durum", "Статус", "Estado", "状态", "स्थिति", "حالت"], "الإشعار": ["Notification", "Notificación", "Notification", "Benachrichtigung", "Bildirim", "Уведомление", "Notificação", "通知", "सूचना", "اطلاع"], "فور صدور النتيجة": ["As soon as the result is issued", "En cuanto se emita el resultado", "Dès que le résultat sera émis", "Sobald das Ergebnis vorliegt", "Sonuç çıkar çıkmaz", "Сразу после результата", "Assim que o resultado for emitido", "结果一出立即通知", "परिणाम आते ही", "نتیجہ آتے ہی"], "لا حاجة لإعادة الإرسال": ["No need to resend", "No hace falta reenviar", "Pas besoin de renvoyer", "Kein erneutes Senden nötig", "Tekrar göndermeye gerek yok", "Повторно отправлять не нужно", "Não é preciso reenviar", "无需重新提交", "पुनः भेजने की आवश्यकता नहीं", "دوبارہ بھیجنے کی ضرورت نہیں"], "ستصلك النتيجة بإشعار داخل المنصة وخارجها.": ["The result will reach you by notification inside and outside the platform.", "El resultado te llegará por notificación dentro y fuera de la plataforma.", "Le résultat vous parviendra par notification dans et hors de la plateforme.", "Das Ergebnis erreicht dich per Benachrichtigung in und außerhalb der Plattform.", "Sonuç platform içinde ve dışında bildirimle sana ulaşacak.", "Результат придёт уведомлением внутри и вне платформы.", "O resultado chegará por notificação dentro e fora da plataforma.", "结果将通过平台内和外部通知送达。", "परिणाम प्लेटफ़ॉर्म के अंदर और बाहर सूचना द्वारा आप तक पहुँचेगा।", "نتیجہ پلیٹ فارم کے اندر اور باہر اطلاع کے ذریعے آپ تک پہنچے گا۔"], "يمكنك تصحيح الصورة وإعادة الإرسال.": ["You can fix the photo and resend.", "Puedes corregir la foto y volver a enviarla.", "Vous pouvez corriger la photo et renvoyer.", "Du kannst das Foto korrigieren und erneut senden.", "Fotoğrafı düzeltip tekrar gönderebilirsin.", "Вы можете исправить фото и отправить снова.", "Você pode corrigir a foto e reenviar.", "您可以修正照片并重新提交。", "आप तस्वीर ठीक करके पुनः भेज सकते हैं।", "آپ تصویر درست کر کے دوبارہ بھیج سکتے ہیں۔"], "سبب الرفض": ["Rejection reason", "Motivo del rechazo", "Motif du refus", "Ablehnungsgrund", "Red nedeni", "Причина отказа", "Motivo da rejeição", "拒绝原因", "अस्वीकृति का कारण", "مسترد ہونے کی وجہ"], "ملاحظة الإدارة": ["Admin note", "Nota de la administración", "Note de l'administration", "Hinweis der Verwaltung", "Yönetim notu", "Примечание администрации", "Nota da administração", "管理员备注", "प्रशासन नोट", "انتظامی نوٹ"], "بانتظار إعادة الإرسال": ["Awaiting resubmission", "Esperando reenvío", "En attente de renvoi", "Wartet auf erneutes Senden", "Tekrar gönderim bekleniyor", "Ожидается повторная отправка", "Aguardando reenvio", "等待重新提交", "पुनः भेजने की प्रतीक्षा", "دوبارہ بھیجنے کا انتظار"], "قبل إعادة الإرسال": ["Before resending", "Antes de reenviar", "Avant de renvoyer", "Vor dem erneuten Senden", "Tekrar göndermeden önce", "Перед повторной отправкой", "Antes de reenviar", "重新提交前", "पुनः भेजने से पहले", "دوبارہ بھیجنے سے پہلے"], "صورة أصلية واضحة وبإضاءة جيدة": ["An original, clear photo in good light", "Una foto original y clara con buena luz", "Une photo originale et nette avec un bon éclairage", "Ein originales, klares Foto bei gutem Licht", "İyi ışıkta orijinal ve net bir fotoğraf", "Оригинальное чёткое фото при хорошем освещении", "Uma foto original e nítida com boa luz", "光线良好的清晰原图", "अच्छी रोशनी में मूल स्पष्ट तस्वीर", "اچھی روشنی میں اصل واضح تصویر"], "كل الزوايا ظاهرة وبدون انعكاس أو ظل": ["All corners visible, no glare or shadow", "Todas las esquinas visibles, sin reflejos ni sombras", "Tous les coins visibles, sans reflet ni ombre", "Alle Ecken sichtbar, kein Glanz oder Schatten", "Tüm köşeler görünür, parlama veya gölge yok", "Все углы видны, без бликов и теней", "Todos os cantos visíveis, sem reflexo ou sombra", "四个角都可见，无反光或阴影", "सभी कोने दिखें, कोई चमक या छाया नहीं", "تمام کونے نظر آئیں، کوئی چمک یا سایہ نہیں"], "الصورة غير واضحة": ["The photo is not clear", "La foto no es clara", "La photo n'est pas nette", "Das Foto ist nicht klar", "Fotoğraf net değil", "Фото нечёткое", "A foto não está nítida", "照片不清晰", "तस्वीर स्पष्ट नहीं है", "تصویر واضح نہیں ہے"], "يرجى إعادة التصوير بإضاءة جيدة.": ["Please retake it in good light.", "Vuelve a tomarla con buena luz.", "Veuillez la reprendre avec un bon éclairage.", "Bitte nimm es bei gutem Licht erneut auf.", "Lütfen iyi ışıkta tekrar çek.", "Пожалуйста, переснимите при хорошем освещении.", "Tire novamente com boa luz.", "请在光线良好的情况下重拍。", "कृपया अच्छी रोशनी में फिर से तस्वीर लें।", "براہ کرم اچھی روشنی میں دوبارہ تصویر لیں۔"], "الوثيقة منتهية": ["The document has expired", "El documento está vencido", "Le document est expiré", "Das Dokument ist abgelaufen", "Belgenin süresi dolmuş", "Срок документа истёк", "O documento está vencido", "证件已过期", "दस्तावेज़ समाप्त हो गया है", "دستاویز کی میعاد ختم ہو گئی ہے"], "يرجى إرسال وثيقة سارية.": ["Please send a valid document.", "Envía un documento válido.", "Veuillez envoyer un document valide.", "Bitte sende ein gültiges Dokument.", "Lütfen geçerli bir belge gönder.", "Пожалуйста, отправьте действующий документ.", "Envie um documento válido.", "请提交有效的证件。", "कृपया वैध दस्तावेज़ भेजें।", "براہ کرم درست دستاویز بھیجیں۔"], "البيانات غير مطابقة": ["The details do not match", "Los datos no coinciden", "Les informations ne correspondent pas", "Die Angaben stimmen nicht überein", "Bilgiler uyuşmuyor", "Данные не совпадают", "Os dados não correspondem", "信息不匹配", "जानकारी मेल नहीं खाती", "معلومات مطابقت نہیں رکھتیں"], "يرجى التأكد وإعادة الإرسال.": ["Please check and resend.", "Compruébalo y vuelve a enviarlo.", "Veuillez vérifier et renvoyer.", "Bitte prüfe es und sende erneut.", "Lütfen kontrol edip tekrar gönder.", "Пожалуйста, проверьте и отправьте снова.", "Verifique e reenvie.", "请核对后重新提交。", "कृपया जाँचकर पुनः भेजें।", "براہ کرم جانچ کر دوبارہ بھیجیں۔"], "زوايا الوثيقة غير ظاهرة": ["The document corners are not visible", "Las esquinas del documento no son visibles", "Les coins du document ne sont pas visibles", "Die Ecken des Dokuments sind nicht sichtbar", "Belgenin köşeleri görünmüyor", "Углы документа не видны", "Os cantos do documento não estão visíveis", "证件的角不可见", "दस्तावेज़ के कोने नहीं दिख रहे हैं", "دستاویز کے کونے نظر نہیں آ رہے"], "يرجى تصويرها كاملة.": ["Please photograph it in full.", "Fotografíalo completo.", "Veuillez le photographier en entier.", "Bitte fotografiere es vollständig.", "Lütfen tamamını fotoğrafla.", "Пожалуйста, сфотографируйте полностью.", "Fotografe-o por completo.", "请完整拍摄。", "कृपया इसे पूरा फ़ोटो करें।", "براہ کرم اس کی مکمل تصویر لیں۔"], "الصورة معدّلة": ["The photo is edited", "La foto está editada", "La photo est retouchée", "Das Foto ist bearbeitet", "Fotoğraf düzenlenmiş", "Фото отредактировано", "A foto está editada", "照片经过修改", "तस्वीर संपादित है", "تصویر میں ترمیم کی گئی ہے"], "يرجى إرسال الصورة الأصلية.": ["Please send the original photo.", "Envía la foto original.", "Veuillez envoyer la photo originale.", "Bitte sende das Originalfoto.", "Lütfen orijinal fotoğrafı gönder.", "Пожалуйста, отправьте оригинальное фото.", "Envie a foto original.", "请提交原始照片。", "कृपया मूल तस्वीर भेजें।", "براہ کرم اصل تصویر بھیجیں۔"]});
 
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"غير مفعّل": ["Not enabled", "No activado", "Non activé", "Nicht aktiviert", "Etkin değil", "Не включено", "Não ativado", "未启用", "सक्रिय नहीं", "فعال نہیں"], "مفعّل": ["Enabled", "Activado", "Activé", "Aktiviert", "Etkin", "Включено", "Ativado", "已启用", "सक्रिय", "فعال"], "الحالة: غير مفعّل": ["Status: not enabled", "Estado: no activado", "Statut : non activé", "Status: nicht aktiviert", "Durum: etkin değil", "Статус: не включено", "Estado: não ativado", "状态：未启用", "स्थिति: सक्रिय नहीं", "حالت: فعال نہیں"], "الحالة: مفعّل": ["Status: enabled", "Estado: activado", "Statut : activé", "Status: aktiviert", "Durum: etkin", "Статус: включено", "Estado: ativado", "状态：已启用", "स्थिति: सक्रिय", "حالت: فعال"], "جارٍ التحقق من حالة التحقق بخطوتين…": ["Checking two-factor status…", "Comprobando el estado de la verificación en dos pasos…", "Vérification du statut de la validation en deux étapes…", "Status der Zwei-Faktor-Authentifizierung wird geprüft…", "İki adımlı doğrulama durumu kontrol ediliyor…", "Проверка статуса двухэтапной проверки…", "A verificar o estado da verificação em duas etapas…", "正在检查两步验证状态…", "दो-चरण सत्यापन की स्थिति जांची जा रही है…", "دو مرحلہ تصدیق کی حالت چیک کی جا رہی ہے…"], "فعّل التحقق بخطوتين لحماية حسابك. بعد تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.": ["Enable two-factor authentication to protect your account. After sign-in we will ask for a code from your authenticator app.", "Activa la verificación en dos pasos para proteger tu cuenta. Tras iniciar sesión pediremos un código de tu aplicación de autenticación.", "Activez la validation en deux étapes pour protéger votre compte. Après la connexion, nous demanderons un code de votre application d'authentification.", "Aktiviere die Zwei-Faktor-Authentifizierung, um dein Konto zu schützen. Nach der Anmeldung fragen wir einen Code aus deiner Authenticator-App ab.", "Hesabını korumak için iki adımlı doğrulamayı etkinleştir. Girişten sonra kimlik doğrulama uygulamanın kodunu isteyeceğiz.", "Включите двухэтапную проверку для защиты аккаунта. После входа мы запросим код из приложения-аутентификатора.", "Ative a verificação em duas etapas para proteger a sua conta. Após o início de sessão, pediremos um código da sua aplicação de autenticação.", "启用两步验证以保护您的账户。登录后我们将要求输入身份验证器应用中的验证码。", "अपने खाते की सुरक्षा के लिए दो-चरण सत्यापन सक्रिय करें। लॉग इन के बाद हम आपके ऑथेंटिकेटर ऐप से कोड मांगेंगे।", "اپنے اکاؤنٹ کی حفاظت کے لیے دو مرحلہ تصدیق فعال کریں۔ لاگ ان کے بعد ہم آپ کی تصدیقی ایپ سے کوڈ مانگیں گے۔"], "تفعيل التحقق بخطوتين": ["Enable two-factor authentication", "Activar la verificación en dos pasos", "Activer la validation en deux étapes", "Zwei-Faktor-Authentifizierung aktivieren", "İki adımlı doğrulamayı etkinleştir", "Включить двухэтапную проверку", "Ativar a verificação em duas etapas", "启用两步验证", "दो-चरण सत्यापन सक्रिय करें", "دو مرحلہ تصدیق فعال کریں"], "امسح رمز QR بتطبيق المصادقة، ثم أدخل الرمز المكوّن من 6 أرقام لتأكيد التفعيل.": ["Scan the QR code with your authenticator app, then enter the 6-digit code to confirm.", "Escanea el código QR con tu aplicación de autenticación e introduce el código de 6 dígitos para confirmar.", "Scannez le code QR avec votre application d'authentification, puis saisissez le code à 6 chiffres pour confirmer.", "Scanne den QR-Code mit deiner Authenticator-App und gib dann den 6-stelligen Code zur Bestätigung ein.", "QR kodunu kimlik doğrulama uygulamanla tara, ardından onaylamak için 6 haneli kodu gir.", "Отсканируйте QR-код приложением-аутентификатором и введите 6-значный код для подтверждения.", "Leia o código QR com a sua aplicação de autenticação e introduza o código de 6 dígitos para confirmar.", "使用身份验证器应用扫描二维码，然后输入 6 位验证码确认。", "अपने ऑथेंटिकेटर ऐप से QR कोड स्कैन करें, फिर पुष्टि के लिए 6 अंकों का कोड डालें।", "اپنی تصدیقی ایپ سے QR کوڈ اسکین کریں، پھر تصدیق کے لیے 6 ہندسوں کا کوڈ درج کریں۔"], "رمز QR": ["QR code", "Código QR", "Code QR", "QR-Code", "QR kodu", "QR-код", "Código QR", "二维码", "QR कोड", "QR کوڈ"], "المفتاح اليدوي": ["Manual key", "Clave manual", "Clé manuelle", "Manueller Schlüssel", "Manuel anahtar", "Ключ для ручного ввода", "Chave manual", "手动密钥", "मैन्युअल कुंजी", "دستی کلید"], "نسخ المفتاح": ["Copy key", "Copiar clave", "Copier la clé", "Schlüssel kopieren", "Anahtarı kopyala", "Копировать ключ", "Copiar chave", "复制密钥", "कुंजी कॉपी करें", "کلید کاپی کریں"], "رمز تطبيق المصادقة": ["Authenticator app code", "Código de la aplicación de autenticación", "Code de l'application d'authentification", "Code der Authenticator-App", "Kimlik doğrulama uygulaması kodu", "Код приложения-аутентификатора", "Código da aplicação de autenticação", "身份验证器应用验证码", "ऑथेंटिकेटर ऐप कोड", "تصدیقی ایپ کا کوڈ"], "تأكيد التفعيل": ["Confirm activation", "Confirmar activación", "Confirmer l'activation", "Aktivierung bestätigen", "Etkinleştirmeyi onayla", "Подтвердить включение", "Confirmar ativação", "确认启用", "सक्रियण की पुष्टि करें", "فعال کرنے کی تصدیق کریں"], "التحقق بخطوتين مفعّل على حسابك. عند تسجيل الدخول سنطلب رمزًا من تطبيق المصادقة.": ["Two-factor authentication is enabled on your account. At sign-in we will ask for a code from your authenticator app.", "La verificación en dos pasos está activada en tu cuenta. Al iniciar sesión pediremos un código de tu aplicación de autenticación.", "La validation en deux étapes est activée sur votre compte. À la connexion, nous demanderons un code de votre application d'authentification.", "Die Zwei-Faktor-Authentifizierung ist für dein Konto aktiviert. Bei der Anmeldung fragen wir einen Code aus deiner Authenticator-App ab.", "Hesabında iki adımlı doğrulama etkin. Girişte kimlik doğrulama uygulamanın kodunu isteyeceğiz.", "Двухэтапная проверка включена для вашего аккаунта. При входе мы запросим код из приложения-аутентификатора.", "A verificação em duas etapas está ativada na sua conta. No início de sessão, pediremos um código da sua aplicação de autenticação.", "您的账户已启用两步验证。登录时我们将要求输入身份验证器应用中的验证码。", "आपके खाते पर दो-चरण सत्यापन सक्रिय है। लॉग इन पर हम आपके ऑथेंटिकेटर ऐप से कोड मांगेंगे।", "آپ کے اکاؤنٹ پر دو مرحلہ تصدیق فعال ہے۔ لاگ ان پر ہم آپ کی تصدیقی ایپ سے کوڈ مانگیں گے۔"], "لإيقاف التحقق بخطوتين، أدخل رمزًا حاليًا من تطبيق المصادقة.": ["To turn off two-factor authentication, enter a current code from your authenticator app.", "Para desactivar la verificación en dos pasos, introduce un código actual de tu aplicación de autenticación.", "Pour désactiver la validation en deux étapes, saisissez un code actuel de votre application d'authentification.", "Um die Zwei-Faktor-Authentifizierung auszuschalten, gib einen aktuellen Code aus deiner Authenticator-App ein.", "İki adımlı doğrulamayı kapatmak için kimlik doğrulama uygulamanın güncel kodunu gir.", "Чтобы отключить двухэтапную проверку, введите текущий код из приложения-аутентификатора.", "Para desativar a verificação em duas etapas, introduza um código atual da sua aplicação de autenticação.", "如需关闭两步验证，请输入身份验证器应用中的当前验证码。", "दो-चरण सत्यापन बंद करने के लिए अपने ऑथेंटिकेटर ऐप का वर्तमान कोड डालें।", "دو مرحلہ تصدیق بند کرنے کے لیے اپنی تصدیقی ایپ کا موجودہ کوڈ درج کریں۔"], "إيقاف التحقق بخطوتين": ["Turn off two-factor authentication", "Desactivar la verificación en dos pasos", "Désactiver la validation en deux étapes", "Zwei-Faktor-Authentifizierung ausschalten", "İki adımlı doğrulamayı kapat", "Отключить двухэтапную проверку", "Desativar a verificação em duas etapas", "关闭两步验证", "दो-चरण सत्यापन बंद करें", "دو مرحلہ تصدیق بند کریں"], "تم تفعيل التحقق بخطوتين.": ["Two-factor authentication enabled.", "Verificación en dos pasos activada.", "Validation en deux étapes activée.", "Zwei-Faktor-Authentifizierung aktiviert.", "İki adımlı doğrulama etkinleştirildi.", "Двухэтапная проверка включена.", "Verificação em duas etapas ativada.", "两步验证已启用。", "दो-चरण सत्यापन सक्रिय हो गया।", "دو مرحلہ تصدیق فعال ہو گئی۔"], "تم إيقاف التحقق بخطوتين.": ["Two-factor authentication turned off.", "Verificación en dos pasos desactivada.", "Validation en deux étapes désactivée.", "Zwei-Faktor-Authentifizierung ausgeschaltet.", "İki adımlı doğrulama kapatıldı.", "Двухэтапная проверка отключена.", "Verificação em duas etapas desativada.", "两步验证已关闭。", "दो-चरण सत्यापन बंद हो गया।", "دو مرحلہ تصدیق بند ہو گئی۔"], "رمز التحقق غير صحيح أو منتهٍ. حاول مجددًا.": ["The verification code is incorrect or expired. Try again.", "El código de verificación es incorrecto o ha caducado. Inténtalo de nuevo.", "Le code de vérification est incorrect ou expiré. Réessayez.", "Der Bestätigungscode ist falsch oder abgelaufen. Versuche es erneut.", "Doğrulama kodu yanlış veya süresi dolmuş. Tekrar dene.", "Код подтверждения неверен или истёк. Попробуйте снова.", "O código de verificação está incorreto ou expirou. Tente novamente.", "验证码不正确或已过期，请重试。", "सत्यापन कोड गलत है या समाप्त हो गया है। फिर कोशिश करें।", "تصدیقی کوڈ غلط ہے یا ختم ہو گیا ہے۔ دوبارہ کوشش کریں۔"], "أدخل رمز التحقق": ["Enter verification code", "Introduce el código de verificación", "Saisissez le code de vérification", "Bestätigungscode eingeben", "Doğrulama kodunu gir", "Введите код подтверждения", "Introduza o código de verificação", "输入验证码", "सत्यापन कोड डालें", "تصدیقی کوڈ درج کریں"], "افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام لإكمال تسجيل الدخول.": ["Open your authenticator app and enter the 6-digit code to complete sign-in.", "Abre tu aplicación de autenticación e introduce el código de 6 dígitos para completar el inicio de sesión.", "Ouvrez votre application d'authentification et saisissez le code à 6 chiffres pour terminer la connexion.", "Öffne deine Authenticator-App und gib den 6-stelligen Code ein, um die Anmeldung abzuschließen.", "Kimlik doğrulama uygulamanı aç ve girişi tamamlamak için 6 haneli kodu gir.", "Откройте приложение-аутентификатор и введите 6-значный код, чтобы завершить вход.", "Abra a sua aplicação de autenticação e introduza o código de 6 dígitos para concluir o início de sessão.", "打开身份验证器应用，输入 6 位验证码以完成登录。", "अपना ऑथेंटिकेटर ऐप खोलें और लॉग इन पूरा करने के लिए 6 अंकों का कोड डालें।", "اپنی تصدیقی ایپ کھولیں اور لاگ ان مکمل کرنے کے لیے 6 ہندسوں کا کوڈ درج کریں۔"], "تأكيد الرمز": ["Confirm code", "Confirmar código", "Confirmer le code", "Code bestätigen", "Kodu onayla", "Подтвердить код", "Confirmar código", "确认验证码", "कोड की पुष्टि करें", "کوڈ کی تصدیق کریں"], "إلغاء تسجيل الدخول": ["Cancel sign-in", "Cancelar inicio de sesión", "Annuler la connexion", "Anmeldung abbrechen", "Girişi iptal et", "Отменить вход", "Cancelar início de sessão", "取消登录", "लॉग इन रद्द करें", "لاگ ان منسوخ کریں"], "تعذر تفعيل التحقق بخطوتين. حاول مجددًا.": ["Could not enable two-factor authentication. Try again.", "No se pudo activar la verificación en dos pasos. Inténtalo de nuevo.", "Impossible d'activer la validation en deux étapes. Réessayez.", "Die Zwei-Faktor-Authentifizierung konnte nicht aktiviert werden. Versuche es erneut.", "İki adımlı doğrulama etkinleştirilemedi. Tekrar dene.", "Не удалось включить двухэтапную проверку. Попробуйте снова.", "Não foi possível ativar a verificação em duas etapas. Tente novamente.", "无法启用两步验证，请重试。", "दो-चरण सत्यापन सक्रिय नहीं हो सका। फिर कोशिश करें।", "دو مرحلہ تصدیق فعال نہیں ہو سکی۔ دوبارہ کوشش کریں۔"], "تعذر إيقاف التحقق بخطوتين. حاول مجددًا.": ["Could not turn off two-factor authentication. Try again.", "No se pudo desactivar la verificación en dos pasos. Inténtalo de nuevo.", "Impossible de désactiver la validation en deux étapes. Réessayez.", "Die Zwei-Faktor-Authentifizierung konnte nicht ausgeschaltet werden. Versuche es erneut.", "İki adımlı doğrulama kapatılamadı. Tekrar dene.", "Не удалось отключить двухэтапную проверку. Попробуйте снова.", "Não foi possível desativar a verificação em duas etapas. Tente novamente.", "无法关闭两步验证，请重试。", "दो-चरण सत्यापन बंद नहीं हो सका। फिर कोशिश करें।", "دو مرحلہ تصدیق بند نہیں ہو سکی۔ دوبارہ کوشش کریں۔"], "تم نسخ المفتاح.": ["Key copied.", "Clave copiada.", "Clé copiée.", "Schlüssel kopiert.", "Anahtar kopyalandı.", "Ключ скопирован.", "Chave copiada.", "密钥已复制。", "कुंजी कॉपी हो गई।", "کلید کاپی ہو گئی۔"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"معلومات": ["Info", "Información", "Infos", "Info", "Bilgi", "Инфо", "Informações", "信息", "जानकारी", "معلومات"], "طلب إيداع": ["Deposit request", "Solicitud de depósito", "Demande de dépôt", "Einzahlungsantrag", "Para yatırma talebi", "Заявка на пополнение", "Pedido de depósito", "充值请求", "जमा अनुरोध", "ڈپازٹ کی درخواست"], "طلب سحب": ["Withdrawal request", "Solicitud de retiro", "Demande de retrait", "Auszahlungsantrag", "Para çekme talebi", "Заявка на вывод", "Pedido de saque", "提现请求", "निकासी अनुरोध", "نکاسی کی درخواست"], "قيد المراجعة": ["Under review", "En revisión", "En cours d'examen", "In Prüfung", "İncelemede", "На рассмотрении", "Em análise", "审核中", "समीक्षा में", "زیر جائزہ"], "أُضيف لرصيدك": ["Added to your balance", "Añadido a tu saldo", "Ajouté à votre solde", "Ihrem Guthaben gutgeschrieben", "Bakiyene eklendi", "Зачислено на ваш баланс", "Adicionado ao seu saldo", "已添加到您的余额", "आपके बैलेंस में जोड़ा गया", "آپ کے بیلنس میں شامل کر دیا گیا"], "لم يُقبل الطلب": ["Request not accepted", "Solicitud no aceptada", "Demande non acceptée", "Antrag nicht angenommen", "Talep kabul edilmedi", "Заявка не принята", "Pedido não aceito", "请求未被接受", "अनुरोध स्वीकार नहीं किया गया", "درخواست قبول نہیں کی گئی"], "تم الإرسال": ["Sent", "Enviado", "Envoyé", "Gesendet", "Gönderildi", "Отправлено", "Enviado", "已发送", "भेजा गया", "بھیج دیا گیا"], "أُعيد لرصيدك": ["Returned to your balance", "Devuelto a tu saldo", "Retourné à votre solde", "Ihrem Guthaben zurückerstattet", "Bakiyene iade edildi", "Возвращено на ваш баланс", "Devolvido ao seu saldo", "已退回您的余额", "आपके बैलेंस में वापस किया गया", "آپ کے بیلنس میں واپس کر دیا گیا"], "تم التحويل": ["Transfer done", "Transferencia realizada", "Transfert effectué", "Überweisung ausgeführt", "Transfer tamamlandı", "Перевод выполнен", "Transferência concluída", "转账完成", "ट्रांसफ़र पूरा हुआ", "منتقلی مکمل"], "بيانات التداول": ["Trading Data", "Datos de trading", "Données de trading", "Handelsdaten", "İşlem Verileri", "Торговые данные", "Dados de negociação", "交易数据", "ट्रेडिंग डेटा", "ٹریڈنگ ڈیٹا"], "24 ساعة صعود": ["24h High", "Máximo 24 h", "Plus haut 24 h", "24h-Hoch", "24s En Yüksek", "Макс. за 24 ч", "Máxima 24h", "24小时最高", "24 घंटे उच्च", "24 گھنٹے بلند"], "24 ساعة هبوط": ["24h Low", "Mínimo 24 h", "Plus bas 24 h", "24h-Tief", "24s En Düşük", "Мин. за 24 ч", "Mínima 24h", "24小时最低", "24 घंटे निम्न", "24 گھنٹے کم"], "حجم 24h": ["24h Vol", "Vol. 24 h", "Vol. 24 h", "24h-Vol.", "24s Hacim", "Объём 24 ч", "Vol. 24h", "24小时量", "24 घंटे वॉल्यूम", "24 گھنٹے حجم"], "حجم 24 ساعة": ["24h Vol", "Vol. 24 h", "Vol. 24 h", "24h-Vol.", "24s Hacim", "Объём 24 ч", "Vol. 24h", "24小时量", "24 घंटे वॉल्यूम", "24 گھنٹے حجم"], "الخط": ["Line", "Línea", "Ligne", "Linie", "Çizgi", "Линия", "Linha", "线形", "लाइन", "لائن"], "سريع": ["Quick", "Rápido", "Rapide", "Schnell", "Hızlı", "Быстро", "Rápido", "快捷", "त्वरित", "فوری"], "العقود الآجلة": ["Futures", "Futuros", "Futures", "Futures", "Vadeli İşlemler", "Фьючерсы", "Futuros", "合约", "फ्यूचर्स", "فیوچرز"], "زوجًا رائجًا آخر متاحًا للتداول": ["more trending pairs to trade", "pares en tendencia más para operar", "paires tendance de plus à trader", "weitere Trendpaare zum Handeln", "işlem yapılacak popüler parite daha", "трендовых пар для торговли", "pares em alta a mais para negociar", "个热门交易对", "और ट्रेंडिंग पेयर ट्रेड के लिए", "مزید ٹرینڈنگ جوڑے ٹریڈ کے لیے"], "زوج التداول": ["Trading pair", "Par de trading", "Paire de trading", "Handelspaar", "İşlem Paritesi", "Торговая пара", "Par de negociação", "交易对", "ट्रेडिंग पेयर", "ٹریڈنگ جوڑا"], "التغير خلال 24 ساعة": ["24h change", "Cambio 24 h", "Variation 24 h", "24h-Änderung", "24s Değişim", "Изм. за 24 ч", "Variação 24h", "24小时涨跌", "24 घंटे बदलाव", "24 گھنٹے تبدیلی"], "التحليل الذكي غير متاح حاليًا.": ["AI analysis is not available yet.", "El análisis con IA aún no está disponible.", "L'analyse IA n'est pas encore disponible.", "KI-Analyse ist noch nicht verfügbar.", "Yapay zekâ analizi henüz kullanılamıyor.", "ИИ-анализ пока недоступен.", "A análise com IA ainda não está disponível.", "AI 分析暂不可用。", "AI विश्लेषण अभी उपलब्ध नहीं है।", "AI تجزیہ ابھی دستیاب نہیں ہے۔"], "رسم خط اتجاه": ["Draw trend line", "Dibujar línea de tendencia", "Tracer une ligne de tendance", "Trendlinie zeichnen", "Trend çizgisi çiz", "Нарисовать линию тренда", "Desenhar linha de tendência", "绘制趋势线", "ट्रेंड लाइन बनाएं", "ٹرینڈ لائن بنائیں"], "ضبط تلقائي للمقياس": ["Auto scale", "Escala automática", "Échelle automatique", "Automatische Skalierung", "Otomatik ölçek", "Автомасштаб", "Escala automática", "自动缩放", "ऑटो स्केल", "آٹو اسکیل"], "تصفح أزواج رائجة أخرى": ["Browse other trending pairs", "Explorar otros pares en tendencia", "Parcourir d'autres paires tendance", "Andere Trendpaare ansehen", "Diğer popüler paritelere göz at", "Смотреть другие трендовые пары", "Explorar outros pares em alta", "浏览其他热门交易对", "अन्य ट्रेंडिंग पेयर देखें", "دیگر ٹرینڈنگ جوڑے دیکھیں"], "أقسام الأصل": ["Asset sections", "Secciones del activo", "Sections de l'actif", "Asset-Bereiche", "Varlık bölümleri", "Разделы актива", "Seções do ativo", "资产板块", "एसेट अनुभाग", "اثاثہ کے حصے"], "العقود الآجلة غير متاحة حاليًا.": ["Futures are not available yet.", "Los futuros aún no están disponibles.", "Les futures ne sont pas encore disponibles.", "Futures sind noch nicht verfügbar.", "Vadeli işlemler henüz kullanılamıyor.", "Фьючерсы пока недоступны.", "Futuros ainda não estão disponíveis.", "合约暂不可用。", "फ्यूचर्स अभी उपलब्ध नहीं हैं।", "فیوچرز ابھی دستیاب نہیں ہیں۔"], "نظرة عامة": ["Overview", "Resumen", "Aperçu", "Übersicht", "Genel Bakış", "Обзор", "Visão geral", "概览", "अवलोकन", "جائزہ"], "العقود الفورية": ["Spot", "Spot", "Spot", "Spot", "Spot", "Спот", "Spot", "现货", "स्पॉट", "اسپاٹ"], "أرباح": ["PnL", "PnL", "PnL", "PnL", "K/Z", "PnL", "PnL", "盈亏", "लाभ/हानि", "منافع"], "نقل": ["Transfer", "Transferir", "Transférer", "Übertragen", "Transfer", "Перевод", "Transferir", "划转", "ट्रांसफर", "منتقلی"], "تحويل": ["Transfer", "Transferencia", "Transfert", "Überweisung", "Transfer", "Перевод", "Transferência", "转账", "ट्रांसफ़र", "منتقلی"], "الكريبتو": ["Crypto", "Cripto", "Crypto", "Krypto", "Kripto", "Крипто", "Cripto", "加密货币", "क्रिप्टो", "کرپٹو"], "إخفاء الأرصدة الصغيرة": ["Hide small balances", "Ocultar saldos pequeños", "Masquer les petits soldes", "Kleine Guthaben ausblenden", "Küçük bakiyeleri gizle", "Скрыть малые балансы", "Ocultar saldos pequenos", "隐藏小额资产", "छोटे बैलेंस छिपाएं", "چھوٹے بیلنس چھپائیں"], "سجل العقود الفورية الأخير": ["Recent spot history", "Historial spot reciente", "Historique spot récent", "Letzte Spot-Historie", "Son spot geçmişi", "Недавняя спот-история", "Histórico spot recente", "最近现货记录", "हाल का स्पॉट इतिहास", "حالیہ اسپاٹ تاریخ"], "ادعُ أصدقاءك إلى": ["Invite your friends to", "Invita a tus amigos a", "Invitez vos amis sur", "Lade deine Freunde ein zu", "Arkadaşlarını davet et:", "Пригласите друзей в", "Convide seus amigos para", "邀请朋友加入", "अपने दोस्तों को आमंत्रित करें", "اپنے دوستوں کو دعوت دیں"], "تحليل الأرباح غير متاح حاليًا.": ["Profit analysis is not available yet.", "El análisis de beneficios aún no está disponible.", "L'analyse des profits n'est pas encore disponible.", "Gewinnanalyse ist noch nicht verfügbar.", "Kâr analizi henüz kullanılamıyor.", "Анализ прибыли пока недоступен.", "A análise de lucros ainda não está disponível.", "收益分析暂不可用。", "लाभ विश्लेषण अभी उपलब्ध नहीं है।", "منافع کا تجزیہ ابھی دستیاب نہیں ہے۔"], "النقل بين الحسابات غير متاح حاليًا.": ["Transfers between accounts are not available yet.", "Las transferencias entre cuentas aún no están disponibles.", "Les transferts entre comptes ne sont pas encore disponibles.", "Übertragungen zwischen Konten sind noch nicht verfügbar.", "Hesaplar arası transfer henüz kullanılamıyor.", "Переводы между счетами пока недоступны.", "Transferências entre contas ainda não estão disponíveis.", "账户间划转暂不可用。", "खातों के बीच ट्रांसफर अभी उपलब्ध नहीं है।", "اکاؤنٹس کے درمیان منتقلی ابھی دستیاب نہیں ہے۔"], "أقسام المحفظة": ["Wallet sections", "Secciones de la cartera", "Sections du portefeuille", "Wallet-Bereiche", "Cüzdan bölümleri", "Разделы кошелька", "Seções da carteira", "钱包板块", "वॉलेट अनुभाग", "والیٹ کے حصے"], "بحث في الأصول": ["Search assets", "Buscar activos", "Rechercher des actifs", "Assets suchen", "Varlık ara", "Поиск активов", "Buscar ativos", "搜索资产", "एसेट खोजें", "اثاثے تلاش کریں"], "أسواق توضيحية من الصورة المرجعية": ["Illustrative markets from the reference image", "Mercados ilustrativos de la imagen de referencia", "Marchés illustratifs de l'image de référence", "Illustrative Märkte aus dem Referenzbild", "Referans görselden örnek piyasalar", "Иллюстративные рынки с референсного изображения", "Mercados ilustrativos da imagem de referência", "参考图片中的示例市场", "संदर्भ छवि के उदाहरण बाज़ार", "حوالہ تصویر کی مثالی مارکیٹس"], "أشباه الموصلات للذ...": ["Semiconductors for...", "Semiconductores para...", "Semi-conducteurs pour...", "Halbleiter für...", "Yarı iletkenler...", "Полупроводники для...", "Semicondutores para...", "半导体...", "सेमीकंडक्टर...", "سیمی کنڈکٹرز..."], "إجمالي الأصول": ["Total assets", "Activos totales", "Actifs totaux", "Gesamtvermögen", "Toplam varlıklar", "Всего активов", "Ativos totais", "总资产", "कुल एसेट", "کل اثاثے"], "ابحث عن العملات": ["Search coins", "Buscar monedas", "Rechercher des cryptos", "Coins suchen", "Coin ara", "Поиск монет", "Buscar moedas", "搜索币种", "कॉइन खोजें", "کوائن تلاش کریں"], "اختيار الحساب": ["Select account", "Seleccionar cuenta", "Sélectionner un compte", "Konto auswählen", "Hesap seç", "Выбор счёта", "Selecionar conta", "选择账户", "खाता चुनें", "اکاؤنٹ منتخب کریں"], "اربح مع 0 رسوم": ["Earn with 0 fees", "Gana con 0 comisiones", "Gagnez avec 0 frais", "Verdiene mit 0 Gebühren", "0 ücretle kazan", "Зарабатывайте с 0 комиссий", "Ganhe com 0 taxas", "0 手续费赚取", "0 शुल्क के साथ कमाएं", "0 فیس کے ساتھ کمائیں"], "أصدقائي": ["My friends", "Mis amigos", "Mes amis", "Meine Freunde", "Arkadaşlarım", "Мои друзья", "Meus amigos", "我的朋友", "मेरे दोस्त", "میرے دوست"], "الإيداع": ["Deposit", "Depósito", "Dépôt", "Einzahlung", "Yatırma", "Депозит", "Depósito", "充值", "जमा", "جمع"], "التنقل الرئيسي الجديد": ["New main navigation", "Nueva navegación principal", "Nouvelle navigation principale", "Neue Hauptnavigation", "Yeni ana gezinme", "Новая основная навигация", "Nova navegação principal", "新主导航", "नया मुख्य नेविगेशन", "نئی مرکزی نیویگیشن"], "الحساب والأمان": ["Account and security", "Cuenta y seguridad", "Compte et sécurité", "Konto und Sicherheit", "Hesap ve güvenlik", "Аккаунт и безопасность", "Conta e segurança", "账户与安全", "खाता और सुरक्षा", "اکاؤنٹ اور سیکیورٹی"], "المساعدة والمعلومات": ["Help and information", "Ayuda e información", "Aide et informations", "Hilfe und Informationen", "Yardım ve bilgi", "Помощь и информация", "Ajuda e informações", "帮助与信息", "सहायता और जानकारी", "مدد اور معلومات"], "المعادن": ["Metals", "Metales", "Métaux", "Metalle", "Metaller", "Металлы", "Metais", "金属", "धातुएं", "دھاتیں"], "الهدايا": ["Gifts", "Regalos", "Cadeaux", "Geschenke", "Hediyeler", "Подарки", "Presentes", "礼品", "उपहार", "تحائف"], "بوت AI": ["AI bot", "Bot de IA", "Bot IA", "KI-Bot", "AI botu", "ИИ-бот", "Bot de IA", "AI 机器人", "AI बॉट", "AI بوٹ"], "بوت AI غير متاح حاليًا.": ["AI bot is not available yet.", "El bot de IA aún no está disponible.", "Le bot IA n'est pas encore disponible.", "Der KI-Bot ist noch nicht verfügbar.", "AI botu henüz kullanılamıyor.", "ИИ-бот пока недоступен.", "O bot de IA ainda não está disponível.", "AI 机器人暂不可用。", "AI बॉट अभी उपलब्ध नहीं है।", "AI بوٹ ابھی دستیاب نہیں ہے۔"], "خدمة نسخ التداول غير متاحة حاليًا.": ["Copy trading service is not available yet.", "El servicio de copy trading aún no está disponible.", "Le service de copy trading n'est pas encore disponible.", "Copy-Trading ist noch nicht verfügbar.", "Kopya işlem hizmeti henüz kullanılamıyor.", "Сервис копирования сделок пока недоступен.", "O serviço de copy trading ainda não está disponível.", "跟单服务暂不可用。", "कॉपी ट्रेडिंग सेवा अभी उपलब्ध नहीं है।", "کاپی ٹریڈنگ سروس ابھی دستیاب نہیں ہے۔"], "شخصي": ["Personal", "Personal", "Personnel", "Persönlich", "Kişisel", "Личное", "Pessoal", "个人", "व्यक्तिगत", "ذاتی"], "عرض الأسواق": ["View markets", "Ver mercados", "Voir les marchés", "Märkte ansehen", "Piyasaları görüntüle", "Смотреть рынки", "Ver mercados", "查看市场", "बाज़ार देखें", "مارکیٹس دیکھیں"], "عرض التداول دون رسوم غير متاح حاليًا.": ["Zero-fee trading offer is not available yet.", "La oferta de trading sin comisiones aún no está disponible.", "L'offre de trading sans frais n'est pas encore disponible.", "Das Angebot für gebührenfreies Handeln ist noch nicht verfügbar.", "Ücretsiz işlem teklifi henüz kullanılamıyor.", "Предложение торговли без комиссий пока недоступно.", "A oferta de negociação sem taxas ainda não está disponível.", "零手续费交易优惠暂不可用。", "शून्य-शुल्क ट्रेडिंग ऑफ़र अभी उपलब्ध नहीं है।", "بغیر فیس ٹریڈنگ پیشکش ابھی دستیاب نہیں ہے۔"], "عرض توضيحي من الصورة المرجعية، وليس بيانات سوق مباشرة.": ["Illustrative preview from the reference image, not live market data.", "Vista ilustrativa de la imagen de referencia, no datos de mercado en vivo.", "Aperçu illustratif de l'image de référence, pas des données de marché en direct.", "Illustrative Vorschau aus dem Referenzbild, keine Live-Marktdaten.", "Referans görselden örnek önizleme, canlı piyasa verisi değil.", "Иллюстративный пример с референсного изображения, не живые рыночные данные.", "Prévia ilustrativa da imagem de referência, não são dados de mercado ao vivo.", "参考图片的示例预览，并非实时市场数据。", "संदर्भ छवि का उदाहरण पूर्वावलोकन, लाइव बाज़ार डेटा नहीं।", "حوالہ تصویر کا مثالی جائزہ، لائیو مارکیٹ ڈیٹا نہیں۔"], "فعاليات M-Day غير متاحة حاليًا.": ["M-Day events are not available yet.", "Los eventos M-Day aún no están disponibles.", "Les événements M-Day ne sont pas encore disponibles.", "M-Day-Events sind noch nicht verfügbar.", "M-Day etkinlikleri henüz kullanılamıyor.", "События M-Day пока недоступны.", "Eventos M-Day ainda não estão disponíveis.", "M-Day 活动暂不可用。", "M-Day इवेंट अभी उपलब्ध नहीं हैं।", "M-Day ایونٹس ابھی دستیاب نہیں ہیں۔"], "قيم توضيحية من الصورة المرجعية": ["Illustrative values from the reference image", "Valores ilustrativos de la imagen de referencia", "Valeurs illustratives de l'image de référence", "Illustrative Werte aus dem Referenzbild", "Referans görselden örnek değerler", "Иллюстративные значения с референсного изображения", "Valores ilustrativos da imagem de referência", "参考图片中的示例数值", "संदर्भ छवि के उदाहरण मान", "حوالہ تصویر کی مثالی قدریں"], "لماذا يتحرك سعر BTC؟": ["Why is BTC moving?", "¿Por qué se mueve BTC?", "Pourquoi le BTC bouge-t-il ?", "Warum bewegt sich BTC?", "BTC neden hareket ediyor?", "Почему BTC движется?", "Por que o BTC está se movendo?", "BTC 为何波动？", "BTC क्यों बदल रहा है?", "BTC کیوں حرکت کر رہا ہے؟"], "مؤشر المعنويات في الصورة المرجعية توضيحي، وليس تحليلًا مباشرًا للسوق.": ["The sentiment indicator in the reference image is illustrative, not live market analysis.", "El indicador de sentimiento de la imagen de referencia es ilustrativo, no un análisis de mercado en vivo.", "L'indicateur de sentiment de l'image de référence est illustratif, pas une analyse de marché en direct.", "Der Stimmungsindikator im Referenzbild ist illustrativ, keine Live-Marktanalyse.", "Referans görseldeki duyarlılık göstergesi örnektir, canlı piyasa analizi değildir.", "Индикатор настроений на референсном изображении иллюстративный, а не живой анализ рынка.", "O indicador de sentimento da imagem de referência é ilustrativo, não é análise de mercado ao vivo.", "参考图片中的情绪指标仅为示例，并非实时市场分析。", "संदर्भ छवि का भावना संकेतक उदाहरण है, लाइव बाज़ार विश्लेषण नहीं।", "حوالہ تصویر کا جذبات اشاریہ مثالی ہے، لائیو مارکیٹ تجزیہ نہیں۔"], "مؤشر معنويات توضيحي": ["Illustrative sentiment indicator", "Indicador de sentimiento ilustrativo", "Indicateur de sentiment illustratif", "Illustrativer Stimmungsindikator", "Örnek duyarlılık göstergesi", "Иллюстративный индикатор настроений", "Indicador de sentimento ilustrativo", "示例情绪指标", "उदाहरण भावना संकेतक", "مثالی جذبات اشاریہ"], "مركز المكافآت": ["Rewards center", "Centro de recompensas", "Centre de récompenses", "Belohnungszentrum", "Ödül merkezi", "Центр наград", "Centro de recompensas", "奖励中心", "रिवॉर्ड सेंटर", "انعامات مرکز"], "مركز المكافآت غير متاح حاليًا.": ["Rewards center is not available yet.", "El centro de recompensas aún no está disponible.", "Le centre de récompenses n'est pas encore disponible.", "Das Belohnungszentrum ist noch nicht verfügbar.", "Ödül merkezi henüz kullanılamıyor.", "Центр наград пока недоступен.", "O centro de recompensas ainda não está disponível.", "奖励中心暂不可用。", "रिवॉर्ड सेंटर अभी उपलब्ध नहीं है।", "انعامات مرکز ابھی دستیاب نہیں ہے۔"], "مساحتك الخاصة، كل ما يخص حسابك في مكان واحد.": ["Your personal space — everything about your account in one place.", "Tu espacio personal: todo sobre tu cuenta en un solo lugar.", "Votre espace personnel : tout sur votre compte au même endroit.", "Dein persönlicher Bereich – alles zu deinem Konto an einem Ort.", "Kişisel alanın — hesabınla ilgili her şey tek yerde.", "Ваше личное пространство — всё о вашем аккаунте в одном месте.", "Seu espaço pessoal — tudo sobre sua conta em um só lugar.", "您的个人空间——账户的一切都在一处。", "आपका व्यक्तिगत स्थान — आपके खाते की हर चीज़ एक जगह।", "آپ کی ذاتی جگہ — آپ کے اکاؤنٹ کی ہر چیز ایک جگہ۔"], "معنويات هبوطية": ["Bearish sentiment", "Sentimiento bajista", "Sentiment baissier", "Bärische Stimmung", "Ayı duyarlılığı", "Медвежьи настроения", "Sentimento de baixa", "看跌情绪", "मंदी की भावना", "مندی کے جذبات"], "ملخص الأسواق": ["Market summary", "Resumen del mercado", "Résumé des marchés", "Marktübersicht", "Piyasa özeti", "Сводка рынка", "Resumo do mercado", "市场概览", "बाज़ार सारांश", "مارکیٹ خلاصہ"], "نسخ التداول": ["Copy trading", "Copy trading", "Copy trading", "Copy Trading", "Kopya işlem", "Копирование сделок", "Copy trading", "跟单", "कॉपी ट्रेडिंग", "کاپی ٹریڈنگ"], "الشائعة حسب حجم التداول": ["Popular by trading volume", "Populares por volumen de trading", "Populaires par volume de trading", "Beliebt nach Handelsvolumen", "İşlem hacmine göre popüler", "Популярные по объёму торгов", "Populares por volume de negociação", "按交易量热门", "ट्रेडिंग वॉल्यूम के अनुसार लोकप्रिय", "ٹریڈنگ حجم کے مطابق مقبول"], "إعدادات الشارت": ["Chart settings", "Ajustes del gráfico", "Paramètres du graphique", "Chart-Einstellungen", "Grafik ayarları", "Настройки графика", "Configurações do gráfico", "图表设置", "चार्ट सेटिंग्स", "چارٹ ترتیبات"], "العودة لآخر شمعة": ["Back to latest candle", "Volver a la última vela", "Retour à la dernière bougie", "Zurück zur letzten Kerze", "Son muma dön", "К последней свече", "Voltar à última vela", "回到最新K线", "नवीनतम कैंडल पर वापस", "آخری کینڈل پر واپس"], "BITCOIN · السعر الحالي": ["BITCOIN · Current price", "BITCOIN · Precio actual", "BITCOIN · Prix actuel", "BITCOIN · Aktueller Preis", "BITCOIN · Güncel fiyat", "BITCOIN · Текущая цена", "BITCOIN · Preço atual", "BITCOIN · 当前价格", "BITCOIN · वर्तमान मूल्य", "BITCOIN · موجودہ قیمت"], "لماذا يرتفع سعر {sym}؟": ["Why is {sym} rising?", "¿Por qué sube {sym}?", "Pourquoi {sym} monte-t-il ?", "Warum steigt {sym}?", "{sym} neden yükseliyor?", "Почему {sym} растёт?", "Por que {sym} está subindo?", "{sym} 为何上涨？", "{sym} क्यों बढ़ रहा है?", "{sym} کیوں بڑھ رہا ہے؟"], "لماذا ينخفض سعر {sym}؟": ["Why is {sym} falling?", "¿Por qué baja {sym}?", "Pourquoi {sym} baisse-t-il ?", "Warum fällt {sym}?", "{sym} neden düşüyor?", "Почему {sym} падает?", "Por que {sym} está caindo?", "{sym} 为何下跌？", "{sym} क्यों गिर रहा है?", "{sym} کیوں گر رہا ہے؟"], "لماذا يتحرك سعر {sym}؟": ["Why is {sym} moving?", "¿Por qué se mueve {sym}?", "Pourquoi {sym} bouge-t-il ?", "Warum bewegt sich {sym}?", "{sym} neden hareket ediyor?", "Почему {sym} движется?", "Por que {sym} está se movendo?", "{sym} 为何波动？", "{sym} क्यों बदल रहा है?", "{sym} کیوں حرکت کر رہا ہے؟"], "خلال 24 ساعة": ["over 24 hours", "en 24 horas", "sur 24 heures", "in 24 Stunden", "24 saatte", "за 24 часа", "em 24 horas", "24小时内", "24 घंटों में", "24 گھنٹوں میں"], "بيانات محفوظة": ["saved data", "datos guardados", "données enregistrées", "gespeicherte Daten", "kayıtlı veri", "сохранённые данные", "dados salvos", "已保存数据", "सहेजा गया डेटा", "محفوظ ڈیٹا"], "بحث في الأسواق:": ["Search markets:", "Buscar mercados:", "Rechercher des marchés :", "Märkte suchen:", "Piyasalarda ara:", "Поиск рынков:", "Buscar mercados:", "搜索市场：", "बाज़ार खोजें:", "مارکیٹس تلاش کریں:"]});MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"ربح اليوم": ["Today's profit", "Ganancia de hoy", "Profit du jour", "Tagesgewinn", "Bugünkü kâr", "Прибыль за сегодня", "Lucro de hoje", "今日收益", "आज का लाभ", "آج کا منافع"], "لا يوجد رصيد": ["No balance", "Sin saldo", "Aucun solde", "Kein Guthaben", "Bakiye yok", "Нет баланса", "Sem saldo", "暂无余额", "कोई बैलेंस नहीं", "کوئی بیلنس نہیں"], "أرباح اليوم، فتح المحفظة": ["Today's profit, open wallet", "Ganancia de hoy, abrir billetera", "Profit du jour, ouvrir le portefeuille", "Tagesgewinn, Wallet öffnen", "Bugünkü kâr, cüzdanı aç", "Прибыль за сегодня, открыть кошелёк", "Lucro de hoje, abrir carteira", "今日收益，打开钱包", "आज का लाभ, वॉलेट खोलें", "آج کا منافع، والیٹ کھولیں"], "جارٍ تحميل بيانات الشارت": ["Loading chart data", "Cargando datos del gráfico", "Chargement des données du graphique", "Chartdaten werden geladen", "Grafik verileri yükleniyor", "Загрузка данных графика", "Carregando dados do gráfico", "正在加载图表数据", "चार्ट डेटा लोड हो रहा है", "چارٹ ڈیٹا لوڈ ہو رہا ہے"], "اختيار العملة": ["Choose currency", "Elegir moneda", "Choisir la devise", "Währung wählen", "Para birimi seç", "Выбрать валюту", "Escolher moeda", "选择货币", "मुद्रा चुनें", "کرنسی منتخب کریں"], "تحميل التطبيق": ["Download the app", "Descargar la app", "Télécharger l'application", "App herunterladen", "Uygulamayı indir", "Скачать приложение", "Baixar o app", "下载应用", "ऐप डाउनलोड करें", "ایپ ڈاؤن لوڈ کریں"], "تم حفظ التغييرات": ["Changes saved", "Cambios guardados", "Modifications enregistrées", "Änderungen gespeichert", "Değişiklikler kaydedildi", "Изменения сохранены", "Alterações salvas", "更改已保存", "परिवर्तन सहेजे गए", "تبدیلیاں محفوظ ہو گئیں"], "تم استلام طلب الإيداع": ["Deposit request received", "Solicitud de depósito recibida", "Demande de dépôt reçue", "Einzahlungsanfrage erhalten", "Para yatırma talebi alındı", "Заявка на пополнение получена", "Solicitação de depósito recebida", "已收到充值申请", "जमा अनुरोध प्राप्त हुआ", "ڈپازٹ کی درخواست موصول ہو گئی"], "تم استلام طلب السحب": ["Withdrawal request received", "Solicitud de retiro recibida", "Demande de retrait reçue", "Auszahlungsanfrage erhalten", "Para çekme talebi alındı", "Заявка на вывод получена", "Solicitação de saque recebida", "已收到提现申请", "निकासी अनुरोध प्राप्त हुआ", "رقم نکلوانے کی درخواست موصول ہو گئی"], "تم التحويل بنجاح": ["Transfer completed successfully", "Transferencia completada con éxito", "Transfert effectué avec succès", "Überweisung erfolgreich abgeschlossen", "Transfer başarıyla tamamlandı", "Перевод успешно выполнен", "Transferência concluída com sucesso", "转账成功完成", "ट्रांसफ़र सफलतापूर्वक पूरा हुआ", "منتقلی کامیابی سے مکمل ہو گئی"], "تعذّر إرسال الطلب": ["Could not send the request", "No se pudo enviar la solicitud", "Impossible d'envoyer la demande", "Anfrage konnte nicht gesendet werden", "Talep gönderilemedi", "Не удалось отправить заявку", "Não foi possível enviar a solicitação", "无法发送申请", "अनुरोध नहीं भेजा जा सका", "درخواست نہیں بھیجی جا سکی"]});;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"السجل": ["History", "Historial", "Historique", "Verlauf", "Geçmiş", "История", "Histórico", "记录", "इतिहास", "ہسٹری"], "إيداع وسحب وتحويل، بحالتها الحقيقية.": ["Deposits, withdrawals and transfers, with their real status.", "Depósitos, retiros y transferencias, con su estado real.", "Dépôts, retraits et transferts, avec leur statut réel.", "Einzahlungen, Auszahlungen und Überweisungen mit ihrem echten Status.", "Para yatırma, çekme ve transferler, gerçek durumlarıyla.", "Пополнения, выводы и переводы с их реальным статусом.", "Depósitos, saques e transferências, com seu status real.", "充值、提现和转账，显示真实状态。", "जमा, निकासी और ट्रांसफ़र, उनकी वास्तविक स्थिति के साथ।", "ڈپازٹ، نکاسی اور منتقلی، ان کی اصل حالت کے ساتھ۔"], "تحويل داخلي": ["Internal transfer", "Transferencia interna", "Transfert interne", "Interne Überweisung", "İç transfer", "Внутренний перевод", "Transferência interna", "内部转账", "आंतरिक ट्रांसफ़र", "اندرونی منتقلی"], "ناجح": ["Successful", "Exitoso", "Réussi", "Erfolgreich", "Başarılı", "Успешно", "Bem-sucedido", "成功", "सफल", "کامیاب"], "فشل": ["Failed", "Fallido", "Échoué", "Fehlgeschlagen", "Başarısız", "Не удалось", "Falhou", "失败", "विफल", "ناکام"], "ستظهر هنا عمليات الإيداع والسحب والتحويل الحقيقية مع المبلغ والشبكة والحالة والوقت.": ["Your real deposits, withdrawals and transfers will appear here with amount, network, status and time.", "Tus depósitos, retiros y transferencias reales aparecerán aquí con importe, red, estado y hora.", "Vos dépôts, retraits et transferts réels apparaîtront ici avec montant, réseau, statut et heure.", "Ihre echten Einzahlungen, Auszahlungen und Überweisungen erscheinen hier mit Betrag, Netzwerk, Status und Zeit.", "Gerçek para yatırma, çekme ve transferleriniz tutar, ağ, durum ve zamanla burada görünecek.", "Ваши реальные пополнения, выводы и переводы появятся здесь с суммой, сетью, статусом и временем.", "Seus depósitos, saques e transferências reais aparecerão aqui com valor, rede, status e hora.", "您的真实充值、提现和转账将显示在这里，包括金额、网络、状态和时间。", "आपकी वास्तविक जमा, निकासी और ट्रांसफ़र राशि, नेटवर्क, स्थिति और समय के साथ यहाँ दिखाई देंगे।", "آپ کے اصل ڈپازٹ، نکاسی اور منتقلی رقم، نیٹ ورک، حالت اور وقت کے ساتھ یہاں نظر آئیں گے۔"]});MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
