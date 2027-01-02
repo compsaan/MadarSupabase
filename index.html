@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u6";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u7";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -7141,11 +7141,13 @@ $('#twoFactorPasswordForm').addEventListener('submit', async e => {
   } finally { setLoading(btn, false); $('#twoFactorCreating').hidden = true; }
 });
 document.querySelectorAll('.tf-app[data-store-id]').forEach(a => a.addEventListener('click', e => {
-  /* Open the Play Store itself, not the browser: market:// resolves
-     straight to the store app on Android (in the app and in Chrome). */
+  /* Official Google Play only: never market://, which Android may route
+     to the phone maker's store. The Madar app pins this official URL to
+     com.android.vending and falls back to Chrome if Play cannot open;
+     in Chrome itself the official link opens Play or stays in Chrome. */
   if (/Android/i.test(navigator.userAgent)) {
     e.preventDefault();
-    location.href = 'market://details?id=' + encodeURIComponent(a.dataset.storeId);
+    location.href = 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(a.dataset.storeId);
   }
 }));
 $('#twoFactorDownloadNext').addEventListener('click', () => tfShowPage('connect'));
