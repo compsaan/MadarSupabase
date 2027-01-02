@@ -11,13 +11,13 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u22";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u23";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
 function apply(){if(!pending||!safe())return;var k="madar_pv_try_"+pending,n=0;try{n=parseInt(sessionStorage.getItem(k)||"0",10)||0;}catch(e){}if(n>=8)return;try{sessionStorage.setItem(k,String(n+1));}catch(e){}var u=new URL(location.href);u.searchParams.set("pv",pending);u.searchParams.set("pvt",String(Date.now()));location.replace(u.toString());}
 function check(){fetch("platform-version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&cmp(j.version,V)>0){pending=j.version;apply();}}).catch(function(){});}
-check();setInterval(function(){if(pending)apply();else check();},60000);
+check();var tick=0;setInterval(function(){tick++;if(pending)apply();else if(tick%12===0)check();},5000);document.addEventListener("click",function(){if(pending)setTimeout(apply,350);},true);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){if(pending)apply();else check();}});
 }catch(e){}})();
 </script>
