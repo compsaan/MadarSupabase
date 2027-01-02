@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u10";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u11";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -7310,6 +7310,7 @@ async function checkSessionAlive() {
   sessionAliveBusy = true;
   try {
     await api('sessionAlive', { session_token: state.sessionToken });
+    if (typeof startSessionRealtime === 'function') startSessionRealtime();
   } catch (err) {
     if (err && err.code === 'SESSION_EXPIRED') sessionRevokedLogout();
   } finally { sessionAliveBusy = false; }
@@ -7340,8 +7341,10 @@ let sessionRealtimeTimer = null;
 let sessionRealtimeHeartbeat = null;
 let sessionRealtimeWanted = false;
 let sessionRealtimeRetry = 0;
+let sessionRealtimeAccessToken = '';
 function stopSessionRealtime() {
   sessionRealtimeWanted = false;
+  sessionRealtimeAccessToken = '';
   if (sessionRealtimeTimer) { clearTimeout(sessionRealtimeTimer); sessionRealtimeTimer = null; }
   if (sessionRealtimeHeartbeat) { clearInterval(sessionRealtimeHeartbeat); sessionRealtimeHeartbeat = null; }
   if (sessionRealtimeSocket) {
@@ -7351,12 +7354,20 @@ function stopSessionRealtime() {
 }
 function startSessionRealtime() {
   if (!state.sessionToken || typeof WebSocket === 'undefined') return;
-  sessionRealtimeWanted = true;
-  if (sessionRealtimeSocket &&
-      (sessionRealtimeSocket.readyState === WebSocket.OPEN ||
-       sessionRealtimeSocket.readyState === WebSocket.CONNECTING)) return;
   const session = sbParseSession(state.sessionToken);
   if (!session || !session.access_token) return;
+  if (sessionRealtimeSocket &&
+      (sessionRealtimeSocket.readyState === WebSocket.OPEN ||
+       sessionRealtimeSocket.readyState === WebSocket.CONNECTING)) {
+    if (sessionRealtimeAccessToken === session.access_token) {
+      sessionRealtimeWanted = true;
+      return;
+    }
+    stopSessionRealtime();
+  }
+  if (sessionRealtimeTimer) return;
+  sessionRealtimeWanted = true;
+  sessionRealtimeAccessToken = session.access_token;
   const claims = sbDecodeJwt(session.access_token);
   const userId = String(claims.sub || (state.profile && state.profile.user_id) || '');
   const currentSessionId = String(claims.session_id || '');
