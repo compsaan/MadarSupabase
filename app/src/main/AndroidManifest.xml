@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <queries>
+        <package android:name="com.android.vending" />
+        <package android:name="com.android.chrome" />
+    </queries>
     <application
         android:label="Madar"
         android:icon="@mipmap/ic_launcher"

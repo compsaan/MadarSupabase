@@ -271,6 +271,42 @@ class MainActivity : ComponentActivity() {
                     }
                     if (url.contains("supabase.co") || url.contains("googleapis.com")
                     ) return false
+                    // Authenticator download links must open the official
+                    // Google Play Store, never the phone maker's store
+                    // (market:// would resolve to the device default).
+                    // Pin the intent to com.android.vending; if Play
+                    // cannot open, fall back to Chrome specifically.
+                    val playId = when {
+                        request.url.host == "play.google.com" ->
+                            request.url.getQueryParameter("id")
+                        request.url.scheme == "market" ->
+                            request.url.getQueryParameter("id")
+                        else -> null
+                    }
+                    if (!playId.isNullOrBlank()) {
+                        val playUrl = Uri.parse(
+                            "https://play.google.com/store/apps/details?id=" +
+                                Uri.encode(playId))
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, playUrl).apply {
+                                setPackage("com.android.vending")
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            })
+                        } catch (e: Exception) {
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, playUrl).apply {
+                                    setPackage("com.android.chrome")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                })
+                            } catch (e2: Exception) {
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, playUrl)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                } catch (e3: Exception) { /* no browser */ }
+                            }
+                        }
+                        return true
+                    }
                     return try {
                         startActivity(Intent(Intent.ACTION_VIEW, request.url)); true
                     } catch (e: Exception) { true }
