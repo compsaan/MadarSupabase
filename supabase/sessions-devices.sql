@@ -10,7 +10,8 @@
 -- seeded silently; a later fresh sign-in from an unknown device
 -- creates one security notification for the account and pushes it to
 -- the previously known devices only (never to the new device). Its
--- body is "انقر لتغيير كلمة المرور" and its link opens the change
+-- external body is "تم تسجيل الدخول من جهاز جديد"; inside the bell
+-- "انقر لتغيير كلمة المرور" is blue, and its link opens the change
 -- password screen. The current session is always identified by the
 -- session_id claim in the caller's JWT, never by client input.
 

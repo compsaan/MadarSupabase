@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u12";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u13";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2353,7 +2353,7 @@ html[dir="ltr"] #app .screen#screen-notifications .switch input:checked+i::after
 #app .screen#screen-notifications .notif-dot{width:8px;height:8px;border-radius:50%;background:#FFB800;box-shadow:none;flex:none}
 #app .screen#screen-notifications .notif-time{color:#8f8a80;font-size:12px;white-space:nowrap;flex:none}
 #app .screen#screen-notifications .notif-body{color:#b7b1a5;font-size:13.5px;line-height:1.6;margin-top:3px;overflow-wrap:anywhere}
-#app .screen#screen-notifications .notif-doc{display:block;margin-top:2px;color:#8f8a7f;font-size:12.5px}
+#app .screen#screen-notifications .notif-doc{display:block;margin-top:2px;color:#8f8a7f;font-size:12.5px} #app .screen#screen-notifications .notif-security-link{color:#3B82F6;font-weight:700}
 #app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;justify-content:flex-start}.notif-amt .notif-time{font-weight:400;unicode-bidi:plaintext}
 #app .screen#screen-notifications .notif-amt small{color:#9a958c;font-weight:700}
 #app .screen#screen-notifications .notif-coin{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:transparent}
@@ -9308,7 +9308,8 @@ function renderNotifications(items) {
       }
     } else if (n.type === 'security_new_device') {
       title = escapeHtml_(tr_('تنبيه أمني'));
-      body = escapeHtml_(tr_('انقر لتغيير كلمة المرور'));
+      body = '<span class="notif-security-link">' +
+        escapeHtml_(tr_('انقر لتغيير كلمة المرور')) + '</span>';
       const model = String(n.body_ar || '').replace(/^security:/, '').trim();
       if (model) {
         body += '<span class="notif-doc">' +

@@ -145,22 +145,23 @@ function kycPushBody(type: string, lang: string, raw: string): string {
   return KYC_BODIES[type]?.[lang] || KYC_BODIES[type]?.ar || raw;
 }
 
-// Owner-approved security-alert body: tapping it opens the change
-// password screen. The bell row stores "security:<device model>" so
-// the model can be shown inside the platform without changing this
-// exact external text.
+// Owner-approved security-alert body. Tapping it opens the change
+// password screen; inside the bell, "Tap to change your password" is
+// shown in blue. The bell row stores "security:<device model>" so the
+// model can be shown inside the platform without changing this exact
+// external text.
 const SECURITY_BODIES: Record<string, string> = {
-  ar: "انقر لتغيير كلمة المرور",
-  en: "Tap to change your password",
-  es: "Toca para cambiar tu contraseña",
-  fr: "Touchez pour changer votre mot de passe",
-  de: "Tippen, um Ihr Passwort zu ändern",
-  tr: "Parolanızı değiştirmek için dokunun",
-  ru: "Нажмите, чтобы изменить пароль",
-  pt: "Toque para alterar a sua palavra-passe",
-  zh: "点按以更改密码",
-  hi: "पासवर्ड बदलने के लिए टैप करें",
-  ur: "پاس ورڈ تبدیل کرنے کے لیے تھپتھپائیں",
+  ar: "تم تسجيل الدخول من جهاز جديد",
+  en: "Signed in from a new device",
+  es: "Se ha iniciado sesión desde un dispositivo nuevo",
+  fr: "Vous vous êtes connecté depuis un nouvel appareil",
+  de: "Anmeldung von einem neuen Gerät",
+  tr: "Yeni bir cihazdan giriş yapıldı",
+  ru: "Выполнен вход с нового устройства",
+  pt: "Sessão iniciada num novo dispositivo",
+  zh: "已从新设备登录",
+  hi: "नए डिवाइस से साइन-इन किया गया",
+  ur: "نئے ڈیوائس سے سائن ان کیا گیا",
 };
 
 async function rest(path: string, init: RequestInit = {}) {
