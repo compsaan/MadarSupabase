@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u16";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u17";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -3736,7 +3736,7 @@ try{
       <label id="prefCurrencyLabel">عملة العرض</label>
       <input type="hidden" id="prefCurrency" value="USD">
       <button type="button" class="input pref-currency-btn" id="prefCurrencyBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="displayCurrencySheet" aria-labelledby="prefCurrencyLabel prefCurrencyBtnLabel">
-        <span id="prefCurrencyBtnLabel">USD — دولار أمريكي</span>
+        <span id="prefCurrencyBtnLabel">USD</span>
         <span class="pref-currency-chev" aria-hidden="true">▾</span>
       </button>
     </div>
@@ -3751,10 +3751,10 @@ try{
     <div class="display-currency-sheet">
       <div class="display-currency-grab" aria-hidden="true"></div>
       <h2 class="display-currency-title" id="displayCurrencyTitle">عملة العرض</h2>
-      <button type="button" class="display-currency-option" data-display-currency="USD" aria-selected="true"><span class="cur-ico" data-cur-icon="USD" aria-hidden="true"></span><span class="cur-label">USD — دولار أمريكي</span><span class="cur-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="display-currency-option" data-display-currency="USDT" aria-selected="false"><span class="cur-ico" data-cur-icon="USDT" aria-hidden="true"></span><span class="cur-label">USDT — Tether</span><span class="cur-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="display-currency-option" data-display-currency="BTC" aria-selected="false"><span class="cur-ico" data-cur-icon="BTC" aria-hidden="true"></span><span class="cur-label">BTC — Bitcoin</span><span class="cur-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="display-currency-option" data-display-currency="ETH" aria-selected="false"><span class="cur-ico" data-cur-icon="ETH" aria-hidden="true"></span><span class="cur-label">ETH — Ethereum</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="USD" aria-selected="true"><span class="cur-label">USD</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="USDT" aria-selected="false"><span class="cur-label">USDT</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="BTC" aria-selected="false"><span class="cur-label">BTC</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="ETH" aria-selected="false"><span class="cur-label">ETH</span><span class="cur-check" aria-hidden="true">✓</span></button>
       <button type="button" class="display-currency-cancel" id="displayCurrencyCancel">إلغاء</button>
     </div>
   </div>
@@ -10409,7 +10409,7 @@ document.addEventListener('click',function(e){
 <script>
 /* madar-currency-menu: total assets + display-currency sheet in USD (default) / USDT / BTC / ETH. */
 (function(){
-  var COINS=[['USD','US Dollar'],['USDT','Tether'],['BTC','Bitcoin'],['ETH','Ethereum']];
+  var COINS=[['USD'],['USDT'],['BTC'],['ETH']];
   var DECIMALS={USD:2,USDT:2,BTC:8,ETH:6};
   var btn=document.getElementById('refCurrencyBtn'), code=document.getElementById('refCurrencyCode');
   function storeKey(){ return 'madar_sb_home_currency:'+(balanceOwner()||''); }
@@ -10465,8 +10465,7 @@ document.addEventListener('click',function(e){
     var sel=current();
     menu.innerHTML=COINS.map(function(c){
       return '<button type="button" class="currency-option" role="option" data-currency="'+c[0]+'" aria-selected="'+(c[0]===sel)+'">'+
-        '<span class="cur-ico" aria-hidden="true">'+icon(c[0])+'</span>'+
-        '<span class="cur-text"><b>'+c[0]+'</b><small>'+c[1]+'</small></span>'+
+        '<span class="cur-text"><b>'+c[0]+'</b></span>'+
         '<span class="cur-check" aria-hidden="true">✓</span></button>';
     }).join('');
     menu.hidden=false; place(); btn.setAttribute('aria-expanded','true');
@@ -10478,7 +10477,7 @@ document.addEventListener('click',function(e){
     return closed;
   }
   /* ---- display-currency sheet in «شخصي» (pure black, no native select) ---- */
-  var LABELS={USD:'USD — دولار أمريكي',USDT:'USDT — Tether',BTC:'BTC — Bitcoin',ETH:'ETH — Ethereum'};
+  var LABELS={USD:'USD',USDT:'USDT',BTC:'BTC',ETH:'ETH'};
   var prefBtn=document.getElementById('prefCurrencyBtn'),
       prefLabel=document.getElementById('prefCurrencyBtnLabel'),
       sheet=document.getElementById('displayCurrencySheet');
@@ -10501,9 +10500,6 @@ document.addEventListener('click',function(e){
   }
   function openSheet(){
     if(!sheet) return;
-    sheet.querySelectorAll('[data-cur-icon]').forEach(function(el){
-      el.innerHTML=icon(el.getAttribute('data-cur-icon'));
-    });
     syncPrefUI(current());
     sheet.classList.add('show');
     if(prefBtn) prefBtn.setAttribute('aria-expanded','true');
