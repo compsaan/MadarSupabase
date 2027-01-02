@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="madar-admin-version" content="2027-01-01.6">
+<meta name="madar-admin-version" content="2027-01-02.1">
 <title>إدارة Madar</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -923,13 +923,27 @@ document.addEventListener('click', async e => {
   if (kycSaveDetails) {
     const sid = kycSaveDetails.dataset.kycSaveDetails;
     kycSaveDetails.disabled = true;
+    kycSaveDetails.textContent = 'جارٍ الحفظ…';
     try {
-      await saveKycDetails(sid);
+      const saved = await saveKycDetails(sid);
+      if (!saved) throw new Error('اكتب تفاصيل الوثيقة أولاً.');
       showMsg($('panelMsg'), 'حُفظت تفاصيل الوثيقة.');
       await load();
+      const btn = document.querySelector('[data-kyc-save-details="' + sid + '"]');
+      if (btn) {
+        btn.textContent = 'حُفظت تفاصيل الوثيقة ✓';
+        setTimeout(() => { btn.textContent = 'حفظ تفاصيل الوثيقة'; }, 3000);
+      }
     } catch (err) {
-      showMsg($('panelMsg'), 'تعذر حفظ التفاصيل: ' + err.message, true);
+      const friendly = /INVALID_BIRTH_DATE/.test(err.message)
+        ? 'تاريخ الميلاد غير صحيح، اكتبه مثل 2005/5/18 أو 18/5/2005.'
+        : /INVALID_NATIONAL_NUMBER/.test(err.message)
+          ? 'الرقم الوطني قصير، اكتبه كاملاً.'
+          : err.message;
+      showMsg($('panelMsg'), 'تعذر حفظ التفاصيل: ' + friendly, true);
       kycSaveDetails.disabled = false;
+      kycSaveDetails.textContent = 'تعذر الحفظ — حاول مجدداً';
+      setTimeout(() => { kycSaveDetails.textContent = 'حفظ تفاصيل الوثيقة'; }, 4000);
     }
     return;
   }

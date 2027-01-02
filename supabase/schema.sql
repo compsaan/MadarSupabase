@@ -2834,7 +2834,7 @@ begin
   if sub.status = 'rejected' then raise exception 'KYC_REJECTED'; end if;
 
   if coalesce(trim(p_birth), '') <> '' then
-    birth_year := (regexp_match(trim(p_birth), '(\d{4})\s*$'))[1]::int;
+    birth_year := (regexp_match(trim(p_birth), '(19\d{2}|20\d{2})'))[1]::int;
     if birth_year is null or birth_year < 1900
        or birth_year > extract(year from now())::int then
       raise exception 'INVALID_BIRTH_DATE';
