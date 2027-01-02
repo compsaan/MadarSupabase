@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u19";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u20";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -383,6 +383,11 @@ select.input{appearance:none}
 .legal-body li{margin-bottom:8px;line-height:1.8}
 .legal-body p{line-height:1.9}
 .legal-body .legal-email{color:#FFB800;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+/* Legal pages: pure black theme, no cards */
+body:has(#screen-legal.active)::before{display:none}
+body:has(#screen-legal.active){background:#000}
+#screen-legal{background:#000}
+#screen-legal .legal-body{background:#000;background-image:none;border:0;border-radius:0;box-shadow:none;padding:4px 2px 24px;margin-top:6px}
 
 /* ---------- bottom nav ---------- */
 #bottomNav{
@@ -4048,7 +4053,7 @@ try{
     <button class="back-btn" data-back aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
     <h1 id="legalTitle" tabindex="-1">شروط الاستخدام</h1>
   </div>
-  <div class="card legal-body" id="legalBody"></div>
+  <div class="legal-body" id="legalBody"></div>
 </section>
 
 </main>
