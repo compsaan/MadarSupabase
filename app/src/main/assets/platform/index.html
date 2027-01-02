@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u7";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u15";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -1853,7 +1853,7 @@ body:has(#screen-home.active) #bottomNav .ref-navigation .nav-item.active,body:h
 
 /* Refined non-home sections. Home content and home styling are unchanged. */
 .screen:not(#screen-home):not(#screen-wallet):not([id^="screen-auth"]):is(#screen-account,#screen-markets,#screen-swap,#screen-investments,#screen-deposit,#screen-withdraw,#screen-transfer,#screen-transactions,#screen-profile,#screen-notifications,#screen-kyc,#screen-help,#screen-change-password,#screen-asset-details){--card:#111318;--card2:#191c23;--border-soft:rgba(255,255,255,.07);--muted:#9197a5}
-.screen:is(#screen-account,#screen-markets,#screen-swap,#screen-investments,#screen-deposit,#screen-withdraw,#screen-transfer,#screen-transactions,#screen-profile,#screen-notifications,#screen-kyc,#screen-help,#screen-change-password) .page-head{padding-top:max(26px,env(safe-area-inset-top));margin-bottom:12px;gap:14px}
+.screen:is(#screen-account,#screen-markets,#screen-swap,#screen-investments,#screen-deposit,#screen-withdraw,#screen-transfer,#screen-transactions,#screen-profile,#screen-notifications,#screen-kyc,#screen-help,#screen-change-password) .page-head{padding-top:max(20px,env(safe-area-inset-top));margin-bottom:8px;gap:14px}
 .screen:not(#screen-home):not(#screen-wallet) .page-head h1{letter-spacing:-.6px;font-size:27px;font-weight:750}
 .screen:not(#screen-home):not(#screen-wallet) :is(.card,.form-card,.menu-list){border-radius:24px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(135deg,#15181e,#0e1015);box-shadow:0 12px 32px #0002}
 .screen:not(#screen-home):not(#screen-wallet) .page-sub{color:#959ba7;font-size:13px;line-height:1.9;margin-bottom:24px}
@@ -2353,7 +2353,7 @@ html[dir="ltr"] #app .screen#screen-notifications .switch input:checked+i::after
 #app .screen#screen-notifications .notif-dot{width:8px;height:8px;border-radius:50%;background:#FFB800;box-shadow:none;flex:none}
 #app .screen#screen-notifications .notif-time{color:#8f8a80;font-size:12px;white-space:nowrap;flex:none}
 #app .screen#screen-notifications .notif-body{color:#b7b1a5;font-size:13.5px;line-height:1.6;margin-top:3px;overflow-wrap:anywhere}
-#app .screen#screen-notifications .notif-doc{display:block;margin-top:2px;color:#8f8a7f;font-size:12.5px}
+#app .screen#screen-notifications .notif-doc{display:block;margin-top:2px;color:#8f8a7f;font-size:12.5px} #app .screen#screen-notifications .notif-security-link{color:#3B82F6;font-weight:700}
 #app .screen#screen-notifications .notif-amt{font-weight:900;font-size:15px;margin-top:7px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;justify-content:flex-start}.notif-amt .notif-time{font-weight:400;unicode-bidi:plaintext}
 #app .screen#screen-notifications .notif-amt small{color:#9a958c;font-weight:700}
 #app .screen#screen-notifications .notif-coin{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:transparent}
@@ -2543,7 +2543,7 @@ body:has(#screen-change-password.active) #bottomNav .bar{background:#000;border-
 #app .screen#screen-change-password .page-head h1{color:#FFFFFF}
 #app .screen#screen-change-password .page-head h1:focus{outline:none}
 #app .screen#screen-change-password .back-btn{background:#000;border:1px solid #242424;color:#FFFFFF;box-shadow:none}
-#app .screen#screen-change-password .form-card{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:none;padding:22px}
+#app .screen#screen-change-password .form-card{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:none;padding:16px 18px}
 #app .screen#screen-change-password .field label{color:#FFFFFF}
 #app .screen#screen-change-password .input{background:#000;border:1px solid rgba(255,255,255,.12);color:#FFFFFF;box-shadow:none}
 #app .screen#screen-change-password .input::placeholder{color:#77746C}
@@ -2583,18 +2583,16 @@ body:has(#screen-two-factor.active) #bottomNav .bar{background:#000;border-color
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box:focus{outline:none;border:2px solid #F0B90B;background:#000;box-shadow:none}
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .field.invalid .tf-code-box{border-color:#E36B7B}
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .btn-primary{background:#FFB800;color:#000;box-shadow:none}
-#app .screen#screen-two-factor .tf-qr{display:block;width:160px;height:160px;margin:4px auto 14px;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box}
-#app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:16px}
-#app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 12px;color:#fff;font-size:13px}
-#app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px;font-size:13.5px}
-#app .screen#screen-two-factor .tf-status b{color:#FFB800;font-size:13.5px;white-space:nowrap}
+#app .screen#screen-two-factor .tf-qr{display:block;width:132px;height:132px;margin:2px auto 6px;background:#fff;border-radius:10px;padding:6px;box-sizing:border-box}
+#app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 10px;color:#fff;font-size:11.5px;line-height:1.45}
 @media(max-width:360px){#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box{height:52px;font-size:21px}}
 /* two-factor setup wizard: FXMT Global steps/order, Madar pure-black theme */
 #app .screen#screen-two-factor .tf-page[hidden]{display:none}
 #app .screen#screen-two-factor .tf-hero{display:block;width:132px;height:132px;margin:10px auto 18px}
 #app .screen#screen-two-factor .tf-h1{font-size:20px;font-weight:800;text-align:center;margin:0 0 10px;color:#fff}
 #app .screen#screen-two-factor .tf-lead{color:#9A9996;font-size:13.5px;line-height:1.7;text-align:center;margin:0 0 22px}
-#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:24px;margin:0 0 10px}
+#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:19px;line-height:1.3;margin:0 0 4px}
 #app .screen#screen-two-factor .tf-step{direction:ltr;text-align:left}
 html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
 #app .screen#screen-two-factor .tf-step span{color:#9A9996;font-weight:600}
@@ -2604,16 +2602,43 @@ html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
 #app .screen#screen-two-factor .tf-app .tf-dl{color:#FFB800;flex:0 0 auto}
 #app .screen#screen-two-factor .tf-foot-note{color:#9A9996;font-size:13.5px;text-align:center;margin:18px 0 12px}
 #app .screen#screen-two-factor .tf-timeline{list-style:none;margin:0;padding:0}
-#app .screen#screen-two-factor .tf-tl{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#app .screen#screen-two-factor .tf-tl{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #app .screen#screen-two-factor .tf-tl:last-child{border-bottom:none}
-#app .screen#screen-two-factor .tf-tl-num{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1.5px solid #FFB800;color:#FFB800;display:grid;place-items:center;font-weight:800;font-size:13px;margin-top:2px}
+#app .screen#screen-two-factor .tf-tl-num{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:1.5px solid #FFB800;color:#FFB800;display:grid;place-items:center;font-weight:800;font-size:11.5px;margin-top:1px}
 #app .screen#screen-two-factor .tf-tl-body{flex:1;min-width:0}
-#app .screen#screen-two-factor .tf-tl-body h3{font-size:14.5px;font-weight:800;margin:0 0 6px;color:#fff}
-#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:12.5px;line-height:1.65;margin:0 0 10px}
-#app .screen#screen-two-factor .tf-plus{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#000}
+#app .screen#screen-two-factor .tf-tl-body h3{font-size:13.5px;font-weight:800;line-height:1.4;margin:0 0 3px;color:#fff}
+#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:11.5px;line-height:1.5;margin:0 0 6px}
+#app .screen#screen-two-factor .tf-plus{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#000}.tf-plus svg{width:20px;height:20px}
 #app .screen#screen-two-factor .tf-ok{display:block;width:104px;height:104px;margin:16px auto 18px}
 #app .screen#screen-two-factor .tf-pw{width:100%;box-sizing:border-box;background:#000;border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:14px;font-size:15px}
 #app .screen#screen-two-factor .tf-pw:focus{outline:none;border:2px solid #F0B90B}
+#app .screen#screen-two-factor .tf-secret .dep-copy{font-size:13px;padding:4px 2px}
+#app .screen#screen-two-factor [data-tf-page="connect"] .btn-primary{min-height:46px;margin-top:8px;font-size:14px}
+/* sessions & devices: same pure-black format as two-factor */
+body:has(#screen-sessions.active){background:#000}
+body:has(#screen-sessions.active)::before{display:none}
+body:has(#screen-sessions.active) #bottomNav .bar{background:#000;border-color:#242424;box-shadow:none}
+#app .screen#screen-sessions{--card:#000;--card2:#000;--surface:#000;--border-soft:rgba(255,255,255,.1);--muted:#9A9996;--text:#FFFFFF;color:#FFFFFF;background:#000}
+#app .screen#screen-sessions .page-head{padding-top:max(26px,env(safe-area-inset-top));margin-bottom:12px;gap:14px}
+#app .screen#screen-sessions .page-head h1{color:#FFFFFF;font-size:18px;font-weight:750;line-height:1.5;letter-spacing:0}
+#app .screen#screen-sessions .page-head h1:focus{outline:none}
+#app .screen#screen-sessions .back-btn{background:#000;border:1px solid #242424;color:#FFFFFF;box-shadow:none}
+#screen-sessions .sess-intro{color:#9A9996;font-size:13.5px;line-height:1.65;margin:0 0 6px}
+#screen-sessions .sess-row{display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+#screen-sessions .sess-ico{flex:0 0 auto;width:46px;height:46px;border:1px solid rgba(255,255,255,.18);border-radius:12px;display:grid;place-items:center;color:#C9C9C9}
+#screen-sessions .sess-ico .icon{width:24px;height:24px}
+#screen-sessions .sess-row.current .sess-ico{border-color:#FFB800;color:#FFB800}
+#screen-sessions .sess-body{flex:1;min-width:0}
+#screen-sessions .sess-name{font-size:15px;font-weight:800;line-height:1.45;color:#fff;overflow-wrap:anywhere}
+#screen-sessions .sess-meta{color:#9A9996;font-size:12.5px;line-height:1.6;margin-top:2px}
+#screen-sessions .sess-badge{flex:0 0 auto;background:#FFB800;color:#000;font-size:12px;font-weight:800;border-radius:999px;padding:5px 12px;margin-top:2px}
+#screen-sessions .sess-out{flex:0 0 auto;background:none;border:none;color:#E36B7B;font-size:13.5px;font-weight:700;padding:6px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#screen-sessions .sess-out:disabled{opacity:.45}
+#screen-sessions .sess-note{color:#9A9996;font-size:13px;line-height:1.7;margin:18px 0 14px}
+#screen-sessions .sess-all{width:100%;background:#000;border:1px solid rgba(227,107,123,.65);color:#E36B7B;border-radius:14px;padding:15px;font-size:14.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#screen-sessions .sess-all:disabled{opacity:.45}
+#screen-sessions .sess-all[hidden]{display:none}
+
 
 
 
@@ -3673,7 +3698,7 @@ try{
     <button class="menu-item" data-nav="kyc"><svg class="icon"><use href="#i-shield"/></svg><span class="grow">التحقق من الهوية<small id="kycMenuStatus">الحالة: لم يبدأ</small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="change-password"><svg class="icon"><use href="#i-lock"/></svg><span class="grow">تغيير كلمة المرور</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="two-factor"><svg class="icon"><use href="#i-shield"/></svg><span class="grow">التحقق بخطوتين<small id="twoFactorMenuStatus"></small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
-    <button class="menu-item" data-unavailable="إدارة الجلسات والأجهزة ستظهر هنا عند تسجيل الدخول بحساب حقيقي."><svg class="icon"><use href="#i-device"/></svg><span class="grow">الجلسات والأجهزة<small>تتطلب حسابًا مسجلًا</small></span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
+    <button class="menu-item" data-nav="sessions"><svg class="icon"><use href="#i-device"/></svg><span class="grow">الجلسات والأجهزة</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="notifications"><svg class="icon"><use href="#i-bell"/></svg><span class="grow">الإشعارات وتفضيلاتها</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
     <button class="menu-item" data-nav="transactions"><svg class="icon"><use href="#i-list"/></svg><span class="grow">المعاملات والأوامر</span><svg class="icon icon-sm chev"><use href="#i-chev"/></svg></button>
   </nav>
@@ -3832,7 +3857,6 @@ try{
   </div>
   <div class="form-card">
     <div class="form-msg" id="twoFactorMsg" role="alert"></div>
-    <div class="tf-status"><span>التحقق بخطوتين</span><b id="twoFactorStatus"></b></div>
 
     <div class="tf-page" data-tf-page="intro" id="twoFactorOff" hidden>
       <svg class="tf-hero" viewBox="0 0 48 48" aria-hidden="true"><g stroke-width="7" stroke-linecap="round"><path d="M24 24L24 5" stroke="#4285f4"/><path d="M24 24L41 34" stroke="#ea4335"/><path d="M24 24L7 34" stroke="#fbbc05"/><path d="M24 24L41 14" stroke="#34a853"/><path d="M24 24L24 43" stroke="#ea4335"/><path d="M24 24L7 14" stroke="#4285f4"/></g></svg>
@@ -3931,6 +3955,19 @@ try{
     <button class="btn btn-primary" type="submit" id="twoFactorLoginSubmit">تأكيد الرمز</button>
     <button class="btn btn-ghost" type="button" id="twoFactorLoginCancelBtn" style="margin-top:12px">إلغاء تسجيل الدخول</button>
   </form>
+</section>
+
+<!-- ============ SESSIONS & DEVICES ============ -->
+<section class="screen" id="screen-sessions" aria-labelledby="sessionsTitle">
+  <div class="page-head">
+    <button class="back-btn" data-back aria-label="رجوع"><svg class="icon"><use href="#i-back"/></svg></button>
+    <h1 id="sessionsTitle" tabindex="-1">الجلسات والأجهزة</h1>
+  </div>
+  <p class="sess-intro">الأجهزة المسجّلة في حسابك. سجّل خروج أي جلسة لا تعرفها.</p>
+  <div class="form-msg" id="sessionsMsg" role="alert"></div>
+  <div id="sessionsList"></div>
+  <p class="sess-note">تسجيل خروج جلسة ينهيها فوراً، وسيُطلب تسجيل الدخول من جديد على ذلك الجهاز.</p>
+  <button class="sess-all" type="button" id="sessionsRevokeAll" hidden>تسجيل الخروج من كل الأجهزة الأخرى</button>
 </section>
 
 <!-- ============ HELP ============ -->
@@ -4082,10 +4119,10 @@ const state = {
 Object.defineProperty(state,'hideBalances',{get:function(){return false;},set:function(){},enumerable:true});
 
 const APP_SCREENS = ['home','wallet','markets','asset-details','investments','deposit','withdraw','transfer','swap',
-  'transactions','profit','rewards','referral','kyc','account','notifications','profile','change-password','two-factor','help','legal'];
+  'transactions','profit','rewards','referral','kyc','account','notifications','profile','change-password','two-factor','sessions','help','legal'];
 const TAB_OF = { home:'home', markets:'markets', 'asset-details':'markets', investments:'investments',
   wallet:'wallet', deposit:'wallet', withdraw:'wallet', transfer:'wallet', swap:'swap', transactions:'wallet', profit:'wallet', rewards:'home', referral:'home',
-  account:'account', notifications:'account', profile:'account', 'change-password':'account', 'two-factor':'account', kyc:'account', help:'account', legal:'account' };
+  account:'account', notifications:'account', profile:'account', 'change-password':'account', 'two-factor':'account', sessions:'account', kyc:'account', help:'account', legal:'account' };
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -4155,7 +4192,20 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 })();
 
 /* ---------- API ---------- */
-function madarDevicePayload() { let id=''; try { if (window.MadarNative && window.MadarNative.getDeviceId) id=window.MadarNative.getDeviceId(); } catch(e) {} try { if (!id) id=localStorage.getItem('madar_sb_device_id')||''; if (!id) { id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'dev-'+Date.now()+'-'+Math.random().toString(36).slice(2); } localStorage.setItem('madar_sb_device_id',id); } catch(e) { if(!id) id='dev-'+Date.now(); } return { device_id:id, device_name:navigator.userAgent.slice(0,80), device_type:window.MadarNative?'app':'web', language:currentLang() }; }
+function madarDevicePayload() { let id=''; try { if (window.MadarNative && window.MadarNative.getDeviceId) id=window.MadarNative.getDeviceId(); } catch(e) {} try { if (!id) id=localStorage.getItem('madar_sb_device_id')||''; if (!id) { id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'dev-'+Date.now()+'-'+Math.random().toString(36).slice(2); } localStorage.setItem('madar_sb_device_id',id); } catch(e) { if(!id) id='dev-'+Date.now(); } return { device_id:id, device_name:(typeof sessionPhoneType==='function'?sessionPhoneType(navigator.userAgent):'')||(window.MadarNative?'Android':'Web'), device_type:window.MadarNative?'app':'web', language:currentLang() }; }
+/* Chrome on Android hides the model in the user agent ("K"); the
+   high-entropy model is cached so the next sign-in / device
+   registration carries the real phone type. */
+try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+  navigator.userAgentData.getHighEntropyValues(['model']).then(v => {
+    const model = String((v && v.model) || '').trim();
+    if (model && model !== 'K') {
+      try { localStorage.setItem('madar_sb_device_model', model); } catch (e) {}
+      if (state.sessionToken && typeof registerCurrentDeviceApi === 'function')
+        registerCurrentDeviceApi(false).catch(() => {});
+    }
+  }).catch(() => {});
+} } catch (e) {}
 /* ---------- Supabase data layer (separate real Madar) ----------
    Same UI and same api(action, payload) contract as the Sheets version;
    only the backend changed. Accounts are new and live in Supabase Auth.
@@ -4382,6 +4432,7 @@ function sbSanitizePrefs(input, base) {
     out.display_currency = String(src.display_currency).toUpperCase();
   }
   if (src.hide_balances != null) out.hide_balances = src.hide_balances === true;
+  if (src.notification_prefs_all_on != null) out.notification_prefs_all_on = src.notification_prefs_all_on === true;
   if (src.notification_prefs && typeof src.notification_prefs === 'object') {
     const np = {};
     ['transactions', 'security', 'prices'].forEach(k => {
@@ -4797,6 +4848,15 @@ async function api(action, payload) {
             email: String(user.email).trim().toLowerCase(), password: String(payload.password || '')
           });
           if (!fresh.user || fresh.user.id !== user.id) throw sbError('INVALID_CREDENTIALS', 'كلمة المرور غير صحيحة.');
+          /* the password check created a throwaway session: revoke it so
+             it never shows up as an extra device in sessions & devices */
+          try {
+            await sbFetch('/auth/v1/logout?scope=local', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + fresh.access_token },
+              body: '{}'
+            });
+          } catch (e) { /* password already verified */ }
         } catch (e) {
           if (e && e.code === 'INVALID_CREDENTIALS') throw sbError('INVALID_CREDENTIALS', 'كلمة المرور غير صحيحة.');
           throw e;
@@ -4836,6 +4896,36 @@ async function api(action, payload) {
         const fresh = await sbMfaVerify(session, verified.id, payload.code);
         await sbAuthReq('DELETE', '/factors/' + encodeURIComponent(verified.id), null, fresh.access_token);
         return { ok: true, session_token: sbSessionString(fresh) };
+      }
+      case 'listSessions': {
+        const session = await sbValidSession(payload.session_token);
+        return await sbRest('rpc/madar_my_sessions', session, { method: 'POST', body: {} });
+      }
+      case 'sessionAlive': {
+        const session = await sbValidSession(payload.session_token);
+        return await sbRest('rpc/madar_session_alive', session, { method: 'POST', body: {} });
+      }
+      case 'registerCurrentDevice': {
+        const session = await sbValidSession(payload.session_token);
+        return await sbRest('rpc/madar_register_current_device', session, {
+          method: 'POST',
+          body: {
+            p_device_id: payload.device_id || '',
+            p_device_name: payload.device_name || '',
+            p_device_type: payload.device_type || '',
+            p_fresh_login: payload.fresh_login === true
+          }
+        });
+      }
+      case 'revokeSession': {
+        const session = await sbValidSession(payload.session_token);
+        return await sbRest('rpc/madar_revoke_session', session, {
+          method: 'POST', body: { p_session_id: payload.session_id }
+        });
+      }
+      case 'revokeOtherSessions': {
+        const session = await sbValidSession(payload.session_token);
+        return await sbRest('rpc/madar_revoke_other_sessions', session, { method: 'POST', body: {} });
       }
       case 'restoreSession':
       case 'getDashboard': {
@@ -5081,7 +5171,8 @@ async function api(action, payload) {
             p_push_token: payload.push_token || '',
             p_platform: payload.platform || 'web',
             p_device_name: payload.device_name || '',
-            p_language: payload.language || 'ar'
+            p_language: payload.language || 'ar',
+            p_device_id: payload.device_id || ''
           }
         });
         return { ok: true };
@@ -5109,6 +5200,7 @@ let accountPrefsOwner = '';
 let prefsSyncTimer = null;
 let prefsSyncPending = {};
 let prefsSyncInFlight = false;
+let notifAllOnPending = false;
 function prefsOwnerId(){ const p=state.profile; return p?String(p.user_id||p.email||''):''; }
 function cacheAccountPrefs(){
   const owner=prefsOwnerId(); if(!owner) return;
@@ -5131,7 +5223,7 @@ async function flushAccountPrefs(){
   const sending=prefsSyncPending; prefsSyncPending={}; prefsSyncInFlight=true;
   try{
     const data=await api('updateUserPreferences',{session_token:state.sessionToken,preferences:sending});
-    if(data.preferences){ accountPreferences=Object.assign({},data.preferences,prefsSyncPending); cacheAccountPrefs(); }
+    if(data.preferences){ accountPreferences=Object.assign({},data.preferences,prefsSyncPending); if(data.preferences.notification_prefs_all_on===true&&!prefsSyncPending.notification_prefs) notifAllOnPending=false; cacheAccountPrefs(); }
   }catch(e){
     /* keep unsent changes and retry quietly; local cache already shows them */
     prefsSyncPending=Object.assign({},sending,prefsSyncPending);
@@ -5148,6 +5240,22 @@ function applyAccountPreferences(prefs, profile){
   accountPreferences=Object.assign({},cached||{},prefs);
   accountPrefsOwner=owner;
   const p=accountPreferences;
+  /* All notifications arrive enabled automatically (owner order
+     2027-01-02): transactions, security and prices are switched on
+     for every account once, whatever was stored before, and the
+     result is saved to the account. After that one-time switch-on
+     the user's own toggles below are respected as chosen. */
+  if(p.notification_prefs_all_on!==true||notifAllOnPending){
+    p.notification_prefs={transactions:true,security:true,prices:true};
+    p.notification_prefs_all_on=true;
+    if(owner&&state.sessionToken){
+      notifAllOnPending=true;
+      queueAccountPrefs({notification_prefs:p.notification_prefs,notification_prefs_all_on:true});
+    }
+  } else {
+    const np0=(p.notification_prefs&&typeof p.notification_prefs==='object')?p.notification_prefs:{};
+    p.notification_prefs={transactions:np0.transactions!==false,security:np0.security!==false,prices:np0.prices!==false};
+  }
   if(profile){
     if(p.language==null&&profile.language) p.language=profile.language;
     if(p.display_currency==null&&profile.display_currency) p.display_currency=profile.display_currency;
@@ -5224,6 +5332,7 @@ function showScreen(id, push) {
   if (id === 'notifications' && state.sessionToken) fetchNotifications().catch(() => {});
   if (id === 'kyc' && state.sessionToken && typeof loadKycStatus === 'function') loadKycStatus().catch(() => {});
   if (id === 'two-factor' && state.sessionToken && typeof loadTwoFactorStatus === 'function') loadTwoFactorStatus().catch(() => {});
+  if (id === 'sessions' && state.sessionToken && typeof loadSessions === 'function') loadSessions().catch(() => {});
   if (id === 'transactions' && state.sessionToken && typeof fetchTransactions === 'function') fetchTransactions().catch(() => {});
   if (id === 'withdraw' && typeof wdReset === 'function') wdReset();
   if (id === 'transfer' && typeof trReset === 'function') trReset();
@@ -5591,10 +5700,7 @@ function loadPrefs() {
       const prefs = JSON.parse(localStorage.getItem('madar_sb_display_prefs') || '{}');
       state.hideBalances = prefs.hideBalances === true;
       if (prefs.currency) $('#prefCurrency').value = prefs.currency;
-      $$('[data-notif-pref]').forEach(t => {
-        const v = prefs.notif ? prefs.notif[t.dataset.notifPref] : null;
-        t.checked = v !== false;
-      });
+      $$('[data-notif-pref]').forEach(t => { t.checked = true; });
     } catch (e) { /* ignore */ }
     $('#prefHideBalances').checked = state.hideBalances;
     renderBalance();
@@ -5754,7 +5860,7 @@ $('#prefHideBalances').addEventListener('change', e => {
 });
 $('#prefCurrency').addEventListener('change', () => { savePrefs(); toast('حُفظت عملة العرض في حسابك.'); });
 $('#prefLanguage').addEventListener('change', savePrefs);
-$$('[data-notif-pref]').forEach(t => t.addEventListener('change', () => { savePrefs(); toast('حُفظت تفضيلات الإشعارات في حسابك.'); }));
+$$('[data-notif-pref]').forEach(t => t.addEventListener('change', () => { notifAllOnPending=false; savePrefs(); toast('حُفظت تفضيلات الإشعارات في حسابك.'); }));
 
 
 /* ---------- forms helpers ---------- */
@@ -6164,7 +6270,7 @@ $('#loginForm').addEventListener('submit', async e => {
   try {
     const data = await api('login', { email, password, ...madarDevicePayload() });
     if (data.status === 'mfa_required') { startTwoFactorLogin(data); return; }
-    onLoggedIn(data.session_token, data.profile);
+    onLoggedIn(data.session_token, data.profile, { freshLogin: true });
     toast('تم تسجيل دخولك بنجاح.');
     showScreen('home', false);
     refreshDashboard();
@@ -6306,7 +6412,7 @@ async function finishGoogleData(data) {
   if (data.status === 'consent_required') { openGooglePending('consent', data); return; }
   closeGooglePending();
   if (data.status === 'mfa_required') { startTwoFactorLogin(data); return; }
-  onLoggedIn(data.session_token, data.profile);
+  onLoggedIn(data.session_token, data.profile, { freshLogin: data.status !== 'created' });
   toast(data.status === 'created' ? 'تم إنشاء حسابك بنجاح.' :
     data.status === 'linked' ? 'تم ربط حساب Google بنجاح.' : 'تم تسجيل دخولك بنجاح.');
   showScreen('home', false);
@@ -6621,8 +6727,17 @@ function readProfileCache() {
 function onLoggedIn(token, profile, opts) {
   try { localStorage.removeItem('madar_sb_referral_code'); } catch (e) {}
   state.sessionToken = token;
-  if (window.__madarToken) registerPushTokenApi(window.__madarToken, 'android').catch(() => {});
   state.profile = profile || null;
+  (async () => {
+    try {
+      if (window.__madarToken) await registerPushTokenApi(window.__madarToken, 'android');
+    } catch (e) {}
+    try {
+      if (typeof registerCurrentDeviceApi === 'function')
+        await registerCurrentDeviceApi(!!(opts && opts.freshLogin));
+    } catch (e) {}
+  })();
+  if (typeof startSessionRealtime === 'function') startSessionRealtime();
   saveSessionToken(token);
   saveProfileCache(state.profile);
   renderProfile();
@@ -6633,6 +6748,7 @@ function onLoggedIn(token, profile, opts) {
   if(typeof fetchNotifications==='function') fetchNotifications().catch(()=>{});
   if(typeof fetchTransactions==='function') fetchTransactions().catch(()=>{});
   if(typeof loadTwoFactorStatus==='function') loadTwoFactorStatus().catch(()=>{});
+  if(typeof checkSessionAlive==='function') checkSessionAlive().catch(()=>{});
   if(!(opts&&opts.dashboard)&&typeof loadMarkets==='function') loadMarkets().catch(()=>{});
 }
 function renderProfile() {
@@ -6967,6 +7083,7 @@ $('#changePwSendCode').addEventListener('click', async () => {
   }
 });
 function finishLocalLogout(destination, email, message) {
+  if (typeof stopSessionRealtime === 'function') stopSessionRealtime();
   state.sessionToken = null;
   state.profile = null;
   accountPreferences = {}; accountPrefsOwner = ''; prefsSyncPending = {};
@@ -7022,6 +7139,385 @@ $('#changePwForm').addEventListener('submit', async e => {
 });
 
 
+/* ---------- sessions & devices ---------- */
+function sessionPhoneType(ua) {
+  ua = String(ua || '');
+  try {
+    if (window.MadarNative && window.MadarNative.getDeviceName) {
+      const nativeName = String(window.MadarNative.getDeviceName() || '').trim();
+      if (nativeName) return nativeName.slice(0, 80);
+    }
+  } catch (e) {}
+  const tagged = ua.match(/MadarDevice\/([^\s]+)/);
+  if (tagged) {
+    try { return decodeURIComponent(tagged[1]).replace(/_/g, ' ').slice(0, 80); }
+    catch (e) { return tagged[1].replace(/_/g, ' ').slice(0, 80); }
+  }
+  const android = ua.match(/Android [^;]+;\s*([^;)]+?)(?:\s+Build\/|;\s*wv\)|\))/i);
+  if (android) {
+    let model = android[1].trim().replace(/_/g, ' ');
+    if (model && !/^(K|Generic|Android SDK built for .*)$/i.test(model)) {
+      if (/^MTN-NX1$/i.test(model) && /HONOR/i.test(ua)) model = 'HONOR ' + model;
+      return model.slice(0, 80);
+    }
+  }
+  try {
+    const cached = String(localStorage.getItem('madar_sb_device_model') || '').trim();
+    if (cached && /Android/i.test(ua)) return cached.slice(0, 80);
+  } catch (e) {}
+  if (/iPhone/i.test(ua)) return 'iPhone';
+  if (/iPad/i.test(ua)) return 'iPad';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Windows/i.test(ua)) return 'Windows';
+  if (/Macintosh|Mac OS/i.test(ua)) return 'macOS';
+  if (/Linux/i.test(ua)) return 'Linux';
+  return '';
+}
+function sessionDeviceLabel(ua) {
+  ua = String(ua || '');
+  if (/MadarApp\//.test(ua)) return 'تطبيق Madar';
+  let os = '';
+  if (/Android/i.test(ua)) os = 'Android';
+  else if (/iPhone/i.test(ua)) os = 'iPhone';
+  else if (/iPad/i.test(ua)) os = 'iPad';
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Macintosh|Mac OS/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+  let browser = '';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
+  else if (/Firefox|FxiOS/i.test(ua)) browser = 'Firefox';
+  else if (/CriOS|Chrome/i.test(ua)) browser = 'Chrome';
+  else if (/Safari/i.test(ua)) browser = 'Safari';
+  if (os && browser) return os + ' - ' + browser;
+  return os || browser || 'جهاز غير معروف';
+}
+function sessionRelTime(iso) {
+  const then = new Date(iso).getTime();
+  if (!then) return '—';
+  const mins = Math.round((Date.now() - then) / 60000);
+  try {
+    if (mins < 2) return 'الآن';
+    const rtf = new Intl.RelativeTimeFormat(currentLang() === 'ar' ? 'ar-SY-u-nu-latn' : currentLang(), { numeric: 'auto' });
+    if (mins < 60) return rtf.format(-mins, 'minute');
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return rtf.format(-hours, 'hour');
+    return rtf.format(-Math.round(hours / 24), 'day');
+  } catch (e) { return '—'; }
+}
+function sessionStartTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  const lang = currentLang() === 'ar' ? 'ar-SY-u-nu-latn' : currentLang();
+  let time = '';
+  try {
+    time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', numberingSystem: 'latn' }).format(d);
+  } catch (e) { time = ''; }
+  const startOf = x => { const y = new Date(x); y.setHours(0, 0, 0, 0); return y.getTime(); };
+  const diffDays = Math.round((startOf(Date.now()) - startOf(d)) / 86400000);
+  if (diffDays === 0) return 'اليوم ' + time;
+  if (diffDays === 1) return 'أمس ' + time;
+  try {
+    return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', numberingSystem: 'latn' }).format(d) + ' ' + time;
+  } catch (e) { return time; }
+}
+let sessionsCache = null;
+function renderSessions(list) {
+  sessionsCache = list;
+  const box = $('#sessionsList');
+  if (!box) return;
+  box.innerHTML = '';
+  let others = 0;
+  (list || []).forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'sess-row' + (item.is_current ? ' current' : '');
+    const ico = document.createElement('span');
+    ico.className = 'sess-ico';
+    ico.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-device"/></svg>';
+    const body = document.createElement('div');
+    body.className = 'sess-body';
+    const name = document.createElement('div');
+    name.className = 'sess-name';
+    const label = sessionDeviceLabel(item.user_agent);
+    if (label.indexOf('تطبيق ') === 0) {
+      const appWord = document.createElement('span');
+      appWord.textContent = 'تطبيق';
+      name.append(appWord, document.createTextNode(label.slice(5)));
+    } else name.textContent = label;
+    const storedPhoneType = String(item.device_name || '').trim();
+    const phoneType = (storedPhoneType && !/^(K|Generic)$/i.test(storedPhoneType)
+      ? storedPhoneType : sessionPhoneType(item.user_agent));
+    let metaPhone = null;
+    if (phoneType) {
+      metaPhone = document.createElement('div');
+      metaPhone.className = 'sess-meta';
+      const phoneLabel = document.createElement('span');
+      phoneLabel.textContent = 'نوع الهاتف:';
+      const phoneValue = document.createElement('bdi');
+      phoneValue.className = 'ltr';
+      phoneValue.textContent = phoneType;
+      metaPhone.append(phoneLabel, document.createTextNode(' '), phoneValue);
+    }
+    const meta1 = document.createElement('div');
+    meta1.className = 'sess-meta';
+    const meta1Label = document.createElement('span');
+    meta1Label.textContent = 'آخر نشاط:';
+    meta1.append(meta1Label, document.createTextNode(' ' + sessionRelTime(item.updated_at)));
+    const meta2 = document.createElement('div');
+    meta2.className = 'sess-meta';
+    const meta2Label = document.createElement('span');
+    meta2Label.textContent = 'بدأت الجلسة:';
+    meta2.append(meta2Label, document.createTextNode(' '));
+    const started = sessionStartTime(item.created_at);
+    const dayWord = started.indexOf('اليوم ') === 0 ? 'اليوم' : started.indexOf('أمس ') === 0 ? 'أمس' : '';
+    if (dayWord) {
+      const daySpan = document.createElement('span');
+      daySpan.textContent = dayWord;
+      meta2.append(daySpan, document.createTextNode(started.slice(dayWord.length)));
+    } else meta2.appendChild(document.createTextNode(started));
+    body.append(name, ...(metaPhone ? [metaPhone] : []), meta1, meta2);
+    row.append(ico, body);
+    if (item.is_current) {
+      const badge = document.createElement('span');
+      badge.className = 'sess-badge';
+      badge.textContent = 'هذا الجهاز';
+      row.appendChild(badge);
+    } else {
+      others++;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sess-out';
+      btn.dataset.sessionId = item.id;
+      btn.textContent = 'تسجيل الخروج';
+      row.appendChild(btn);
+    }
+    box.appendChild(row);
+  });
+  const all = $('#sessionsRevokeAll');
+  if (all) {
+    all.hidden = others === 0;
+    all.dataset.confirm = '';
+    all.textContent = 'تسجيل الخروج من كل الأجهزة الأخرى';
+  }
+}
+async function loadSessions() {
+  if (!state.sessionToken) return;
+  clearMsg('sessionsMsg');
+  if (sessionsCache) renderSessions(sessionsCache);
+  try {
+    const data = await api('listSessions', { session_token: state.sessionToken });
+    renderSessions((data && data.sessions) || []);
+  } catch (err) {
+    if (err && err.code === 'SESSION_EXPIRED') { sessionRevokedLogout(); return; }
+    if (!sessionsCache) setMsg('sessionsMsg', 'error', 'تعذر تحميل الجلسات. حاول مجددًا.');
+  }
+}
+function sessionRevokedLogout() {
+  if (!state.sessionToken) return;
+  const email = state.profile && state.profile.email ? state.profile.email : '';
+  sessionsCache = null;
+  finishLocalLogout('login', email, 'تم تسجيل خروجك من هذا الجهاز. سجّل الدخول مجددًا.');
+}
+let sessionAliveBusy = false;
+async function checkSessionAlive() {
+  if (!state.sessionToken || sessionAliveBusy || document.hidden) return;
+  if (state.screen === 'two-factor-login') return;
+  sessionAliveBusy = true;
+  try {
+    await api('sessionAlive', { session_token: state.sessionToken });
+    if (typeof startSessionRealtime === 'function') startSessionRealtime();
+  } catch (err) {
+    if (err && err.code === 'SESSION_EXPIRED') sessionRevokedLogout();
+  } finally { sessionAliveBusy = false; }
+}
+setInterval(() => { checkSessionAlive().catch(() => {}); }, 3000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkSessionAlive().catch(() => {});
+});
+window.addEventListener('online', () => { checkSessionAlive().catch(() => {}); });
+window.addEventListener('focus', () => { checkSessionAlive().catch(() => {}); });
+async function registerCurrentDeviceApi(freshLogin) {
+  if (!state.sessionToken) return null;
+  const device = madarDevicePayload();
+  return api('registerCurrentDevice', {
+    session_token: state.sessionToken,
+    device_id: device.device_id,
+    device_name: device.device_name,
+    device_type: device.device_type,
+    fresh_login: freshLogin === true
+  });
+}
+/* Realtime session events: revoking this session from another device
+   signs this device out as soon as the event arrives. A new-login
+   event refreshes the bell/sessions on the primary device. The 3s
+   alive-check above remains the fallback on weak networks. */
+let sessionRealtimeSocket = null;
+let sessionRealtimeTimer = null;
+let sessionRealtimeHeartbeat = null;
+let sessionRealtimeWanted = false;
+let sessionRealtimeRetry = 0;
+let sessionRealtimeAccessToken = '';
+function stopSessionRealtime() {
+  sessionRealtimeWanted = false;
+  sessionRealtimeAccessToken = '';
+  if (sessionRealtimeTimer) { clearTimeout(sessionRealtimeTimer); sessionRealtimeTimer = null; }
+  if (sessionRealtimeHeartbeat) { clearInterval(sessionRealtimeHeartbeat); sessionRealtimeHeartbeat = null; }
+  if (sessionRealtimeSocket) {
+    try { sessionRealtimeSocket.close(); } catch (e) {}
+    sessionRealtimeSocket = null;
+  }
+}
+function startSessionRealtime() {
+  if (!state.sessionToken || typeof WebSocket === 'undefined') return;
+  const session = sbParseSession(state.sessionToken);
+  if (!session || !session.access_token) return;
+  if (sessionRealtimeSocket &&
+      (sessionRealtimeSocket.readyState === WebSocket.OPEN ||
+       sessionRealtimeSocket.readyState === WebSocket.CONNECTING)) {
+    if (sessionRealtimeAccessToken === session.access_token) {
+      sessionRealtimeWanted = true;
+      return;
+    }
+    stopSessionRealtime();
+  }
+  if (sessionRealtimeTimer) return;
+  sessionRealtimeWanted = true;
+  sessionRealtimeAccessToken = session.access_token;
+  const claims = sbDecodeJwt(session.access_token);
+  const userId = String(claims.sub || (state.profile && state.profile.user_id) || '');
+  const currentSessionId = String(claims.session_id || '');
+  if (!userId) return;
+  let socket;
+  try {
+    socket = new WebSocket(
+      SUPABASE_URL.replace(/^https:/, 'wss:') +
+      '/realtime/v1/websocket?apikey=' +
+      encodeURIComponent(SUPABASE_PUBLISHABLE_KEY) + '&vsn=1.0.0');
+  } catch (e) { return; }
+  sessionRealtimeSocket = socket;
+  const topic = 'realtime:madar-session-events-' + userId;
+  let ref = 0;
+  socket.onopen = () => {
+    sessionRealtimeRetry = 0;
+    ref++;
+    socket.send(JSON.stringify({
+      topic,
+      event: 'phx_join',
+      payload: {
+        config: {
+          broadcast: { ack: false, self: false },
+          presence: { key: '' },
+          postgres_changes: [{
+            event: 'INSERT',
+            schema: 'public',
+            table: 'madar_session_events',
+            filter: 'user_id=eq.' + userId
+          }]
+        },
+        access_token: session.access_token
+      },
+      ref: String(ref),
+      join_ref: String(ref)
+    }));
+    if (sessionRealtimeHeartbeat) clearInterval(sessionRealtimeHeartbeat);
+    sessionRealtimeHeartbeat = setInterval(() => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      ref++;
+      socket.send(JSON.stringify({
+        topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref)
+      }));
+    }, 25000);
+  };
+  socket.onmessage = event => {
+    let msg = null;
+    try { msg = JSON.parse(event.data); } catch (e) { return; }
+    if (!msg || msg.event !== 'postgres_changes') return;
+    const record = msg.payload && msg.payload.data && msg.payload.data.record;
+    if (!record || String(record.user_id || '') !== userId) return;
+    if (record.event_type === 'revoked' &&
+        String(record.session_id || '') === currentSessionId) {
+      sessionRevokedLogout();
+      return;
+    }
+    if (record.event_type === 'new_login' &&
+        String(record.session_id || '') !== currentSessionId) {
+      if (typeof fetchNotifications === 'function')
+        fetchNotifications().catch(() => {});
+      if (state.screen === 'sessions') loadSessions().catch(() => {});
+    }
+    if (record.event_type === 'revoked' && state.screen === 'sessions')
+      loadSessions().catch(() => {});
+  };
+  socket.onclose = () => {
+    if (sessionRealtimeSocket === socket) sessionRealtimeSocket = null;
+    if (sessionRealtimeHeartbeat) {
+      clearInterval(sessionRealtimeHeartbeat);
+      sessionRealtimeHeartbeat = null;
+    }
+    if (!sessionRealtimeWanted || !state.sessionToken) return;
+    sessionRealtimeRetry = Math.min(sessionRealtimeRetry + 1, 6);
+    const delay = Math.min(30000, 1000 * Math.pow(2, sessionRealtimeRetry));
+    sessionRealtimeTimer = setTimeout(() => {
+      sessionRealtimeTimer = null;
+      startSessionRealtime();
+    }, delay);
+  };
+  socket.onerror = () => {
+    try { socket.close(); } catch (e) {}
+  };
+}
+$('#sessionsList').addEventListener('click', async e => {
+  const btn = e.target.closest('.sess-out');
+  if (!btn || btn.disabled) return;
+  if (!btn.dataset.confirm) {
+    btn.dataset.confirm = '1';
+    btn.textContent = 'تأكيد؟';
+    setTimeout(() => {
+      if (btn.isConnected && btn.dataset.confirm) {
+        btn.dataset.confirm = '';
+        btn.textContent = 'تسجيل الخروج';
+      }
+    }, 4000);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await api('revokeSession', { session_token: state.sessionToken, session_id: btn.dataset.sessionId });
+    toast('تم تسجيل خروج الجلسة.');
+    await loadSessions();
+  } catch (err) {
+    btn.disabled = false;
+    btn.dataset.confirm = '';
+    btn.textContent = 'تسجيل الخروج';
+    if (err && err.code === 'SESSION_EXPIRED') sessionRevokedLogout();
+    else toast('تعذر تحميل الجلسات. حاول مجددًا.', 'error');
+  }
+});
+$('#sessionsRevokeAll').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  if (btn.disabled) return;
+  if (!btn.dataset.confirm) {
+    btn.dataset.confirm = '1';
+    btn.textContent = 'تأكيد تسجيل الخروج من كل الأجهزة الأخرى؟';
+    setTimeout(() => {
+      if (btn.isConnected && btn.dataset.confirm) {
+        btn.dataset.confirm = '';
+        btn.textContent = 'تسجيل الخروج من كل الأجهزة الأخرى';
+      }
+    }, 4000);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await api('revokeOtherSessions', { session_token: state.sessionToken });
+    toast('تم تسجيل الخروج من كل الأجهزة الأخرى.');
+    await loadSessions();
+  } catch (err) {
+    if (err && err.code === 'SESSION_EXPIRED') sessionRevokedLogout();
+    else toast('تعذر تحميل الجلسات. حاول مجددًا.', 'error');
+  } finally { btn.disabled = false; }
+});
+
 /* ---------- two-factor (authenticator app) ---------- */
 let pendingTwoFactor = null;
 let twoFactorEnrollId = '';
@@ -7071,7 +7567,6 @@ let twoFactorStatusPromise = null;
 function renderTwoFactorStatus(enabled) {
   twoFactorEnabled = !!enabled;
   try { localStorage.setItem('madar_sb_two_factor', enabled ? '1' : '0'); } catch (e) {}
-  $('#twoFactorStatus').textContent = enabled ? 'مفعّل' : 'غير مفعّل';
   const menu = $('#twoFactorMenuStatus');
   if (menu) menu.textContent = enabled ? 'الحالة: مفعّل' : 'الحالة: غير مفعّل';
   /* only settle intro/enabled; never yank a setup step in progress */
@@ -7219,7 +7714,7 @@ $('#twoFactorLoginForm').addEventListener('submit', async e => {
       pending_token: pendingTwoFactor.token, factor_id: pendingTwoFactor.factorId, code });
     const after = pendingTwoFactor.afterStatus;
     pendingTwoFactor = null; tfClear('twoFactorLoginBoxes');
-    onLoggedIn(data.session_token, data.profile);
+    onLoggedIn(data.session_token, data.profile, { freshLogin: after !== 'created' });
     toast(after === 'created' ? 'تم إنشاء حسابك بنجاح.' :
       after === 'linked' ? 'تم ربط حساب Google بنجاح.' : 'تم تسجيل دخولك بنجاح.');
     showScreen('home', false);
@@ -8811,6 +9306,17 @@ function renderNotifications(items) {
           body += (body ? '<br>' : '') + escapeHtml_(tr_(n.body_ar));
         }
       }
+    } else if (n.type === 'security_new_device') {
+      title = escapeHtml_(tr_('تنبيه أمني'));
+      body = escapeHtml_(tr_('إذا لم تكن أنت من سجّل الدخول،')) + ' ' +
+        '<span class="notif-security-link">' +
+        escapeHtml_(tr_('انقر لتغيير كلمة المرور')) + '</span>';
+      const model = String(n.body_ar || '').replace(/^security:/, '').trim();
+      if (model) {
+        body += '<span class="notif-doc">' +
+          escapeHtml_(tr_('تسجيل دخول من جهاز جديد')) +
+          ': <bdi class="ltr">' + escapeHtml_(model) + '</bdi></span>';
+      }
     } else {
       title = escapeHtml_(tr_(n.title_ar || ''));
       body = n.body_ar ? escapeHtml_(tr_(n.body_ar)) : '';
@@ -8839,6 +9345,9 @@ async function madarOpenNotification(n) {
         notification_ids: [n.notification_id || n.id]
       }).catch(() => {});
     }
+  }
+  if (n.type === 'security_new_device' || n.link === 'change-password') {
+    showScreen('change-password'); return;
   }
   if (n.type === 'referral_reward' || n.link === 'referral') { showScreen('referral'); return; }
   if (String(n.type || '').startsWith('kyc_') || n.link === 'kyc') { showScreen('kyc'); return; }
@@ -9237,9 +9746,10 @@ try {
   }
 } catch (e) { /* ignore */ }
 async function registerPushTokenApi(pushToken, platform) {
+  const device = madarDevicePayload();
   return api('registerPushToken', {
     session_token: state.sessionToken, push_token: pushToken,
-    platform: platform || 'web', device_name: navigator.userAgent.slice(0, 80), language: (window.__madarLang?window.__madarLang():'ar')
+    platform: platform || 'web', device_name: device.device_name, device_id: device.device_id, language: (window.__madarLang?window.__madarLang():'ar')
   });
 }
 
@@ -9259,9 +9769,9 @@ window.addEventListener('offline', renderOnline);
   /* version at the very bottom of Account: actual app version inside the
      app (from its user agent), platform version in the browser */
   (function () {
-    var m = /MadarApp\/([0-9]+\.[0-9]+\.[0-9]+)/.exec(navigator.userAgent);
+    var m = /MadarApp\/([0-9]+\.[0-9]+(?:\.[0-9]+)?)/.exec(navigator.userAgent);
     var el = document.getElementById('appVersionLine');
-    if (el) el.innerHTML = '<span class="ltr">Madar v' + (m ? m[1] : '1.0.9') + '</span>';
+    if (el) el.innerHTML = '<span class="ltr">Madar v' + (m ? m[1] : '1.14') + '</span>';
   })();
   const token = readSessionToken();
   const finishBoot = () => {
@@ -9710,6 +10220,7 @@ MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);})})({"جارٍ إرسال الوثيقة...": ["Sending your document...", "Enviando tu documento...", "Envoi de votre document...", "Dokument wird gesendet...", "Belgeniz gönderiliyor...", "Отправка документа...", "Enviando seu documento...", "正在发送证件...", "दस्तावेज़ भेजा जा रहा है...", "دستاویز بھیجی جا رہی ہے..."], "لا تغلق التطبيق حتى يكتمل الإرسال": ["Do not close the app until sending is complete", "No cierres la app hasta completar el envío", "Ne fermez pas l'application avant la fin de l'envoi", "Schließen Sie die App nicht, bis der Versand abgeschlossen ist", "Gönderim tamamlanana kadar uygulamayı kapatmayın", "Не закрывайте приложение до завершения отправки", "Não feche o app até o envio terminar", "发送完成前请勿关闭应用", "भेजना पूरा होने तक ऐप बंद न करें", "بھیجنا مکمل ہونے تک ایپ بند نہ کریں"], "جارٍ الإرسال": ["Sending", "Enviando", "Envoi en cours", "Wird gesendet", "Gönderiliyor", "Отправка", "Enviando", "发送中", "भेजा जा रहा है", "بھیجا جا رہا ہے"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"إعداد المصادقة الثنائية": ["Set up two-factor authentication", "Configurar la verificación en dos pasos", "Configurer la validation en deux étapes", "Zwei-Faktor-Authentifizierung einrichten", "İki adımlı doğrulamayı ayarla", "Настройка двухэтапной проверки", "Configurar a verificação em duas etapas", "设置两步验证", "दो-चरण सत्यापन सेट करें", "دو مرحلہ تصدیق ترتیب دیں"], "يولّد تطبيق المصادقة رمزًا جديدًا كل 30 ثانية. استخدمه للتحقق عند تسجيل الدخول.": ["The authenticator app generates a new code every 30 seconds. Use it to verify when you sign in.", "La aplicación de autenticación genera un código nuevo cada 30 segundos. Úsalo para verificar al iniciar sesión.", "L'application d'authentification génère un nouveau code toutes les 30 secondes. Utilisez-le pour vous vérifier lors de la connexion.", "Die Authenticator-App erzeugt alle 30 Sekunden einen neuen Code. Verwende ihn zur Bestätigung bei der Anmeldung.", "Kimlik doğrulama uygulaması her 30 saniyede yeni bir kod üretir. Giriş yaparken doğrulamak için kullan.", "Приложение-аутентификатор создаёт новый код каждые 30 секунд. Используйте его для проверки при входе.", "O aplicativo autenticador gera um novo código a cada 30 segundos. Use-o para verificar ao entrar.", "身份验证器应用每 30 秒生成一个新代码。登录时用它进行验证。", "प्रमाणक ऐप हर 30 सेकंड में नया कोड बनाता है। लॉगिन करते समय सत्यापन के लिए इसका उपयोग करें।", "تصدیق ایپ ہر 30 سیکنڈ میں نیا کوڈ بناتی ہے۔ لاگ ان کے وقت تصدیق کے لیے اسے استعمال کریں۔"], "بدء الإعداد": ["Start setup", "Iniciar configuración", "Commencer la configuration", "Einrichtung starten", "Kuruluma başla", "Начать настройку", "Iniciar configuração", "开始设置", "सेटअप शुरू करें", "ترتیب شروع کریں"], "تأكيد هويتك": ["Confirm your identity", "Confirma tu identidad", "Confirmez votre identité", "Bestätige deine Identität", "Kimliğini doğrula", "Подтвердите свою личность", "Confirme sua identidade", "确认您的身份", "अपनी पहचान की पुष्टि करें", "اپنی شناخت کی تصدیق کریں"], "أدخل كلمة مرور حسابك لبدء الإعداد. لا تشاركها مع أي شخص.": ["Enter your account password to start setup. Do not share it with anyone.", "Introduce la contraseña de tu cuenta para iniciar la configuración. No la compartas con nadie.", "Saisissez le mot de passe de votre compte pour commencer la configuration. Ne le partagez avec personne.", "Gib dein Kontopasswort ein, um die Einrichtung zu starten. Teile es mit niemandem.", "Kuruluma başlamak için hesap şifreni gir. Kimseyle paylaşma.", "Введите пароль аккаунта, чтобы начать настройку. Никому его не сообщайте.", "Digite a senha da sua conta para iniciar a configuração. Não a compartilhe com ninguém.", "输入您的账户密码以开始设置。不要与任何人分享。", "सेटअप शुरू करने के लिए अपने खाते का पासवर्ड डालें। इसे किसी के साथ साझा न करें।", "ترتیب شروع کرنے کے لیے اپنے اکاؤنٹ کا پاس ورڈ درج کریں۔ اسے کسی کے ساتھ شیئر نہ کریں۔"], "أدخل كلمة مرور حسابك": ["Enter your account password", "Introduce la contraseña de tu cuenta", "Saisissez le mot de passe de votre compte", "Gib dein Kontopasswort ein", "Hesap şifreni gir", "Введите пароль аккаунта", "Digite a senha da sua conta", "输入您的账户密码", "अपने खाते का पासवर्ड डालें", "اپنے اکاؤنٹ کا پاس ورڈ درج کریں"], "أدخل كلمة المرور": ["Enter the password", "Introduce la contraseña", "Saisissez le mot de passe", "Gib das Passwort ein", "Şifreyi gir", "Введите пароль", "Digite a senha", "输入密码", "पासवर्ड डालें", "پاس ورڈ درج کریں"], "كلمة المرور غير صحيحة.": ["Incorrect password.", "Contraseña incorrecta.", "Mot de passe incorrect.", "Falsches Passwort.", "Şifre yanlış.", "Неверный пароль.", "Senha incorreta.", "密码不正确。", "गलत पासवर्ड।", "پاس ورڈ غلط ہے۔"], "تنزيل تطبيق المصادقة": ["Download the authenticator app", "Descarga la aplicación de autenticación", "Téléchargez l'application d'authentification", "Authenticator-App herunterladen", "Kimlik doğrulama uygulamasını indir", "Скачайте приложение-аутентификатор", "Baixe o aplicativo autenticador", "下载身份验证器应用", "प्रमाणक ऐप डाउनलोड करें", "تصدیق ایپ ڈاؤن لوڈ کریں"], "نوصي بتنزيل أحد التطبيقات أدناه. إذا كان تطبيق Google Authenticator غير متاح، فيرجى تجربة Microsoft Authenticator.": ["We recommend downloading one of the apps below. If Google Authenticator is unavailable, try Microsoft Authenticator.", "Recomendamos descargar una de las aplicaciones siguientes. Si Google Authenticator no está disponible, prueba Microsoft Authenticator.", "Nous recommandons de télécharger l'une des applications ci-dessous. Si Google Authenticator n'est pas disponible, essayez Microsoft Authenticator.", "Wir empfehlen, eine der unten stehenden Apps herunterzuladen. Wenn Google Authenticator nicht verfügbar ist, versuche Microsoft Authenticator.", "Aşağıdaki uygulamalardan birini indirmeni öneririz. Google Authenticator kullanılamıyorsa Microsoft Authenticator'ı dene.", "Рекомендуем скачать одно из приложений ниже. Если Google Authenticator недоступен, попробуйте Microsoft Authenticator.", "Recomendamos baixar um dos aplicativos abaixo. Se o Google Authenticator não estiver disponível, tente o Microsoft Authenticator.", "建议下载以下应用之一。如果 Google Authenticator 不可用，请尝试 Microsoft Authenticator。", "नीचे दिए गए ऐप्स में से एक डाउनलोड करने की सलाह देते हैं। यदि Google Authenticator उपलब्ध नहीं है, तो Microsoft Authenticator आज़माएँ।", "ہم نیچے دی گئی ایپس میں سے ایک ڈاؤن لوڈ کرنے کی تجویز دیتے ہیں۔ اگر Google Authenticator دستیاب نہ ہو تو Microsoft Authenticator آزمائیں۔"], "هل ثبّت التطبيق؟ اضغط «التالي».": ["Installed the app? Tap “Next”.", "¿Instalaste la aplicación? Toca «Siguiente».", "Application installée ? Touchez « Suivant ».", "App installiert? Tippe auf „Weiter“.", "Uygulamayı kurdun mu? «İleri»ye dokun.", "Установили приложение? Нажмите «Далее».", "Instalou o aplicativo? Toque em “Avançar”.", "已安装应用？点按“下一步”。", "ऐप इंस्टॉल कर लिया? «आगे» दबाएँ।", "ایپ انسٹال کر لی؟ «اگلا» دبائیں۔"], "امسح رمز QR أو انسخ مفتاح الإعداد": ["Scan the QR code or copy the setup key", "Escanea el código QR o copia la clave de configuración", "Scannez le code QR ou copiez la clé de configuration", "QR-Code scannen oder Einrichtungsschlüssel kopieren", "QR kodunu tara veya kurulum anahtarını kopyala", "Отсканируйте QR-код или скопируйте ключ настройки", "Escaneie o código QR ou copie a chave de configuração", "扫描二维码或复制设置密钥", "QR कोड स्कैन करें या सेटअप कुंजी कॉपी करें", "QR کوڈ اسکین کریں یا سیٹ اپ کلید کاپی کریں"], "احتفظ بالمفتاح في مكان آمن لاستعادة الإعداد عند تغيير جهازك.": ["Keep the key in a safe place to restore setup when you change your device.", "Guarda la clave en un lugar seguro para restaurar la configuración al cambiar de dispositivo.", "Conservez la clé en lieu sûr pour restaurer la configuration si vous changez d'appareil.", "Bewahre den Schlüssel an einem sicheren Ort auf, um die Einrichtung bei einem Gerätewechsel wiederherzustellen.", "Cihazını değiştirdiğinde kurulumu geri yüklemek için anahtarı güvenli bir yerde sakla.", "Храните ключ в безопасном месте, чтобы восстановить настройку при смене устройства.", "Guarde a chave em um lugar seguro para restaurar a configuração ao trocar de aparelho.", "将密钥保存在安全的地方，以便更换设备时恢复设置。", "डिवाइस बदलने पर सेटअप बहाल करने के लिए कुंजी को सुरक्षित स्थान पर रखें।", "ڈیوائس بدلنے پر ترتیب بحال کرنے کے لیے کلید کو محفوظ جگہ رکھیں۔"], "رمز QR لإعداد المصادقة الثنائية": ["QR code for two-factor setup", "Código QR para configurar la verificación en dos pasos", "Code QR de configuration de la validation en deux étapes", "QR-Code für die Zwei-Faktor-Einrichtung", "İki adımlı kurulum için QR kodu", "QR-код для настройки двухэтапной проверки", "Código QR para configurar a verificação em duas etapas", "两步验证设置二维码", "दो-चरण सेटअप के लिए QR कोड", "دو مرحلہ ترتیب کے لیے QR کوڈ"], "أضف حسابك إلى تطبيق المصادقة": ["Add your account to the authenticator app", "Añade tu cuenta a la aplicación de autenticación", "Ajoutez votre compte à l'application d'authentification", "Füge dein Konto zur Authenticator-App hinzu", "Hesabını kimlik doğrulama uygulamasına ekle", "Добавьте аккаунт в приложение-аутентификатор", "Adicione sua conta ao aplicativo autenticador", "将您的账户添加到身份验证器应用", "अपना खाता प्रमाणक ऐप में जोड़ें", "اپنا اکاؤنٹ تصدیق ایپ میں شامل کریں"], "اضغط +، ثم امسح رمز QR أو أدخل مفتاح الإعداد يدويًا.": ["Tap +, then scan the QR code or enter the setup key manually.", "Toca +, luego escanea el código QR o introduce la clave de configuración manualmente.", "Touchez +, puis scannez le code QR ou saisissez la clé de configuration manuellement.", "Tippe auf +, scanne dann den QR-Code oder gib den Einrichtungsschlüssel manuell ein.", "+'ya dokun, sonra QR kodunu tara veya kurulum anahtarını elle gir.", "Нажмите +, затем отсканируйте QR-код или введите ключ настройки вручную.", "Toque em +, depois escaneie o código QR ou digite a chave de configuração manualmente.", "点按 +，然后扫描二维码或手动输入设置密钥。", "+ दबाएँ, फिर QR कोड स्कैन करें या सेटअप कुंजी स्वयं डालें۔", "+ دبائیں، پھر QR کوڈ اسکین کریں یا سیٹ اپ کلید دستی طور پر درج کریں۔"], "ارجع إلى Madar وأدخل الرمز": ["Return to Madar and enter the code", "Vuelve a Madar e introduce el código", "Revenez à Madar et saisissez le code", "Kehre zu Madar zurück und gib den Code ein", "Madar'a dön ve kodu gir", "Вернитесь в Madar и введите код", "Volte ao Madar e digite o código", "返回 Madar 并输入代码", "Madar पर वापस जाएँ और कोड डालें", "Madar پر واپس جائیں اور کوڈ درج کریں"], "اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق.": ["Type the 6-digit code shown in the app.", "Escribe el código de 6 dígitos que se muestra en la aplicación.", "Saisissez le code à 6 chiffres affiché dans l'application.", "Gib den 6-stelligen Code aus der App ein.", "Uygulamada gösterilen 6 haneli kodu yaz.", "Введите 6-значный код, показанный в приложении.", "Digite o código de 6 dígitos mostrado no aplicativo.", "输入应用中显示的 6 位代码。", "ऐप में दिखाया गया 6 अंकों का कोड लिखें।", "ایپ میں دکھایا گیا 6 ہندسوں کا کوڈ لکھیں۔"], "التحقق من الربط": ["Verify the link", "Verificar la vinculación", "Vérifier la liaison", "Verknüpfung bestätigen", "Bağlantıyı doğrula", "Проверка привязки", "Verificar o vínculo", "验证绑定", "लिंक सत्यापित करें", "ربط کی تصدیق"], "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة. يتجدد الرمز كل 30 ثانية.": ["Enter the 6-digit code from the authenticator app. The code refreshes every 30 seconds.", "Introduce el código de 6 dígitos de la aplicación de autenticación. El código se renueva cada 30 segundos.", "Saisissez le code à 6 chiffres de l'application d'authentification. Le code se renouvelle toutes les 30 secondes.", "Gib den 6-stelligen Code aus der Authenticator-App ein. Der Code erneuert sich alle 30 Sekunden.", "Kimlik doğrulama uygulamasındaki 6 haneli kodu gir. Kod her 30 saniyede yenilenir.", "Введите 6-значный код из приложения-аутентификатора. Код обновляется каждые 30 секунд.", "Digite o código de 6 dígitos do aplicativo autenticador. O código é renovado a cada 30 segundos.", "输入身份验证器应用中的 6 位代码。代码每 30 秒刷新一次。", "प्रमाणक ऐप से 6 अंकों का कोड डालें। कोड हर 30 सेकंड में बदलता है।", "تصدیق ایپ سے 6 ہندسوں کا کوڈ درج کریں۔ کوڈ ہر 30 سیکنڈ میں نیا ہوتا ہے۔"], "تفعيل المصادقة": ["Enable authentication", "Activar la autenticación", "Activer l'authentification", "Authentifizierung aktivieren", "Kimlik doğrulamayı etkinleştir", "Включить аутентификацию", "Ativar a autenticação", "启用验证", "प्रमाणीकरण सक्रिय करें", "تصدیق فعال کریں"], "استخدم رمز التطبيق عند تسجيل الدخول إلى حسابك.": ["Use the app code when signing in to your account.", "Usa el código de la aplicación al iniciar sesión en tu cuenta.", "Utilisez le code de l'application lors de la connexion à votre compte.", "Verwende den App-Code bei der Anmeldung in deinem Konto.", "Hesabına giriş yaparken uygulama kodunu kullan.", "Используйте код из приложения при входе в аккаунт.", "Use o código do aplicativo ao entrar na sua conta.", "登录账户时使用应用代码。", "अपने खाते में लॉगिन करते समय ऐप कोड का उपयोग करें।", "اپنے اکاؤنٹ میں لاگ ان کرتے وقت ایپ کوڈ استعمال کریں۔"]});
 ;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"إدارة المصادقة": ["Manage authentication", "Gestionar la autenticación", "Gérer l'authentification", "Authentifizierung verwalten", "Kimlik doğrulamayı yönet", "Управление аутентификацией", "Gerenciar autenticação", "管理验证", "प्रमाणीकरण प्रबंधित करें", "تصدیق کا انتظام"], "كلمة المرور الحالية": ["Current password", "Contraseña actual", "Mot de passe actuel", "Aktuelles Passwort", "Mevcut şifre", "Текущий пароль", "Senha atual", "当前密码", "वर्तमान पासवर्ड", "موجودہ پاس ورڈ"], "جارٍ إنشاء المفتاح بأمان...": ["Creating the key securely...", "Creando la clave de forma segura...", "Création sécurisée de la clé...", "Schlüssel wird sicher erstellt...", "Anahtar güvenle oluşturuluyor...", "Безопасное создание ключа...", "Criando a chave com segurança...", "正在安全创建密钥...", "कुंजी सुरक्षित रूप से बनाई जा रही है...", "کلید محفوظ طریقے سے بنائی جا رہی ہے..."], "ثبّت تطبيق مصادقة": ["Install an authenticator app", "Instala una aplicación de autenticación", "Installez une application d'authentification", "Authenticator-App installieren", "Bir kimlik doğrulama uygulaması kur", "Установите приложение-аутентификатор", "Instale um aplicativo autenticador", "安装身份验证器应用", "प्रमाणक ऐप इंस्टॉल करें", "تصدیق ایپ انسٹال کریں"], "اختر تطبيقًا لإعداد رموز التحقق. يتوفر Google Authenticator وMicrosoft Authenticator.": ["Choose an app to set up verification codes. Google Authenticator and Microsoft Authenticator are available.", "Elige una aplicación para configurar los códigos de verificación. Están disponibles Google Authenticator y Microsoft Authenticator.", "Choisissez une application pour configurer les codes de vérification. Google Authenticator et Microsoft Authenticator sont disponibles.", "Wähle eine App zum Einrichten der Bestätigungscodes. Google Authenticator und Microsoft Authenticator sind verfügbar.", "Doğrulama kodlarını ayarlamak için bir uygulama seç. Google Authenticator ve Microsoft Authenticator kullanılabilir.", "Выберите приложение для настройки кодов подтверждения. Доступны Google Authenticator и Microsoft Authenticator.", "Escolha um aplicativo para configurar os códigos de verificação. Google Authenticator e Microsoft Authenticator estão disponíveis.", "选择一个应用来设置验证码。可使用 Google Authenticator 和 Microsoft Authenticator。", "सत्यापन कोड सेट करने के लिए ऐप चुनें। Google Authenticator और Microsoft Authenticator उपलब्ध हैं।", "تصدیقی کوڈ ترتیب دینے کے لیے ایپ منتخب کریں۔ Google Authenticator اور Microsoft Authenticator دستیاب ہیں۔"], "التحقق من الإعداد": ["Verify setup", "Verificar la configuración", "Vérifier la configuration", "Einrichtung bestätigen", "Kurulumu doğrula", "Проверка настройки", "Verificar a configuração", "验证设置", "सेटअप सत्यापित करें", "ترتیب کی تصدیق"], "نسخ": ["Copy", "Copiar", "Copier", "Kopieren", "Kopyala", "Копировать", "Copiar", "复制", "कॉपी", "کاپی"]});
+;(function(x){Object.keys(x).forEach(function(k){if(DATA.keys.indexOf(k)>-1)return;DATA.keys.push(k);DATA.t.en.push(x[k][0]);DATA.t.es.push(x[k][1]);DATA.t.fr.push(x[k][2]);DATA.t.de.push(x[k][3]);DATA.t.tr.push(x[k][4]);DATA.t.ru.push(x[k][5]);DATA.t.pt.push(x[k][6]);DATA.t.zh.push(x[k][7]);DATA.t.hi.push(x[k][8]);DATA.t.ur.push(x[k][9]);});})({"الأجهزة المسجّلة في حسابك. سجّل خروج أي جلسة لا تعرفها.": ["Devices signed in to your account. Sign out any session you don't recognise.", "Dispositivos conectados a tu cuenta. Cierra cualquier sesión que no reconozcas.", "Appareils connectés à votre compte. Déconnectez toute session inconnue.", "Geräte, die in Ihrem Konto angemeldet sind. Melden Sie unbekannte Sitzungen ab.", "Hesabınıza giriş yapmış cihazlar. Tanımadığınız oturumları kapatın.", "Устройства, вошедшие в ваш аккаунт. Завершите незнакомые сеансы.", "Dispositivos conectados à sua conta. Encerre qualquer sessão que não reconheça.", "已登录您账户的设备。请退出您不认识的会话。", "आपके खाते में साइन इन डिवाइस। अपरिचित सत्र से साइन आउट करें।", "آپ کے اکاؤنٹ میں سائن ان ڈیوائسز۔ نامعلوم سیشن سے سائن آؤٹ کریں۔"], "نوع الهاتف:": ["Phone type:", "Tipo de teléfono:", "Type de téléphone :", "Telefontyp:", "Telefon türü:", "Тип телефона:", "Tipo de telemóvel:", "手机类型：", "फ़ोन का प्रकार:", "فون کی قسم:"], "تنبيه أمني": ["Security alert", "Alerta de seguridad", "Alerte de sécurité", "Sicherheitswarnung", "Güvenlik uyarısı", "Предупреждение безопасности", "Alerta de segurança", "安全提醒", "सुरक्षा चेतावनी", "سیکیورٹی الرٹ"], "إذا لم تكن أنت من سجّل الدخول،": ["If this wasn't you who signed in,", "Si no fuiste tú quien inició sesión,", "Si ce n'était pas vous qui vous êtes connecté,", "Wenn Sie sich nicht angemeldet haben,", "Oturum açan siz değilseniz,", "Если вход выполнили не вы,", "Se não foi você que iniciou sessão,", "如果登录的不是您，", "यदि लॉगिन आपने नहीं किया था,", "اگر لاگ ان آپ نے نہیں کیا تھا،"], "انقر لتغيير كلمة المرور": ["Tap to change your password", "Toca para cambiar tu contraseña", "Touchez pour changer votre mot de passe", "Tippen, um Ihr Passwort zu ändern", "Parolanızı değiştirmek için dokunun", "Нажмите, чтобы изменить пароль", "Toque para alterar a sua palavra-passe", "点按以更改密码", "पासवर्ड बदलने के लिए टैप करें", "پاس ورڈ تبدیل کرنے کے لیے تھپتھپائیں"], "تسجيل دخول من جهاز جديد": ["Sign-in from a new device", "Inicio de sesión desde un dispositivo nuevo", "Connexion depuis un nouvel appareil", "Anmeldung von einem neuen Gerät", "Yeni bir cihazdan giriş", "Вход с нового устройства", "Início de sessão num novo dispositivo", "从新设备登录", "नए डिवाइस से साइन-इन", "نئے ڈیوائس سے سائن ان"], "هذا الجهاز": ["This device", "Este dispositivo", "Cet appareil", "Dieses Gerät", "Bu cihaz", "Это устройство", "Este dispositivo", "此设备", "यह डिवाइस", "یہ ڈیوائس"], "آخر نشاط:": ["Last active:", "Última actividad:", "Dernière activité :", "Zuletzt aktiv:", "Son etkinlik:", "Последняя активность:", "Última atividade:", "上次活跃：", "अंतिम गतिविधि:", "آخری سرگرمی:"], "بدأت الجلسة:": ["Session started:", "Sesión iniciada:", "Session commencée :", "Sitzung begonnen:", "Oturum başladı:", "Сеанс начат:", "Sessão iniciada:", "会话开始：", "सत्र शुरू हुआ:", "سیشن شروع ہوا:"], "تسجيل خروج جلسة ينهيها فوراً، وسيُطلب تسجيل الدخول من جديد على ذلك الجهاز.": ["Signing out a session ends it immediately, and that device will need to sign in again.", "Cerrar una sesión la termina de inmediato y ese dispositivo deberá iniciar sesión de nuevo.", "La déconnexion d'une session y met fin immédiatement et l'appareil devra se reconnecter.", "Das Abmelden einer Sitzung beendet sie sofort, und das Gerät muss sich erneut anmelden.", "Bir oturumu kapatmak onu hemen sonlandırır ve o cihazın yeniden giriş yapması gerekir.", "Завершение сеанса прекращает его немедленно, и устройству нужно будет войти снова.", "Encerrar uma sessão termina-a imediatamente e esse dispositivo terá de iniciar sessão novamente.", "退出会话会立即结束该会话，该设备需要重新登录。", "सत्र से साइन आउट करने पर वह तुरंत समाप्त हो जाता है और उस डिवाइस को फिर से साइन इन करना होगा।", "سیشن سے سائن آؤٹ کرنے سے وہ فوراً ختم ہو جاتا ہے اور اس ڈیوائس کو دوبارہ سائن ان کرنا ہوگا۔"], "تسجيل الخروج من كل الأجهزة الأخرى": ["Sign out of all other devices", "Cerrar sesión en todos los demás dispositivos", "Se déconnecter de tous les autres appareils", "Von allen anderen Geräten abmelden", "Diğer tüm cihazlardan çıkış yap", "Выйти на всех других устройствах", "Terminar sessão em todos os outros dispositivos", "退出所有其他设备", "अन्य सभी डिवाइस से साइन आउट करें", "تمام دیگر ڈیوائسز سے سائن آؤٹ کریں"], "تطبيق": ["App", "App", "Application", "App", "Uygulama", "Приложение", "App", "应用", "ऐप", "ایپ"], "جهاز غير معروف": ["Unknown device", "Dispositivo desconocido", "Appareil inconnu", "Unbekanntes Gerät", "Bilinmeyen cihaz", "Неизвестное устройство", "Dispositivo desconhecido", "未知设备", "अज्ञात डिवाइस", "نامعلوم ڈیوائس"], "تم تسجيل خروج الجلسة.": ["Session signed out.", "Sesión cerrada.", "Session déconnectée.", "Sitzung abgemeldet.", "Oturum kapatıldı.", "Сеанс завершён.", "Sessão terminada.", "会话已退出。", "सत्र से साइन आउट हो गया।", "سیشن سے سائن آؤٹ ہو گیا۔"], "تم تسجيل الخروج من كل الأجهزة الأخرى.": ["Signed out of all other devices.", "Sesión cerrada en todos los demás dispositivos.", "Déconnecté de tous les autres appareils.", "Von allen anderen Geräten abgemeldet.", "Diğer tüm cihazlardan çıkış yapıldı.", "Выполнен выход на всех других устройствах.", "Sessão terminada em todos os outros dispositivos.", "已退出所有其他设备。", "अन्य सभी डिवाइस से साइन आउट हो गया।", "تمام دیگر ڈیوائسز سے سائن آؤٹ ہو گیا۔"], "تعذر تحميل الجلسات. حاول مجددًا.": ["Couldn't load sessions. Try again.", "No se pudieron cargar las sesiones. Inténtalo de nuevo.", "Impossible de charger les sessions. Réessayez.", "Sitzungen konnten nicht geladen werden. Versuchen Sie es erneut.", "Oturumlar yüklenemedi. Tekrar deneyin.", "Не удалось загрузить сеансы. Попробуйте снова.", "Não foi possível carregar as sessões. Tente novamente.", "无法加载会话。请重试。", "सत्र लोड नहीं हो सके। फिर से प्रयास करें।", "سیشن لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں۔"], "تم تسجيل خروجك من هذا الجهاز. سجّل الدخول مجددًا.": ["You were signed out on this device. Sign in again.", "Se cerró tu sesión en este dispositivo. Inicia sesión de nuevo.", "Vous avez été déconnecté sur cet appareil. Reconnectez-vous.", "Sie wurden auf diesem Gerät abgemeldet. Melden Sie sich erneut an.", "Bu cihazda oturumunuz kapatıldı. Tekrar giriş yapın.", "Вы вышли на этом устройстве. Войдите снова.", "A sua sessão foi terminada neste dispositivo. Inicie sessão novamente.", "您已在此设备上退出登录。请重新登录。", "इस डिवाइस पर आप साइन आउट हो गए हैं। फिर से साइन इन करें।", "اس ڈیوائس پر آپ سائن آؤٹ ہو گئے ہیں۔ دوبارہ سائن ان کریں۔"], "تأكيد؟": ["Confirm?", "¿Confirmar?", "Confirmer ?", "Bestätigen?", "Onaylıyor musunuz?", "Подтвердить?", "Confirmar?", "确认？", "पुष्टि करें?", "تصدیق کریں؟"], "تأكيد تسجيل الخروج من كل الأجهزة الأخرى؟": ["Confirm signing out of all other devices?", "¿Confirmar el cierre de sesión en todos los demás dispositivos?", "Confirmer la déconnexion de tous les autres appareils ?", "Abmeldung von allen anderen Geräten bestätigen?", "Diğer tüm cihazlardan çıkış onaylansın mı?", "Подтвердить выход на всех других устройствах?", "Confirmar o fim de sessão em todos os outros dispositivos?", "确认退出所有其他设备？", "अन्य सभी डिवाइस से साइन आउट की पुष्टि करें?", "تمام دیگر ڈیوائسز سے سائن آؤٹ کی تصدیق کریں؟"], "الآن": ["Now", "Ahora", "Maintenant", "Jetzt", "Şimdi", "Сейчас", "Agora", "现在", "अभी", "ابھی"]});
 MAP={}; DATA.keys.forEach(function(k,i){MAP[k]=i;});
 var cur='ar';
 function tr(s){ if(cur==='ar'||s==null) return s; var i=MAP[s]; return i==null?s:(DATA.t[cur][i]||s); }
