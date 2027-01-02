@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u3";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u4";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2583,7 +2583,7 @@ body:has(#screen-two-factor.active) #bottomNav .bar{background:#000;border-color
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box:focus{outline:none;border:2px solid #F0B90B;background:#000;box-shadow:none}
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .field.invalid .tf-code-box{border-color:#E36B7B}
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .btn-primary{background:#FFB800;color:#000;box-shadow:none}
-#app .screen#screen-two-factor .tf-qr{display:block;width:208px;height:208px;margin:4px auto 14px;background:#fff;border-radius:16px;padding:10px;box-sizing:border-box}
+#app .screen#screen-two-factor .tf-qr{display:block;width:160px;height:160px;margin:4px auto 14px;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box}
 #app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:16px}
 #app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 12px;color:#fff;font-size:13px}
 #app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
@@ -3856,8 +3856,8 @@ try{
       <p class="tf-step">1 <span>/ 3</span></p>
       <h2 class="tf-h2">ثبّت تطبيق مصادقة</h2>
       <p class="tf-help">اختر تطبيقًا لإعداد رموز التحقق. يتوفر Google Authenticator وMicrosoft Authenticator.</p>
-      <a class="tf-app" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g stroke-width="8" stroke-linecap="round"><path d="M24 24L24 6" stroke="#4285f4"/><path d="M24 24L40 33" stroke="#ea4335"/><path d="M24 24L8 33" stroke="#fbbc05"/></g><path d="M24 24L40 15" stroke="#34a853" stroke-width="8" stroke-linecap="round"/><path d="M24 24L24 42" stroke="#ea4335" stroke-width="8" stroke-linecap="round"/><path d="M24 24L8 15" stroke="#4285f4" stroke-width="8" stroke-linecap="round"/></svg><strong dir="ltr">Google Authenticator</strong><svg class="tf-dl" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
-      <a class="tf-app" href="https://play.google.com/store/apps/details?id=com.azure.authenticator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 4c-7 0-12 5-12 11v4h-2v20c0 3 2 5 5 5h18c3 0 5-2 5-5V19h-2v-4c0-6-5-11-12-11z" fill="#1d6fe0"/><circle cx="24" cy="27" r="5" fill="#53c1f5"/><path d="M15 39c1-6 5-8 9-8s8 2 9 8z" fill="#53c1f5"/></svg><strong dir="ltr">Microsoft Authenticator</strong><svg class="tf-dl" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+      <a class="tf-app" data-store-id="com.google.android.apps.authenticator2" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g stroke-width="8" stroke-linecap="round"><path d="M24 24L24 6" stroke="#4285f4"/><path d="M24 24L40 33" stroke="#ea4335"/><path d="M24 24L8 33" stroke="#fbbc05"/></g><path d="M24 24L40 15" stroke="#34a853" stroke-width="8" stroke-linecap="round"/><path d="M24 24L24 42" stroke="#ea4335" stroke-width="8" stroke-linecap="round"/><path d="M24 24L8 15" stroke="#4285f4" stroke-width="8" stroke-linecap="round"/></svg><strong dir="ltr">Google Authenticator</strong><svg class="tf-dl" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+      <a class="tf-app" data-store-id="com.azure.authenticator" href="https://play.google.com/store/apps/details?id=com.azure.authenticator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 4c-7 0-12 5-12 11v4h-2v20c0 3 2 5 5 5h18c3 0 5-2 5-5V19h-2v-4c0-6-5-11-12-11z" fill="#1d6fe0"/><circle cx="24" cy="27" r="5" fill="#53c1f5"/><path d="M15 39c1-6 5-8 9-8s8 2 9 8z" fill="#53c1f5"/></svg><strong dir="ltr">Microsoft Authenticator</strong><svg class="tf-dl" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
       <p class="tf-foot-note">هل ثبّت التطبيق؟ اضغط «التالي».</p>
       <button class="btn btn-primary" type="button" id="twoFactorDownloadNext">التالي</button>
     </div>
@@ -7081,6 +7081,29 @@ $('#twoFactorStart').addEventListener('click', () => {
   tfShowPage('password');
   setTimeout(() => $('#twoFactorPassword').focus({ preventScroll: true }), 60);
 });
+function tfRenderQrLocal(img, secret) {
+  if (!secret) return;
+  depEnsureQr().then(() => {
+    const box = document.createElement('div');
+    new window.QRCode(box, { text: 'otpauth://totp/Madar?secret=' + encodeURIComponent(secret) + '&issuer=Madar', width: 144, height: 144, colorDark: '#000000', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+    const canvas = box.querySelector('canvas');
+    const generated = box.querySelector('img');
+    img.onerror = null;
+    img.src = canvas ? canvas.toDataURL('image/png') : (generated ? generated.src : '');
+  }).catch(() => {});
+}
+function tfSetQr(qr, secret) {
+  const img = $('#twoFactorQr');
+  if (!img) return;
+  const value = String(qr || '').trim();
+  img.onerror = () => { img.onerror = null; tfRenderQrLocal(img, secret); };
+  if (!value) { tfRenderQrLocal(img, secret); return; }
+  /* Supabase returns the QR as raw SVG markup, not an image URL:
+     an <img> cannot open it until it becomes a data URI. */
+  img.src = (value.startsWith('<svg') || value.startsWith('<?xml'))
+    ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(value)
+    : value;
+}
 $('#twoFactorPasswordForm').addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target; clearMsg('twoFactorMsg');
@@ -7092,7 +7115,7 @@ $('#twoFactorPasswordForm').addEventListener('submit', async e => {
     await api('twoFactorVerifyPassword', { session_token: state.sessionToken, password });
     const data = await api('twoFactorEnroll', { session_token: state.sessionToken });
     twoFactorEnrollId = data.factor_id;
-    $('#twoFactorQr').src = data.qr_code || '';
+    tfSetQr(data.qr_code, data.secret);
     $('#twoFactorSecret').textContent = data.secret || '';
     $('#twoFactorPassword').value = '';
     tfClear('twoFactorEnrollBoxes');
@@ -7101,6 +7124,14 @@ $('#twoFactorPasswordForm').addEventListener('submit', async e => {
     setMsg('twoFactorMsg', 'error', apiErrorAr(err, 'كلمة المرور غير صحيحة.'));
   } finally { setLoading(btn, false); $('#twoFactorCreating').hidden = true; }
 });
+document.querySelectorAll('.tf-app[data-store-id]').forEach(a => a.addEventListener('click', e => {
+  /* Open the Play Store itself, not the browser: market:// resolves
+     straight to the store app on Android (in the app and in Chrome). */
+  if (/Android/i.test(navigator.userAgent)) {
+    e.preventDefault();
+    location.href = 'market://details?id=' + encodeURIComponent(a.dataset.storeId);
+  }
+}));
 $('#twoFactorDownloadNext').addEventListener('click', () => tfShowPage('connect'));
 $('#twoFactorConnectNext').addEventListener('click', () => { tfShowPage('verify'); tfFocus('twoFactorEnrollBoxes'); });
 $('#twoFactorDone').addEventListener('click', () => { tfShowPage('enabled'); });
