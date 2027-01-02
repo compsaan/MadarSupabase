@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u7";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u8";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -1853,7 +1853,7 @@ body:has(#screen-home.active) #bottomNav .ref-navigation .nav-item.active,body:h
 
 /* Refined non-home sections. Home content and home styling are unchanged. */
 .screen:not(#screen-home):not(#screen-wallet):not([id^="screen-auth"]):is(#screen-account,#screen-markets,#screen-swap,#screen-investments,#screen-deposit,#screen-withdraw,#screen-transfer,#screen-transactions,#screen-profile,#screen-notifications,#screen-kyc,#screen-help,#screen-change-password,#screen-asset-details){--card:#111318;--card2:#191c23;--border-soft:rgba(255,255,255,.07);--muted:#9197a5}
-.screen:is(#screen-account,#screen-markets,#screen-swap,#screen-investments,#screen-deposit,#screen-withdraw,#screen-transfer,#screen-transactions,#screen-profile,#screen-notifications,#screen-kyc,#screen-help,#screen-change-password) .page-head{padding-top:max(26px,env(safe-area-inset-top));margin-bottom:12px;gap:14px}
+.screen:is(#screen-account,#screen-markets,#screen-swap,#screen-investments,#screen-deposit,#screen-withdraw,#screen-transfer,#screen-transactions,#screen-profile,#screen-notifications,#screen-kyc,#screen-help,#screen-change-password) .page-head{padding-top:max(20px,env(safe-area-inset-top));margin-bottom:8px;gap:14px}
 .screen:not(#screen-home):not(#screen-wallet) .page-head h1{letter-spacing:-.6px;font-size:27px;font-weight:750}
 .screen:not(#screen-home):not(#screen-wallet) :is(.card,.form-card,.menu-list){border-radius:24px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(135deg,#15181e,#0e1015);box-shadow:0 12px 32px #0002}
 .screen:not(#screen-home):not(#screen-wallet) .page-sub{color:#959ba7;font-size:13px;line-height:1.9;margin-bottom:24px}
@@ -2543,7 +2543,7 @@ body:has(#screen-change-password.active) #bottomNav .bar{background:#000;border-
 #app .screen#screen-change-password .page-head h1{color:#FFFFFF}
 #app .screen#screen-change-password .page-head h1:focus{outline:none}
 #app .screen#screen-change-password .back-btn{background:#000;border:1px solid #242424;color:#FFFFFF;box-shadow:none}
-#app .screen#screen-change-password .form-card{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:none;padding:22px}
+#app .screen#screen-change-password .form-card{background:#000;background-image:none;border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:none;padding:16px 18px}
 #app .screen#screen-change-password .field label{color:#FFFFFF}
 #app .screen#screen-change-password .input{background:#000;border:1px solid rgba(255,255,255,.12);color:#FFFFFF;box-shadow:none}
 #app .screen#screen-change-password .input::placeholder{color:#77746C}
@@ -2583,18 +2583,16 @@ body:has(#screen-two-factor.active) #bottomNav .bar{background:#000;border-color
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box:focus{outline:none;border:2px solid #F0B90B;background:#000;box-shadow:none}
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .field.invalid .tf-code-box{border-color:#E36B7B}
 #app .screen:is(#screen-two-factor,#screen-two-factor-login) .btn-primary{background:#FFB800;color:#000;box-shadow:none}
-#app .screen#screen-two-factor .tf-qr{display:block;width:160px;height:160px;margin:4px auto 14px;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box}
-#app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:16px}
-#app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 12px;color:#fff;font-size:13px}
-#app .screen#screen-two-factor .tf-status{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px;font-size:13.5px}
-#app .screen#screen-two-factor .tf-status b{color:#FFB800;font-size:13.5px;white-space:nowrap}
+#app .screen#screen-two-factor .tf-qr{display:block;width:132px;height:132px;margin:2px auto 6px;background:#fff;border-radius:10px;padding:6px;box-sizing:border-box}
+#app .screen#screen-two-factor .tf-secret{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#app .screen#screen-two-factor .tf-secret code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:end;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 10px;color:#fff;font-size:11.5px;line-height:1.45}
 @media(max-width:360px){#app .screen:is(#screen-two-factor,#screen-two-factor-login) .tf-code-box{height:52px;font-size:21px}}
 /* two-factor setup wizard: FXMT Global steps/order, Madar pure-black theme */
 #app .screen#screen-two-factor .tf-page[hidden]{display:none}
 #app .screen#screen-two-factor .tf-hero{display:block;width:132px;height:132px;margin:10px auto 18px}
 #app .screen#screen-two-factor .tf-h1{font-size:20px;font-weight:800;text-align:center;margin:0 0 10px;color:#fff}
 #app .screen#screen-two-factor .tf-lead{color:#9A9996;font-size:13.5px;line-height:1.7;text-align:center;margin:0 0 22px}
-#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:24px;margin:0 0 10px}
+#app .screen#screen-two-factor .tf-step{color:#fff;font-weight:800;font-size:19px;line-height:1.3;margin:0 0 4px}
 #app .screen#screen-two-factor .tf-step{direction:ltr;text-align:left}
 html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
 #app .screen#screen-two-factor .tf-step span{color:#9A9996;font-weight:600}
@@ -2604,16 +2602,18 @@ html[dir="rtl"] #app .screen#screen-two-factor .tf-step{text-align:right}
 #app .screen#screen-two-factor .tf-app .tf-dl{color:#FFB800;flex:0 0 auto}
 #app .screen#screen-two-factor .tf-foot-note{color:#9A9996;font-size:13.5px;text-align:center;margin:18px 0 12px}
 #app .screen#screen-two-factor .tf-timeline{list-style:none;margin:0;padding:0}
-#app .screen#screen-two-factor .tf-tl{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#app .screen#screen-two-factor .tf-tl{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #app .screen#screen-two-factor .tf-tl:last-child{border-bottom:none}
-#app .screen#screen-two-factor .tf-tl-num{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1.5px solid #FFB800;color:#FFB800;display:grid;place-items:center;font-weight:800;font-size:13px;margin-top:2px}
+#app .screen#screen-two-factor .tf-tl-num{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:1.5px solid #FFB800;color:#FFB800;display:grid;place-items:center;font-weight:800;font-size:11.5px;margin-top:1px}
 #app .screen#screen-two-factor .tf-tl-body{flex:1;min-width:0}
-#app .screen#screen-two-factor .tf-tl-body h3{font-size:14.5px;font-weight:800;margin:0 0 6px;color:#fff}
-#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:12.5px;line-height:1.65;margin:0 0 10px}
-#app .screen#screen-two-factor .tf-plus{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#000}
+#app .screen#screen-two-factor .tf-tl-body h3{font-size:13.5px;font-weight:800;line-height:1.4;margin:0 0 3px;color:#fff}
+#app .screen#screen-two-factor .tf-tl-body p{color:#9A9996;font-size:11.5px;line-height:1.5;margin:0 0 6px}
+#app .screen#screen-two-factor .tf-plus{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#000}.tf-plus svg{width:20px;height:20px}
 #app .screen#screen-two-factor .tf-ok{display:block;width:104px;height:104px;margin:16px auto 18px}
 #app .screen#screen-two-factor .tf-pw{width:100%;box-sizing:border-box;background:#000;border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:14px;font-size:15px}
 #app .screen#screen-two-factor .tf-pw:focus{outline:none;border:2px solid #F0B90B}
+#app .screen#screen-two-factor .tf-secret .dep-copy{font-size:13px;padding:4px 2px}
+#app .screen#screen-two-factor [data-tf-page="connect"] .btn-primary{min-height:46px;margin-top:8px;font-size:14px}
 
 
 
@@ -3832,7 +3832,6 @@ try{
   </div>
   <div class="form-card">
     <div class="form-msg" id="twoFactorMsg" role="alert"></div>
-    <div class="tf-status"><span>التحقق بخطوتين</span><b id="twoFactorStatus"></b></div>
 
     <div class="tf-page" data-tf-page="intro" id="twoFactorOff" hidden>
       <svg class="tf-hero" viewBox="0 0 48 48" aria-hidden="true"><g stroke-width="7" stroke-linecap="round"><path d="M24 24L24 5" stroke="#4285f4"/><path d="M24 24L41 34" stroke="#ea4335"/><path d="M24 24L7 34" stroke="#fbbc05"/><path d="M24 24L41 14" stroke="#34a853"/><path d="M24 24L24 43" stroke="#ea4335"/><path d="M24 24L7 14" stroke="#4285f4"/></g></svg>
@@ -7071,7 +7070,6 @@ let twoFactorStatusPromise = null;
 function renderTwoFactorStatus(enabled) {
   twoFactorEnabled = !!enabled;
   try { localStorage.setItem('madar_sb_two_factor', enabled ? '1' : '0'); } catch (e) {}
-  $('#twoFactorStatus').textContent = enabled ? 'مفعّل' : 'غير مفعّل';
   const menu = $('#twoFactorMenuStatus');
   if (menu) menu.textContent = enabled ? 'الحالة: مفعّل' : 'الحالة: غير مفعّل';
   /* only settle intro/enabled; never yank a setup step in progress */
