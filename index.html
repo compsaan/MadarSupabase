@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u15";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u16";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2135,6 +2135,26 @@ body:has(#app .screen#screen-markets.active) #bottomNav .ref-navigation svg,body
 .currency-option .cur-check{width:16px;color:#F0B90B;font-weight:800;visibility:hidden}
 .currency-option[aria-selected="true"] .cur-check{visibility:visible}
 @keyframes currencyMenuIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+/* display-currency picker: pure-black Madar sheet, never the native select */
+.pref-currency-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:start;font-family:inherit;cursor:pointer;background:#000;color:#FFFFFF}
+#app .screen#screen-account .pref-currency-btn{min-height:46px;font-size:12px;border-radius:12px;background:#090909;border:1px solid rgba(255,255,255,.08);padding:11px 14px}
+.pref-currency-btn .pref-currency-chev{color:#FFB800;font-size:15px;line-height:1;transition:transform .2s ease}
+.pref-currency-btn[aria-expanded="true"]{border-color:#FFB800}
+.pref-currency-btn[aria-expanded="true"] .pref-currency-chev{transform:rotate(180deg)}
+.display-currency-backdrop{position:fixed;inset:0;z-index:110;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.72);padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.display-currency-backdrop.show{display:flex}
+.display-currency-sheet{width:100%;max-width:536px;background:#000;border:1px solid #242424;border-radius:24px;padding:12px 20px 18px;color:#FFFFFF;box-shadow:none;animation:slideUp .28s ease}
+.display-currency-grab{width:46px;height:5px;border-radius:99px;background:#333333;margin:0 auto 14px}
+.display-currency-title{margin:0 0 8px;text-align:center;font-size:17px;font-weight:800;color:#FFFFFF}
+.display-currency-option{display:flex;align-items:center;gap:14px;width:100%;padding:14px 2px;background:#000;border:0;border-top:1px solid #1E1E1E;color:#FFFFFF;font-family:inherit;font-size:15.5px;font-weight:700;text-align:start;cursor:pointer}
+.display-currency-option:active{color:#FFB800}
+.display-currency-option .cur-ico{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.display-currency-option .cur-ico svg{width:38px;height:38px;display:block;border-radius:50%}
+.display-currency-option .cur-label{flex:1;min-width:0}
+.display-currency-option .cur-check{width:18px;color:#FFB800;font-weight:900;visibility:hidden}
+.display-currency-option[aria-selected="true"] .cur-label{color:#FFB800}
+.display-currency-option[aria-selected="true"] .cur-check{visibility:visible}
+.display-currency-cancel{width:100%;margin-top:12px;padding:15px;background:#000;border:1px solid #242424;border-radius:16px;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.currency-menu{animation:none}#screen-home .ref-currency span{transition:none}}
 
 /* wallet history v2: mirrors the wallet screen (header block, icon actions, sub tabs, black cards, gold accents) */
@@ -2967,7 +2987,7 @@ try{
   </div>
   <div class="ref-assets">
     <div class="ref-assets-copy"><div class="ref-total-heading"><h1 id="refHomeTitle" tabindex="-1">إجمالي الأصول</h1><button type="button" id="refBalanceEye" aria-label="إخفاء أو إظهار الرصيد" aria-expanded="true"><svg class="ref-icon" aria-hidden="true"><use href="#i-chev-down"/></svg></button></div>
-    <div class="ref-total"><span id="refBalanceNumber" dir="ltr">0.00</span><button type="button" class="ref-currency" id="refCurrencyBtn" aria-label="اختيار العملة" aria-haspopup="listbox" aria-expanded="false" aria-controls="currencyMenu"><b id="refCurrencyCode">USDT</b> <span aria-hidden="true">▾</span></button></div></div>
+    <div class="ref-total"><span id="refBalanceNumber" dir="ltr">0.00</span><button type="button" class="ref-currency" id="refCurrencyBtn" aria-label="اختيار العملة" aria-haspopup="listbox" aria-expanded="false" aria-controls="currencyMenu"><b id="refCurrencyCode">USD</b> <span aria-hidden="true">▾</span></button></div></div>
     <button type="button" class="ref-mini-chart ref-pnl no-history" id="refPnl" data-nav="wallet" data-state="flat" aria-label="أرباح اليوم، فتح المحفظة"><span class="pnl-head"><span class="pnl-label">ربح اليوم</span><b class="pnl-pct" id="refPnlPct" dir="ltr">—</b></span><svg viewBox="0 0 104 28" aria-hidden="true"><defs><linearGradient id="refPnlFill" x1="0" y1="0" x2="0" y2="1"><stop class="pnl-stop" offset="0" stop-opacity=".28"/><stop class="pnl-stop" offset="1" stop-opacity="0"/></linearGradient></defs><path id="refPnlArea" fill="url(#refPnlFill)" d=""/><path class="pnl-line" id="refPnlLine" d="M2 14H102"/><circle class="pnl-dot" id="refPnlDot" cx="102" cy="14" r="2.8"/></svg><span class="pnl-amount" id="refPnlAmount"></span></button>
   </div>
   <div class="ref-main-actions"><button data-nav="deposit">إيداع</button><button class="ref-trade" data-nav="swap">تداول</button></div>
@@ -3713,17 +3733,29 @@ try{
       </select>
     </div>
     <div class="field">
-      <label for="prefCurrency">عملة العرض</label>
-      <select class="input" id="prefCurrency">
-        <option value="USD" selected>USD — دولار أمريكي</option>
-        <option value="EUR">EUR — يورو</option>
-        <option value="TRY">TRY — ليرة تركية</option>
-        <option value="SYP">SYP — ليرة سورية</option>
-      </select>
+      <label id="prefCurrencyLabel">عملة العرض</label>
+      <input type="hidden" id="prefCurrency" value="USD">
+      <button type="button" class="input pref-currency-btn" id="prefCurrencyBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="displayCurrencySheet" aria-labelledby="prefCurrencyLabel prefCurrencyBtnLabel">
+        <span id="prefCurrencyBtnLabel">USD — دولار أمريكي</span>
+        <span class="pref-currency-chev" aria-hidden="true">▾</span>
+      </button>
     </div>
     <div class="menu-item" hidden style="display:none">
       <span class="grow">إخفاء الأرصدة<small>يُحفظ في حسابك</small></span>
       <span class="switch"><input type="checkbox" id="prefHideBalances" aria-label="إخفاء الأرصدة"><i></i></span>
+    </div>
+  </div>
+
+  <!-- Display currency: pure-black Madar sheet (no native select) -->
+  <div class="display-currency-backdrop" id="displayCurrencySheet" role="dialog" aria-modal="true" aria-labelledby="displayCurrencyTitle">
+    <div class="display-currency-sheet">
+      <div class="display-currency-grab" aria-hidden="true"></div>
+      <h2 class="display-currency-title" id="displayCurrencyTitle">عملة العرض</h2>
+      <button type="button" class="display-currency-option" data-display-currency="USD" aria-selected="true"><span class="cur-ico" data-cur-icon="USD" aria-hidden="true"></span><span class="cur-label">USD — دولار أمريكي</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="USDT" aria-selected="false"><span class="cur-ico" data-cur-icon="USDT" aria-hidden="true"></span><span class="cur-label">USDT — Tether</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="BTC" aria-selected="false"><span class="cur-ico" data-cur-icon="BTC" aria-hidden="true"></span><span class="cur-label">BTC — Bitcoin</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-option" data-display-currency="ETH" aria-selected="false"><span class="cur-ico" data-cur-icon="ETH" aria-hidden="true"></span><span class="cur-label">ETH — Ethereum</span><span class="cur-check" aria-hidden="true">✓</span></button>
+      <button type="button" class="display-currency-cancel" id="displayCurrencyCancel">إلغاء</button>
     </div>
   </div>
 
@@ -4428,7 +4460,7 @@ function sbSanitizePrefs(input, base) {
     ? Array.from(new Set(v.map(x => String(x).toUpperCase()).filter(x => MADAR_SYMBOLS.has(x)))).slice(0, max)
     : null;
   if (src.language != null) out.language = String(src.language);
-  if (['USD', 'EUR', 'TRY', 'SYP'].includes(String(src.display_currency || '').toUpperCase())) {
+  if (['USD', 'USDT', 'BTC', 'ETH'].includes(String(src.display_currency || '').toUpperCase())) {
     out.display_currency = String(src.display_currency).toUpperCase();
   }
   if (src.hide_balances != null) out.hide_balances = src.hide_balances === true;
@@ -5264,7 +5296,10 @@ function applyAccountPreferences(prefs, profile){
   cacheAccountPrefs();
   /* display prefs */
   if(p.hide_balances!=null){ state.hideBalances=p.hide_balances===true; const hb=$('#prefHideBalances'); if(hb)hb.checked=state.hideBalances; }
-  if(p.display_currency){ const c=$('#prefCurrency'); if(c)c.value=p.display_currency; }
+  if(!['USD','USDT','BTC','ETH'].includes(String(p.display_currency||'').toUpperCase())) p.display_currency='USD';
+  p.display_currency=String(p.display_currency).toUpperCase();
+  { const c=$('#prefCurrency'); if(c)c.value=p.display_currency;
+    if(window.madarCurrency&&window.madarCurrency.syncPref) window.madarCurrency.syncPref(p.display_currency); }
   $$('[data-notif-pref]').forEach(t=>{ const v=p.notification_prefs?p.notification_prefs[t.dataset.notifPref]:null; t.checked=v!==false; });
   if(typeof renderBalance==='function') renderBalance();
   /* language follows the account */
@@ -5699,7 +5734,10 @@ function loadPrefs() {
     try {
       const prefs = JSON.parse(localStorage.getItem('madar_sb_display_prefs') || '{}');
       state.hideBalances = prefs.hideBalances === true;
-      if (prefs.currency) $('#prefCurrency').value = prefs.currency;
+      if (prefs.currency && ['USD','USDT','BTC','ETH'].includes(String(prefs.currency).toUpperCase())) {
+        $('#prefCurrency').value = String(prefs.currency).toUpperCase();
+        if (window.madarCurrency && window.madarCurrency.syncPref) window.madarCurrency.syncPref($('#prefCurrency').value);
+      }
       $$('[data-notif-pref]').forEach(t => { t.checked = true; });
     } catch (e) { /* ignore */ }
     $('#prefHideBalances').checked = state.hideBalances;
@@ -5720,6 +5758,28 @@ function fmtUsd(v) {
   const n = Number(v);
   if (!isFinite(n)) return 'غير متاح';
   return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+/* Display currency (USD by default, or USDT / BTC / ETH at the live
+   price). A missing live price shows an honest dash, never a fake rate. */
+function displayCurrencyCode() {
+  const el = $('#prefCurrency');
+  const v = el ? String(el.value || '').toUpperCase() : 'USD';
+  return ['USD','USDT','BTC','ETH'].includes(v) ? v : 'USD';
+}
+function fmtDisplay(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return 'غير متاح';
+  const sym = displayCurrencyCode();
+  if (sym === 'USD') return fmtUsd(n);
+  const decimals = sym === 'BTC' ? 8 : (sym === 'ETH' ? 6 : 2);
+  const fmt = x => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: decimals }) + ' ' + sym;
+  if (n === 0) return fmt(0);
+  let price = sym === 'USDT' ? 1 : null;
+  if (!price && typeof marketsData !== 'undefined') {
+    const m = marketsData.find(x => x.symbol === sym);
+    if (m && Number(m.price) > 0) price = Number(m.price);
+  }
+  return price ? fmt(n / price) : '— ' + sym;
 }
 function updateHomeBalanceMeta(){
   const btcEl=$('#homeBtcEquivalent'),chgEl=$('#homeDailyChange'); if(!btcEl||!chgEl)return;
@@ -5754,20 +5814,20 @@ async function shareHomeInvite(){
 function renderBalance() {
   const b = state.balance;
   const text = state.hideBalances ? '••••••'
-    : (b && b.available ? fmtUsd(b.total_usd) : '$0.00');
+    : (b && b.available ? fmtDisplay(b.total_usd) : fmtDisplay(0));
   $('#balanceValue').textContent = text;
   $$('[data-balance-value]').forEach(el => { el.textContent = text; });
   const mask = v => state.hideBalances ? '••••••' : v;
   if (b && b.available) {
-    $('#walletAvailable').textContent = mask(fmtUsd(b.total_available_usd));
-    $('#walletReserved').textContent = mask(fmtUsd(b.total_reserved_usd));
+    $('#walletAvailable').textContent = mask(fmtDisplay(b.total_available_usd));
+    $('#walletReserved').textContent = mask(fmtDisplay(b.total_reserved_usd));
     $('#walletAssetsCount').textContent = String(b.assets_count || 0);
     const box = $('#walletAssets');
     const list = b.balances || [];
     box.innerHTML = list.length ? list.map(a =>
       '<div class="kv"><span class="ltr">' + a.asset_symbol + '</span><b class="ltr">' +
       (state.hideBalances ? '••••••' : (a.total_amount + ' ' + a.asset_symbol +
-        (a.value_usd != null ? ' · ' + fmtUsd(a.value_usd) : ''))) + '</b></div>').join('')
+        (a.value_usd != null ? ' · ' + fmtDisplay(a.value_usd) : ''))) + '</b></div>').join('')
       : '<div class="empty"><svg class="icon"><use href="#i-coin"/></svg>' +
         '<b>لا توجد أصول بعد</b><p>أصولك تظهر هنا من قاعدة البيانات عند وجود رصيد فعلي.</p></div>';
   }
@@ -5858,7 +5918,6 @@ $('#balanceEye').addEventListener('click', () => {
 $('#prefHideBalances').addEventListener('change', e => {
   e.target.checked = false; state.hideBalances = false; renderBalance(); savePrefs();
 });
-$('#prefCurrency').addEventListener('change', () => { savePrefs(); toast('حُفظت عملة العرض في حسابك.'); });
 $('#prefLanguage').addEventListener('change', savePrefs);
 $$('[data-notif-pref]').forEach(t => t.addEventListener('change', () => { notifAllOnPending=false; savePrefs(); toast('حُفظت تفضيلات الإشعارات في حسابك.'); }));
 
@@ -10348,10 +10407,10 @@ document.addEventListener('click',function(e){
 </script>
 
 <script>
-/* madar-currency-menu: shows the total assets in USDT / BTC / ETH / USDC. */
+/* madar-currency-menu: total assets + display-currency sheet in USD (default) / USDT / BTC / ETH. */
 (function(){
-  var COINS=[['USDT','Tether'],['BTC','Bitcoin'],['ETH','Ethereum'],['USDC','USD Coin']];
-  var DECIMALS={USDT:2,USDC:2,BTC:8,ETH:6};
+  var COINS=[['USD','US Dollar'],['USDT','Tether'],['BTC','Bitcoin'],['ETH','Ethereum']];
+  var DECIMALS={USD:2,USDT:2,BTC:8,ETH:6};
   var btn=document.getElementById('refCurrencyBtn'), code=document.getElementById('refCurrencyCode');
   function storeKey(){ return 'madar_sb_home_currency:'+(balanceOwner()||''); }
   function isCoin(s){ return COINS.some(function(c){return c[0]===s;}); }
@@ -10360,42 +10419,35 @@ document.addEventListener('click',function(e){
   function priceOf(sym){
     var m=marketsData.find(function(x){return x.symbol===sym;});
     if(m&&Number(m.price)>0) return Number(m.price);
-    return sym==='USDT'||sym==='USDC'?1:null;
+    return sym==='USD'||sym==='USDT'?1:null;
   }
-  /* A non-USDT coin the account actually holds gets priority (largest value first). */
-  function heldCoin(){
-    var b=state.balance; if(!b||!b.available) return null;
-    var best=null,bestValue=-1;
-    (b.balances||[]).forEach(function(a){
-      var sym=a.asset_symbol, amount=Number(a.total_amount);
-      if(sym==='USDT'||!isCoin(sym)||!(amount>0)) return;
-      var value=amount*(priceOf(sym)||0);
-      if(value>bestValue){best=sym;bestValue=value;}
-    });
-    return best;
+  /* The account display currency is authoritative; USD is the default. */
+  function prefValue(){
+    var el=document.getElementById('prefCurrency');
+    var v=el?String(el.value||'').toUpperCase():'';
+    return isCoin(v)?v:null;
   }
-  /* 1) the user's own choice  2) a held non-USDT coin  3) USDT */
   function current(){
     var pick=sessionOwner===storeKey()?sessionPick:null;
-    return pick||saved()||heldCoin()||'USDT';
+    return pick||prefValue()||saved()||'USD';
   }
   function format(){
     var sym=current();
     if(code.textContent!==sym) code.textContent=sym;
     if(state.hideBalances) return '••••••';
     var b=state.balance, usd=b&&b.available?Number(b.total_usd)||0:0;
-    var price=sym==='USDT'?1:priceOf(sym);
+    var price=(sym==='USD'||sym==='USDT')?1:priceOf(sym);
     if(usd===0) return '0.00';
     if(!price) return '—';
     return (usd/price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:DECIMALS[sym]});
   }
 
-  function svgCoin(color,glyph){
-    return '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="'+color+'"/><text x="16" y="22" text-anchor="middle" font-size="18" font-weight="700" font-family="Arial,sans-serif" fill="#fff">'+glyph+'</text></svg>';
+  function svgCoin(color,glyph,fg){
+    return '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="'+color+'"/><text x="16" y="22" text-anchor="middle" font-size="18" font-weight="700" font-family="Arial,sans-serif" fill="'+(fg||'#fff')+'">'+glyph+'</text></svg>';
   }
   function icon(sym){
+    if(sym==='USD') return svgCoin('#FFB800','$','#000');
     if(sym==='USDT') return svgCoin('#26A17B','₮');
-    if(sym==='USDC') return svgCoin('#2775CA','$');
     return COIN_ICONS[sym]||svgCoin('#3A3A3A',sym.charAt(0));
   }
   var menu=document.createElement('div');
@@ -10420,30 +10472,96 @@ document.addEventListener('click',function(e){
     menu.hidden=false; place(); btn.setAttribute('aria-expanded','true');
   }
   function close(){
-    if(menu.hidden) return false;
-    menu.hidden=true; btn.setAttribute('aria-expanded','false'); return true;
+    var closed=false;
+    if(!menu.hidden){ menu.hidden=true; btn.setAttribute('aria-expanded','false'); closed=true; }
+    if(closeSheet()) closed=true;
+    return closed;
   }
+  /* ---- display-currency sheet in «شخصي» (pure black, no native select) ---- */
+  var LABELS={USD:'USD — دولار أمريكي',USDT:'USDT — Tether',BTC:'BTC — Bitcoin',ETH:'ETH — Ethereum'};
+  var prefBtn=document.getElementById('prefCurrencyBtn'),
+      prefLabel=document.getElementById('prefCurrencyBtnLabel'),
+      sheet=document.getElementById('displayCurrencySheet');
+  function syncPrefUI(sym){
+    if(prefLabel) prefLabel.textContent=window.__madarTr?window.__madarTr(LABELS[sym]):LABELS[sym];
+    if(sheet) sheet.querySelectorAll('[data-display-currency]').forEach(function(o){
+      o.setAttribute('aria-selected',String(o.getAttribute('data-display-currency')===sym));
+    });
+    if(code.textContent!==sym) code.textContent=sym;
+  }
+  function setCurrency(sym){
+    if(!isCoin(sym)) sym='USD';
+    sessionPick=sym; sessionOwner=storeKey();
+    try{ localStorage.setItem(storeKey(),sym); }catch(err){}
+    var el=document.getElementById('prefCurrency'); if(el) el.value=sym;
+    syncPrefUI(sym);
+    if(typeof renderBalance==='function') renderBalance();
+    refresh();
+    return sym;
+  }
+  function openSheet(){
+    if(!sheet) return;
+    sheet.querySelectorAll('[data-cur-icon]').forEach(function(el){
+      el.innerHTML=icon(el.getAttribute('data-cur-icon'));
+    });
+    syncPrefUI(current());
+    sheet.classList.add('show');
+    if(prefBtn) prefBtn.setAttribute('aria-expanded','true');
+    var sel=sheet.querySelector('[aria-selected="true"]'); if(sel) sel.focus({preventScroll:true});
+  }
+  function closeSheet(){
+    if(!sheet||!sheet.classList.contains('show')) return false;
+    sheet.classList.remove('show');
+    if(prefBtn) prefBtn.setAttribute('aria-expanded','false');
+    return true;
+  }
+  if(prefBtn) prefBtn.addEventListener('click',openSheet);
+  if(sheet){
+    sheet.addEventListener('click',function(e){
+      if(e.target===sheet){ closeSheet(); if(prefBtn) prefBtn.focus({preventScroll:true}); return; }
+      var opt=e.target.closest('[data-display-currency]'); if(!opt) return;
+      setCurrency(opt.getAttribute('data-display-currency'));
+      closeSheet();
+      if(typeof savePrefs==='function') savePrefs();
+      toast('حُفظت عملة العرض في حسابك.');
+      if(prefBtn) prefBtn.focus({preventScroll:true});
+    });
+    var cancel=document.getElementById('displayCurrencyCancel');
+    if(cancel) cancel.addEventListener('click',function(){
+      closeSheet(); if(prefBtn) prefBtn.focus({preventScroll:true});
+    });
+  }
+  /* Pre-login, keep a previously picked home currency; the account
+     preference replaces it as soon as it is applied. */
+  if(!prefValue()||prefValue()==='USD'){
+    var sv=saved(); if(sv&&sv!=='USD') setCurrency(sv); else syncPrefUI(current());
+  } else syncPrefUI(current());
   function refresh(){ if(window.__madarSyncHomeBalance) window.__madarSyncHomeBalance(); }
 
   btn.addEventListener('click',function(){ if(menu.hidden) open(); else close(); });
   menu.addEventListener('click',function(e){
     var opt=e.target.closest('[data-currency]'); if(!opt) return;
-    sessionPick=opt.getAttribute('data-currency'); sessionOwner=storeKey();
-    try{ localStorage.setItem(storeKey(),sessionPick); }catch(err){}
-    close(); refresh(); btn.focus({preventScroll:true});
+    setCurrency(opt.getAttribute('data-currency'));
+    close();
+    if(typeof savePrefs==='function') savePrefs();
+    btn.focus({preventScroll:true});
   });
   document.addEventListener('click',function(e){ if(!menu.contains(e.target)&&!btn.contains(e.target)) close(); },true);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
-  window.addEventListener('scroll',close,{passive:true});
-  window.addEventListener('resize',close);
+  function closeMenuOnly(){
+    if(menu.hidden) return;
+    menu.hidden=true; btn.setAttribute('aria-expanded','false');
+  }
+  window.addEventListener('scroll',closeMenuOnly,{passive:true});
+  window.addEventListener('resize',closeMenuOnly);
   /* keeps BTC / ETH amounts in step with live prices; closes the menu if the screen changes */
   setInterval(function(){
     if(document.hidden) return;
-    if(state.screen!=='home'){ close(); return; }
+    if(state.screen!=='home'){ closeMenuOnly(); return; }
     refresh();
   },1000);
 
-  window.madarCurrency={format:format,close:close,current:current};
+  window.madarCurrency={format:format,close:close,current:current,syncPref:setCurrency};
 })();
 </script>
 
@@ -10465,7 +10583,7 @@ document.addEventListener('click',function(e){
     return {now:now, open:open, pnl:now-open, pct:pct, counted:counted};
   }
   /*pnl-core-end*/
-  var DECIMALS={USDT:2,USDC:2,BTC:8,ETH:6};
+  var DECIMALS={USD:2,USDT:2,BTC:8,ETH:6};
   var DAY=86400, REFRESH_MS=5*60*1000, RETRY_MS=60*1000;
   var card=document.getElementById('refPnl'), pctEl=document.getElementById('refPnlPct'),
       amountEl=document.getElementById('refPnlAmount'), line=document.getElementById('refPnlLine'),
@@ -10561,8 +10679,8 @@ document.addEventListener('click',function(e){
     /* never show a percentage that silently leaves out a held coin */
     if(r.pct===null||r.counted!==list.length){ show('flat','—','',[0,0],false,false); return; }
     var sym=window.madarCurrency.current(), m=market(sym);
-    var rate=sym==='USDT'?1:(m&&Number(m.price)>0?Number(m.price):(sym==='USDC'?1:null));
-    var pnl=rate?r.pnl/rate:r.pnl, unit=rate?sym:'USDT';
+    var rate=(sym==='USD'||sym==='USDT')?1:(m&&Number(m.price)>0?Number(m.price):null);
+    var pnl=rate?r.pnl/rate:r.pnl, unit=rate?sym:'USD';
     var zero=Math.abs(r.pct)<0.005;
     var sign=zero?'':(r.pct>0?'+':'−');
     var amount=sign+(zero?0:Math.abs(pnl)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:DECIMALS[unit]})+' '+unit;
