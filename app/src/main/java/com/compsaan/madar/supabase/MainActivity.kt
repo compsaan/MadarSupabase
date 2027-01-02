@@ -1902,6 +1902,21 @@ class MainActivity : ComponentActivity() {
             jsKeyboardLikely = likely
             if (focused && likely) suppressImeVisibleUntil = 0L
         }
+        // External share sheet (WhatsApp/Telegram/etc.) for the referral
+        // invite; WebView has no navigator.share, so the platform calls
+        // this bridge from its share button.
+        @JavascriptInterface fun shareText(title: String, text: String) {
+            runOnUiThread {
+                try {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, title)
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(send, title))
+                } catch (e: Exception) { }
+            }
+        }
         @JavascriptInterface fun getDeviceId(): String { val p=ctx.getSharedPreferences("madar_device_store", Context.MODE_PRIVATE); var id=p.getString("device_id","") ?: ""; if(id.isEmpty()){ id=java.util.UUID.randomUUID().toString(); p.edit().putString("device_id",id).apply() }; return id }
         @JavascriptInterface fun getSessionToken(): String = prefs().getString("token", "") ?: ""
         @JavascriptInterface fun setSessionToken(token: String) {
@@ -1918,7 +1933,7 @@ class MainActivity : ComponentActivity() {
             "895591761026-1f85iv8m66vf4g11ph4rld3rtvegr4ci.apps.googleusercontent.com"
         private const val PRIMARY_URL = "https://compsaan.github.io/MadarSupabase/"
         // Version of assets/platform/index.html shipped in this APK.
-        private const val EMBEDDED_PLATFORM_VERSION = "20270102u23"
+        private const val EMBEDDED_PLATFORM_VERSION = "20270102u30"
         private const val MIRROR_PREFIX =
             "https://cdn.jsdelivr.net/gh/compsaan/MadarSupabase@"
         // Latest published main commit at build time; refresh via
