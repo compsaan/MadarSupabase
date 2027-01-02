@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u25";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u26";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -10407,8 +10407,8 @@ function init(){
   menu.id='langMenu';
   menu.setAttribute('role','dialog'); menu.setAttribute('aria-modal','true');
   menu.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:999;align-items:center;justify-content:center';
-  menu.innerHTML='<div style="background:#101010;border:1px solid #2a2a2a;border-radius:18px;padding:14px;width:min(320px,88vw);max-height:80vh;overflow:auto">'+
-    LANGS.map(function(l){return '<button type="button" data-lang="'+l[0]+'" aria-selected="false" style="display:block;width:100%;text-align:start;background:none;border:none;color:#fff;padding:12px 10px;font-size:16px;border-bottom:1px solid #222;cursor:pointer;font-family:inherit">'+l[1]+'</button>';}).join('')+'</div>';
+  menu.innerHTML='<div style="background:#101010;border:1px solid #2a2a2a;border-radius:14px;padding:6px;width:min(232px,72vw);max-height:72vh;overflow:auto">'+
+    LANGS.map(function(l){return '<button type="button" data-lang="'+l[0]+'" aria-selected="false" style="display:block;width:100%;text-align:start;background:none;border:none;color:#fff;padding:7px 8px;font-size:13px;line-height:1.25;border-bottom:1px solid #222;cursor:pointer;font-family:inherit">'+l[1]+'</button>';}).join('')+'</div>';
   document.body.appendChild(menu);
   function openMenu(){ menu.style.display='flex'; if(prefBtn) prefBtn.setAttribute('aria-expanded','true'); }
   function closeMenu(){
