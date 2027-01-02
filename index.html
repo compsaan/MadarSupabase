@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u11";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u12";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -4432,6 +4432,7 @@ function sbSanitizePrefs(input, base) {
     out.display_currency = String(src.display_currency).toUpperCase();
   }
   if (src.hide_balances != null) out.hide_balances = src.hide_balances === true;
+  if (src.notification_prefs_all_on != null) out.notification_prefs_all_on = src.notification_prefs_all_on === true;
   if (src.notification_prefs && typeof src.notification_prefs === 'object') {
     const np = {};
     ['transactions', 'security', 'prices'].forEach(k => {
@@ -5199,6 +5200,7 @@ let accountPrefsOwner = '';
 let prefsSyncTimer = null;
 let prefsSyncPending = {};
 let prefsSyncInFlight = false;
+let notifAllOnPending = false;
 function prefsOwnerId(){ const p=state.profile; return p?String(p.user_id||p.email||''):''; }
 function cacheAccountPrefs(){
   const owner=prefsOwnerId(); if(!owner) return;
@@ -5221,7 +5223,7 @@ async function flushAccountPrefs(){
   const sending=prefsSyncPending; prefsSyncPending={}; prefsSyncInFlight=true;
   try{
     const data=await api('updateUserPreferences',{session_token:state.sessionToken,preferences:sending});
-    if(data.preferences){ accountPreferences=Object.assign({},data.preferences,prefsSyncPending); cacheAccountPrefs(); }
+    if(data.preferences){ accountPreferences=Object.assign({},data.preferences,prefsSyncPending); if(data.preferences.notification_prefs_all_on===true&&!prefsSyncPending.notification_prefs) notifAllOnPending=false; cacheAccountPrefs(); }
   }catch(e){
     /* keep unsent changes and retry quietly; local cache already shows them */
     prefsSyncPending=Object.assign({},sending,prefsSyncPending);
@@ -5238,6 +5240,22 @@ function applyAccountPreferences(prefs, profile){
   accountPreferences=Object.assign({},cached||{},prefs);
   accountPrefsOwner=owner;
   const p=accountPreferences;
+  /* All notifications arrive enabled automatically (owner order
+     2027-01-02): transactions, security and prices are switched on
+     for every account once, whatever was stored before, and the
+     result is saved to the account. After that one-time switch-on
+     the user's own toggles below are respected as chosen. */
+  if(p.notification_prefs_all_on!==true||notifAllOnPending){
+    p.notification_prefs={transactions:true,security:true,prices:true};
+    p.notification_prefs_all_on=true;
+    if(owner&&state.sessionToken){
+      notifAllOnPending=true;
+      queueAccountPrefs({notification_prefs:p.notification_prefs,notification_prefs_all_on:true});
+    }
+  } else {
+    const np0=(p.notification_prefs&&typeof p.notification_prefs==='object')?p.notification_prefs:{};
+    p.notification_prefs={transactions:np0.transactions!==false,security:np0.security!==false,prices:np0.prices!==false};
+  }
   if(profile){
     if(p.language==null&&profile.language) p.language=profile.language;
     if(p.display_currency==null&&profile.display_currency) p.display_currency=profile.display_currency;
@@ -5682,10 +5700,7 @@ function loadPrefs() {
       const prefs = JSON.parse(localStorage.getItem('madar_sb_display_prefs') || '{}');
       state.hideBalances = prefs.hideBalances === true;
       if (prefs.currency) $('#prefCurrency').value = prefs.currency;
-      $$('[data-notif-pref]').forEach(t => {
-        const v = prefs.notif ? prefs.notif[t.dataset.notifPref] : null;
-        t.checked = v !== false;
-      });
+      $$('[data-notif-pref]').forEach(t => { t.checked = true; });
     } catch (e) { /* ignore */ }
     $('#prefHideBalances').checked = state.hideBalances;
     renderBalance();
@@ -5845,7 +5860,7 @@ $('#prefHideBalances').addEventListener('change', e => {
 });
 $('#prefCurrency').addEventListener('change', () => { savePrefs(); toast('حُفظت عملة العرض في حسابك.'); });
 $('#prefLanguage').addEventListener('change', savePrefs);
-$$('[data-notif-pref]').forEach(t => t.addEventListener('change', () => { savePrefs(); toast('حُفظت تفضيلات الإشعارات في حسابك.'); }));
+$$('[data-notif-pref]').forEach(t => t.addEventListener('change', () => { notifAllOnPending=false; savePrefs(); toast('حُفظت تفضيلات الإشعارات في حسابك.'); }));
 
 
 /* ---------- forms helpers ---------- */
