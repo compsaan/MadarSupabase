@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u36";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u37";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2744,8 +2744,8 @@ try{
 body:has(#screen-swap.active)::before{display:none}
 #screen-swap{position:relative;margin-inline:-4px;padding-top:max(12px,env(safe-area-inset-top));color:#fff}
 #screen-swap.active{display:flex;flex-direction:column;min-height:calc(100dvh - 196px - env(safe-area-inset-bottom))}
-#screen-swap .sync-record{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;width:40px;height:40px;display:grid;place-items:center;color:#fff;border-radius:12px}
-#screen-swap .sync-record svg{width:29px;height:29px}
+#screen-swap .sync-record{position:absolute;top:max(16px,calc(env(safe-area-inset-top) + 6px));left:-4px;width:34px;height:34px;display:grid;place-items:center;color:#fff;border-radius:12px}
+#screen-swap .sync-record svg{width:24px;height:24px}
 #screen-swap .sync-hero{position:relative;text-align:center;padding-top:42px;overflow:visible}
 #screen-swap .sync-curves{position:absolute;z-index:0;top:4px;left:50%;width:118%;max-width:none;height:205px;transform:translateX(-50%);pointer-events:none;overflow:visible}
 #screen-swap .sync-invite{position:relative;z-index:1;font-size:clamp(20px,5.6vw,25px);line-height:1.45;font-weight:800;letter-spacing:-.3px}
