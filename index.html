@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u35";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u36";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -2767,6 +2767,15 @@ body:has(#screen-swap.active)::before{display:none}
 #screen-swap .sync-note{text-align:center;color:#B9BDC7;font-size:12px;margin-top:10px}
 #screen-swap .sync-privacy{display:flex;align-items:center;justify-content:center;gap:5px;color:#B9BDC7;font-size:12.5px;margin-top:auto;padding-top:17px}
 #screen-swap .sync-privacy svg{width:17px;height:17px;flex:none}
+html:has(#screen-swap.active),body:has(#screen-swap.active){overflow-x:hidden;overscroll-behavior-x:none}
+#app:has(#screen-swap.active){overflow-x:clip}
+#screen-swap{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}
+#screen-swap *{touch-action:pan-y}
+body:has(#app .screen#screen-swap.active) #bottomNav:not([hidden]){background:#050505;border-top:1px solid rgba(240,185,11,.12);padding:0 16.32px env(safe-area-inset-bottom);backdrop-filter:none}
+body:has(#app .screen#screen-swap.active) #bottomNav .ref-navigation{height:74.88px;max-width:428.16px;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+body:has(#app .screen#screen-swap.active) #bottomNav .ref-navigation .nav-item{min-height:62.4px;padding:2.88px 0;gap:2.88px;border:0;border-radius:0;background:none;box-shadow:none;color:#8B8B8F;font-size:8.64px;font-weight:400;transform:none}
+body:has(#app .screen#screen-swap.active) #bottomNav .ref-navigation .nav-item.active{background:none;color:#F0B90B;box-shadow:none}
+body:has(#app .screen#screen-swap.active) #bottomNav .ref-navigation svg{width:24px;height:24px;stroke-width:2}
 @media(max-height:760px){#screen-swap .sync-hero{padding-top:34px}#screen-swap .sync-invite{font-size:21px}#screen-swap .sync-coins{margin-top:11px}#screen-swap .sync-coin{width:46px;height:46px}#screen-swap .sync-coin svg{width:33px;height:33px}#screen-swap .sync-card{margin-top:15px;padding-top:16px;padding-bottom:14px}#screen-swap .sync-label{margin-top:11px}#screen-swap .sync-input,#screen-swap .sync-submit{height:48px}#screen-swap .sync-privacy{margin-top:12px}}
 @media(max-height:680px){#screen-swap .sync-hero{padding-top:25px}#screen-swap .sync-invite{font-size:19px;line-height:1.4}#screen-swap .sync-coins{margin-top:9px}#screen-swap .sync-coin{width:42px;height:42px}#screen-swap .sync-coin svg{width:30px;height:30px}#screen-swap .sync-card{margin-top:12px;padding:14px 18px 12px}#screen-swap .sync-card h2{font-size:22px}#screen-swap .sync-label{margin-top:9px}#screen-swap .sync-input,#screen-swap .sync-submit{height:44px}#screen-swap .sync-submit{margin-top:9px}#screen-swap .sync-note{margin-top:7px}#screen-swap .sync-privacy{padding-top:9px}}
 </style>
