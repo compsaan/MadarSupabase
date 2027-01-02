@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u17";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u18";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -4509,7 +4509,7 @@ function sbPreferencesFromRows(rows, profileRow) {
   const stored = rows && rows.length ? rows[0].prefs : {};
   const prefs = sbSanitizePrefs(stored, {});
   if (!prefs.language) prefs.language = (profileRow && profileRow.language) || 'ar';
-  if (!prefs.display_currency) prefs.display_currency = (profileRow && profileRow.display_currency) || 'USD';
+  if (!prefs.display_currency && profileRow && profileRow.display_currency) prefs.display_currency = profileRow.display_currency;
   if (prefs.hide_balances == null) prefs.hide_balances = !!(profileRow && profileRow.hide_balances);
   /* Notification preferences are on by default: a missing key means the
      user never changed it, so it stays enabled. Only an explicit false
