@@ -11,7 +11,7 @@
    A newer platform reloads at once before first paint; during use it
    applies only from a safe screen (home/welcome, no sheet, no typing)
    so it never interrupts a flow. The app updates itself natively. */
-(function(){try{var V="20270102u14";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
+(function(){try{var V="20270102u15";if(window.MadarNative||/MadarApp\//.test(navigator.userAgent))return;
 function cmp(a,b){function p(v){var m=/^([0-9]{8})u([0-9]+)$/.exec(v||"");return m?[m[1],parseInt(m[2],10)]:["",0];}var x=p(a),y=p(b);if(x[0]!==y[0])return x[0]<y[0]?-1:1;return x[1]-y[1];}
 function safe(){try{var s=document.querySelector(".screen.active");if(s&&s.id!=="screen-home"&&s.id!=="screen-welcome")return false;if(document.querySelector(".sheet-backdrop.show"))return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}catch(e){return false;}}
 var pending="";
@@ -9769,9 +9769,9 @@ window.addEventListener('offline', renderOnline);
   /* version at the very bottom of Account: actual app version inside the
      app (from its user agent), platform version in the browser */
   (function () {
-    var m = /MadarApp\/([0-9]+\.[0-9]+\.[0-9]+)/.exec(navigator.userAgent);
+    var m = /MadarApp\/([0-9]+\.[0-9]+(?:\.[0-9]+)?)/.exec(navigator.userAgent);
     var el = document.getElementById('appVersionLine');
-    if (el) el.innerHTML = '<span class="ltr">Madar v' + (m ? m[1] : '1.0.9') + '</span>';
+    if (el) el.innerHTML = '<span class="ltr">Madar v' + (m ? m[1] : '1.14') + '</span>';
   })();
   const token = readSessionToken();
   const finishBoot = () => {
