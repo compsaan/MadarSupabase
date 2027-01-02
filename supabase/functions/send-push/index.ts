@@ -100,6 +100,13 @@ const TITLES: Record<string, Record<string, string>> = {
     ru: "Подтверждение не принято", pt: "Verificação não aceita",
     zh: "验证未通过", hi: "सत्यापन स्वीकार नहीं हुआ", ur: "تصدیق قبول نہیں ہوئی",
   },
+  security_new_device: {
+    ar: "تنبيه أمني", en: "Security alert", es: "Alerta de seguridad",
+    fr: "Alerte de sécurité", de: "Sicherheitswarnung",
+    tr: "Güvenlik uyarısı", ru: "Предупреждение безопасности",
+    pt: "Alerta de segurança", zh: "安全提醒",
+    hi: "सुरक्षा चेतावनी", ur: "سیکیورٹی الرٹ",
+  },
   kyc_new: { ar: "طلب تحقق هوية جديد" },
   reward_gift_new: { ar: "طلب هدية جديد" },
   deposit_new: { ar: "طلب إيداع جديد" },
@@ -137,6 +144,24 @@ const KYC_BODIES: Record<string, Record<string, string>> = {
 function kycPushBody(type: string, lang: string, raw: string): string {
   return KYC_BODIES[type]?.[lang] || KYC_BODIES[type]?.ar || raw;
 }
+
+// Owner-approved security-alert body: tapping it opens the change
+// password screen. The bell row stores "security:<device model>" so
+// the model can be shown inside the platform without changing this
+// exact external text.
+const SECURITY_BODIES: Record<string, string> = {
+  ar: "انقر لتغيير كلمة المرور",
+  en: "Tap to change your password",
+  es: "Toca para cambiar tu contraseña",
+  fr: "Touchez pour changer votre mot de passe",
+  de: "Tippen, um Ihr Passwort zu ändern",
+  tr: "Parolanızı değiştirmek için dokunun",
+  ru: "Нажмите, чтобы изменить пароль",
+  pt: "Toque para alterar a sua palavra-passe",
+  zh: "点按以更改密码",
+  hi: "पासवर्ड बदलने के लिए टैप करें",
+  ur: "پاس ورڈ تبدیل کرنے کے لیے تھپتھپائیں",
+};
 
 async function rest(path: string, init: RequestInit = {}) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -196,24 +221,34 @@ async function sendToTokens(
   const tokens = isAdminAlert
     ? await rest(`admin_push_tokens?status=eq.active&select=push_token,language,updated_at&order=updated_at.desc`)
     : await rest(
-        `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language,updated_at&order=updated_at.desc`);
-  if (!tokens?.length) return isAdminAlert ? "no_admin_tokens" : "no_tokens";
+        `push_tokens?user_id=eq.${n.user_id}&status=eq.active&select=push_token,language,updated_at,device_id&order=updated_at.desc`);
+  // A new-device security alert goes to the primary / previously
+  // known devices only. The new device that just signed in is
+  // excluded by its stable device id; older tokens without a device
+  // binding still receive it.
+  const targetTokens = n.type === "security_new_device" && n.exclude_device_id
+    ? (tokens || []).filter((row: Record<string, string>) =>
+        !row.device_id || row.device_id !== n.exclude_device_id)
+    : tokens;
+  if (!targetTokens?.length) return isAdminAlert ? "no_admin_tokens" : "no_tokens";
   const sa = JSON.parse(raw);
   const access = await fcmAccessToken(sa);
   const generation = Number(n.push_generation || 0);
   let sent = 0;
   const errors: Record<string, number> = {};
   const seen = new Set<string>();
-  for (const row of tokens) {
+  for (const row of targetTokens) {
     if (!row.push_token || seen.has(row.push_token)) continue;
     seen.add(row.push_token);
     const lang = String(row.language || "ar");
     const title = (TITLES[n.type]?.[lang] || n.title_ar)
       .slice(0, n.type === "admin_message" ? 60 : 30);
-    const body = (n.type === "kyc_approved" || n.type === "kyc_rejected"
+    const body = (n.type === "security_new_device"
+      ? (SECURITY_BODIES[lang] || SECURITY_BODIES.ar)
+      : n.type === "kyc_approved" || n.type === "kyc_rejected"
       ? kycPushBody(n.type, lang, String(n.body_ar || ""))
       : String(n.body_ar || ""))
-      .slice(0, n.type === "admin_message" ? 120 : 35);
+      .slice(0, n.type === "admin_message" ? 120 : n.type === "security_new_device" ? 60 : 35);
     const r = await fetch(
       `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
       {
@@ -231,6 +266,7 @@ async function sendToTokens(
                 : n.type.startsWith("deposit") ? "history:deposit"
                 : n.type.startsWith("withdrawal") ? "history:withdraw"
                 : n.type.startsWith("transfer") ? "history:transfer"
+                : n.type === "security_new_device" ? "change-password"
                 : n.type.startsWith("kyc_") ? "kyc"
                 : n.type === "admin_message" ? "notifications"
                 : (n.link || "wallet"),
@@ -330,12 +366,12 @@ async function deliver(n: Record<string, string>): Promise<string> {
 Deno.serve(async (req) => {
   let body: Record<string, string> = {};
   try { body = await req.json(); } catch { /* sweep */ }
-  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message,reward_gift_new,reward_gift_approved,reward_gift_rejected,referral_reward,kyc_new,kyc_approved,kyc_rejected";
+  const types = "deposit_new,deposit_approved,deposit_rejected,withdrawal_new,withdrawal_approved,withdrawal_rejected,transfer_new,transfer_pending_in,transfer_approved,transfer_rejected,transfer_rejected_in,admin_message,reward_gift_new,reward_gift_approved,reward_gift_rejected,referral_reward,kyc_new,kyc_approved,kyc_rejected,security_new_device";
   const rows = body.notification_id
     ? await rest(`notifications?id=eq.${body.notification_id}&type=in.(${types})` +
-        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation`)
+        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation,exclude_device_id`)
     : await rest(`notifications?type=in.(${types})&push_sent_at=is.null` +
-        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation&order=created_at.asc&limit=20`);
+        `&select=id,user_id,type,title_ar,body_ar,link,push_attempts,push_generation,exclude_device_id&order=created_at.asc&limit=20`);
   const results: string[] = [];
   for (const n of rows || []) {
     results.push(body.validate_only
